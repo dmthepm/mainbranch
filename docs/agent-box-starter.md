@@ -267,9 +267,16 @@ notices.
 
 The lasting parts (the `hc` role name, the workspace folder, OOM scopes and
 timers) live **outside** the model CLI, so moving a role to another CLI needs
-no other change:
+no other change.
+
+A name belongs to one live terminal at a time, so retire the current one first,
+at a quiet moment when the role isn't mid-task. This ends that agent's session;
+its CLI keeps its own history if you want to resume it later.
 
 ```bash
+hc kill <role>   # end the current program
+hc rm <role>     # free the name
+
 # Same workspace, same role name, different CLI
 hc run --bg --keep --no-parent --name <role> --cwd /home/<agent-user>/<workspace> -- agy
 # or:
@@ -330,28 +337,71 @@ whichever CLI currently runs `<role>`.
 
 ### A wake script and a timer
 
-1. Save a small wake script as `~/.local/bin/wake-role` in the agent account
-   (make sure `~/.local/bin` is on its `PATH`):
+1. Save a small wake script as `~/.local/bin/wake-role` in the agent account.
+   Create the folder first on a fresh account:
+
+   ```bash
+   install -d -m 0755 ~/.local/bin
+   ```
+
 
    ```sh
    #!/bin/sh
-   # wake-role ROLE PROMPT_FILE STOP_FILE: type the prompt into ROLE if it is idle.
-   set -eu
+   # wake-role ROLE PROMPT_FILE STOP_FILE: type the prompt into ROLE when it is ready.
+   # Exit 75 means "skipped on purpose": paused, busy, not an agent, or gone.
+   set -u
    role=$1 prompt=$2 stop=$3
-   # Paused: touch the STOP file to skip future wakes.
+   hc=$HOME/.local/bin/hc
+   [ -x "$hc" ] || { echo "wake-role: $hc not found" >&2; exit 1; }
    if [ -e "$stop" ] || [ -L "$stop" ]; then exit 75; fi
+   if [ ! -f "$prompt" ] || [ -L "$prompt" ]; then
+     echo "wake-role: prompt file is missing or a link" >&2; exit 1
+   fi
    # Never pass a parent terminal's identity to hc.
    for v in $(env | sed -n 's/^\(HC_[A-Za-z0-9_]*\)=.*/\1/p'); do unset "$v"; done
-   addr=$(hc get "$role" --json | python3 -c 'import json, sys; print(json.load(sys.stdin)["address"])')
-   exec hc send --if idle -- "$addr" "$(cat "$prompt")"
+
+   # Print "<address> <state>" only for a live agent named ROLE that is ready for input.
+   ready() {
+     "$hc" get "$1" --json 2>/dev/null | python3 -c '
+   import json, re, sys
+   try:
+       d = json.load(sys.stdin)
+   except ValueError:
+       sys.exit(1)
+   state = (d.get("status") or {}).get("state")
+   program = (d.get("foreground") or {}).get("name", "")
+   if (d.get("state") == "live" and d.get("name") == sys.argv[1]
+           and re.fullmatch(r"t[0-9][0-9a-z]{0,7}", d.get("address", ""))
+           and program not in ("", "sh", "bash", "zsh", "dash", "fish")
+           and state in ("idle", "done")):
+       print(d["address"], state)
+   else:
+       sys.exit(1)' "$role"
+   }
+
+   found=$(ready "$role") || exit 75
+   addr=${found% *} state=${found#* }
+   text=$(cat "$prompt")
+   if [ "$state" = idle ]; then
+     "$hc" send --if idle -- "$addr" "$text" >/dev/null || exit 75
+   else
+     # hc send can't wait for "done" itself, so check once more just before sending.
+     ready "$addr" >/dev/null || exit 75
+     "$hc" send -- "$addr" "$text" >/dev/null || exit 75
+   fi
    ```
 
    ```bash
    chmod 0755 ~/.local/bin/wake-role
    ```
 
-   `--if idle` types nothing unless the role is idle, so a busy role is never
-   interrupted.
+   The script only types into a live agent that is `idle` or `done`. Claude
+   Code, Codex and `agy` sit in `done` after their first turn. A role that is
+   working, blocked, gone, or has dropped back to a bare shell is skipped with
+   exit `75`. For `idle`, `hc send --if idle` makes the check and the send one
+   step. For `done` they are two steps: the script checks again just before
+   sending, which narrows the gap but can't close it, so a turn that starts in
+   between can still receive the prompt.
 
 2. Write a short, single-purpose prompt file. Its text is typed straight into
    the agent, so make it readable and writable by the agent account only:
@@ -373,6 +423,8 @@ whichever CLI currently runs `<role>`.
 
    [Service]
    Type=oneshot
+   Environment=PATH=%h/.local/bin:/usr/local/bin:/usr/bin:/bin
+   TimeoutStartSec=2min
    UnsetEnvironment=HC_SCOPE HC_TERMINAL_ID HC_TERMINAL_SOCKET HC_TERMINAL HC_SESSION
    ExecStart=%h/.local/bin/wake-role assistant %h/.local/state/routines/prompts/morning-brief.txt %h/.local/state/routines/STOP
    SuccessExitStatus=75
@@ -394,7 +446,9 @@ whichever CLI currently runs `<role>`.
    systemctl --user enable --now wake-morning-brief.timer
    ```
 
-   `SuccessExitStatus=75` means a paused tick doesn't show as a timer failure.
+   `SuccessExitStatus=75` means a skipped tick (paused, busy or gone) doesn't
+   show as a timer failure. systemd's user `PATH` leaves out `~/.local/bin`, so
+   the unit sets it.
 
 4. Inspect, pause or remove routines at any time:
 
@@ -440,8 +494,9 @@ without changing your `hc` roles, workspaces or timers.
 
 ## 7. Day-1 checks and troubleshooting
 
-Run these read-only checks in the agent account once the box is set up. None of
-them change state or restart agents.
+Run these checks in the agent account once the box is set up. None of them
+changes settings or restarts agents. Check 4 starts a short test scope and
+removes it again; the others only read.
 
 ### Checks
 
@@ -514,5 +569,6 @@ them change state or restart agents.
 | Every agent died when you closed SSH | `Linger=no` on the agent account | From the admin account, run `sudo loginctl enable-linger <agent-user>` and check `Linger=yes`. |
 | `agy` says you are signed out in a respawned terminal | Missing D-Bus variables (`XDG_RUNTIME_DIR`, `DBUS_SESSION_BUS_ADDRESS`), or a locked keyring (`Linger=yes` alone doesn't unlock it) | Keep both variables, unlock the Secret Service keyring (PAM or an explicit unlock), and start `hc` from an active D-Bus user session. |
 | `systemctl --user show` says `ManagedOOMPreference=avoid`, but `hc-hold` was still OOM-killed | `hc-hold-*.service` hasn't been recreated since you added `10-oom.conf` (`hc server restart` keeps it), or heavy builds weren't in their own scope | Check the kernel attribute (check 5) after a planned `hc server stop` and `start` or a reboot, and wrap builds and short-lived lanes in `systemd-run --user --scope -p MemoryMax=4G`. |
-| A timer fired and the agent didn't get the prompt | The role was busy (`--if idle` typed nothing), the STOP file existed, or the role wasn't running | Check `hc get <role> --json`, the STOP file, and `journalctl --user -u wake-<slug>.service -n 10`. |
+| A timer fired and the agent didn't get the prompt | `wake-role` skipped with exit `75`: the role was working or blocked, the STOP file existed, the role wasn't running, or the terminal had dropped to a bare shell | Check `hc get <role> --json` (`state`, `status.state`, `foreground.name`), the STOP file, and `journalctl --user -u wake-<slug>.service -n 10`. |
+| A timer shows `failed` with exit 127 or "hc not found" | `hc` isn't at `~/.local/bin/hc`, or the unit has no `PATH` | Install `hc` there, or edit the `hc=` line in `wake-role`, and keep `Environment=PATH=...` in the unit. |
 | Automated `hc send` adds unexpected parent tags or messages | The caller inherited `HC_*` variables (`HC_SCOPE`, `HC_TERMINAL_ID`, `HC_TERMINAL_SOCKET`) | List the names in full in systemd's `UnsetEnvironment=` (it doesn't expand wildcards), or unset every `HC_*` variable in the wrapper script. |
