@@ -6,7 +6,7 @@ import json
 import shlex
 import shutil
 import subprocess
-from datetime import date, datetime, timezone
+from datetime import date, datetime, timedelta, timezone
 from pathlib import Path
 from typing import Any
 
@@ -24,6 +24,10 @@ from mb.init import run as init_run
 
 runner = CliRunner()
 FIXTURES = Path(__file__).parent / "fixtures"
+
+
+# Always a year ahead, so a fixture bet is never due or overdue.
+FUTURE_DEADLINE = (date.today() + timedelta(days=365)).isoformat()
 
 
 def _without_github_or_claude(name: str) -> str:
@@ -1311,7 +1315,7 @@ def _write_active_bet(repo: Path, slug: str, *, committed: bool) -> None:
             "---\n"
             "status: open\n"
             "opened: 2026-05-16\n"
-            "deadline: 2026-12-01\n"
+            f"deadline: {FUTURE_DEADLINE}\n"
             "appetite: 2 weeks\n"
             f"{money_path_block}"
             "hypothesis: A pricing test creates calls.\n"
@@ -3082,7 +3086,7 @@ def test_status_ranks_active_bets_missing_exit_criteria(tmp_path: Path, monkeypa
             "---\n"
             "status: open\n"
             "opened: 2026-05-16\n"
-            "deadline: 2026-12-01\n"
+            f"deadline: {FUTURE_DEADLINE}\n"
             "appetite: 2 weeks\n"
             "hypothesis: A test creates calls.\n"
             "metric: calls\n"
