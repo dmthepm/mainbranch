@@ -237,8 +237,10 @@ def test_rollup_cli_markdown_and_json(state_home: Path) -> None:
     result = runner.invoke(app, ["feedback", "rollup", "--since", "2026-09-01"])
     assert result.exit_code == 0
     assert "## Refusals" in result.stdout and "`mb status`" in result.stdout
+    # A relative window that always reaches the September fixture rows, whatever today is.
+    days = (datetime.now(timezone.utc) - datetime(2026, 9, 1, tzinfo=timezone.utc)).days + 1
     payload = json.loads(
-        runner.invoke(app, ["feedback", "rollup", "--since", "60d", "--json"]).stdout
+        runner.invoke(app, ["feedback", "rollup", "--since", f"{days}d", "--json"]).stdout
     )
     assert payload["mb_command"] == "mb feedback rollup"
     assert payload["total"] >= 5
