@@ -243,7 +243,7 @@ def test_rollup_cli_markdown_and_json(state_home: Path) -> None:
         runner.invoke(app, ["feedback", "rollup", "--since", f"{days}d", "--json"]).stdout
     )
     assert payload["mb_command"] == "mb feedback rollup"
-    assert payload["total"] >= 5
+    assert payload["total"] == 6  # every _seed row, including 1 Sep at midnight
     assert payload["markdown"].startswith("# mb feedback rollup")
 
 
