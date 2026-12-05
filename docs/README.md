@@ -60,6 +60,7 @@ Contributors should follow [the engine route](#contributing-to-the-engine).
 
 - [Read-only checks](read-only-checks.md) — `mb machine doctor`, `mb machine update` (draft), and the `mb-homelab-*` skills: inspect the computer, install nothing, change no settings.
 - [`machine-setup.md`](machine-setup.md) — an always-on box for your agents: concepts, machine picks, Ubuntu and Omarchy, first week.
+- [`agent-box-starter.md`](agent-box-starter.md) — quick start inside one business's agent account: `hc`, memory protection for heavy builds, routines on systemd timers.
 
 ## Inspect schemas and contracts
 

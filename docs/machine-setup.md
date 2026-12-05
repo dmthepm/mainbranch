@@ -9,6 +9,10 @@ whichever machine or operating system you pick.
 
 Agents can follow this guide with the `mb-homelab-machine` Claude Code skill.
 
+For a hands-on quick start once the box is installed (`hc`, memory protection
+and routines inside one business's agent account), see
+[`agent-box-starter.md`](agent-box-starter.md).
+
 If you are brand new to Main Branch, start with
 [`beginner-setup.md`](beginner-setup.md) on your laptop. Come back here when
 you want the work to run without you.
