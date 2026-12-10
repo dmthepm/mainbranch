@@ -33,13 +33,14 @@ tags: [product-boundary, agents, machine, scope]
 - **Agents belong to the agent platform.** Agent identity and memory (role
   cards and their loader), routines, the agents' own skills, and what the owner
   sees (fleet views, dashboards, the daily pulse, alarms and decision cards)
-  belong to the agent platform the owner uses. `mb role` and its session hook,
-  `mb card`, `mb fleet`, `mb dashboard`, `mb pulse` and `mb automation` are
-  frozen and will be retired.
-- **Secrets belong to a secret manager.** `mb connect` is frozen and will be
-  retired. Kept commands read credentials from the environment, which any
-  secret manager can fill (for example 1Password's `op run`).
-  `mb` may emit business facts as JSON for that surface or a watcher to read.
+  belong to the agent platform the owner uses. `mb card`, `mb fleet`,
+  `mb dashboard`, `mb pulse` and `mb automation` are frozen and will be
+  retired. `mb role` and its session hook stay supported until the agent
+  platform's loader has replaced them. `mb` may emit business facts as JSON for
+  that platform or a watcher to read.
+- **Secrets belong to a secret manager.** `mb connect` stays supported until
+  kept commands read credentials from the environment, which any secret
+  manager can fill (for example 1Password's `op run`). Then it is retired.
 - **Operating the machine is the operator's job.** Watchers, routines, health
   checks and hosting stay with whoever runs the box. Patterns worth sharing
   come back into Main Branch as docs and skills.
@@ -54,12 +55,17 @@ machine's setup. `mb` stays installable and useful for someone with neither.
 
 ## What Happens Next
 
-- Frozen commands get no new features. Fixes are for security only.
+- Frozen commands get no new features. Fixes are for security only. Their help
+  text says where each job is going; what they print when run is unchanged.
 - Kept commands learn to read credentials from the environment before
-  `mb connect` is removed, and role cards keep working until the agent
+  `mb connect` is retired, and role cards keep working until the agent
   platform's loader has replaced the session hook.
-- Use of every top-level command is measured for two weeks. Commands with no
-  use are deprecated with a notice for one release, then removed. Each removal
-  is announced in the CHANGELOG.
+- Use of every top-level command is measured for two weeks. Frozen commands,
+  and any other command with no use, are then deprecated with a run-time
+  notice for one release and removed in the next. Each removal is announced in
+  the CHANGELOG.
 - Machine doctor checks that name a specific runtime are made runtime-neutral
   when that code is next touched.
+- This narrows the 1 May boundary decision: "runtime adapter wiring" there now
+  means installing skills and hooks for a runtime, not launching or
+  supervising agents.
