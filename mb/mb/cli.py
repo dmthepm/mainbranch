@@ -223,7 +223,7 @@ app.add_typer(site_app, name="site")
 
 fleet_app = typer.Typer(
     name="fleet",
-    help="Read-only status of every site across your hubs.",
+    help=retiring_mod.mark("fleet", "Read-only status of every site across your hubs."),
     no_args_is_help=True,
 )
 app.add_typer(fleet_app, name="fleet")
@@ -317,12 +317,12 @@ image_app = typer.Typer(
 )
 app.add_typer(image_app, name="image")
 
-card_app = typer.Typer(name="card", help=CARD_HELP, no_args_is_help=True)
+card_app = typer.Typer(name="card", help=retiring_mod.mark("card", CARD_HELP), no_args_is_help=True)
 app.add_typer(card_app, name="card")
 
 dashboard_app = typer.Typer(
     name="dashboard",
-    help="Build or open the local read-only business dashboard.",
+    help=retiring_mod.mark("dashboard", "Build or open the local read-only business dashboard."),
     no_args_is_help=True,
 )
 app.add_typer(dashboard_app, name="dashboard")
@@ -356,7 +356,9 @@ canary_app.command("init")(canary_init_cmd)
 
 pulse_app = typer.Typer(
     name="pulse",
-    help="Daily business pulse: deterministic collectors + a judgment skill.",
+    help=retiring_mod.mark(
+        "pulse", "Daily business pulse: deterministic collectors + a judgment skill."
+    ),
     no_args_is_help=True,
 )
 app.add_typer(pulse_app, name="pulse")
@@ -370,7 +372,9 @@ pulse_app.command("install")(pulse_install_cmd)
 
 automation_app = typer.Typer(
     name="automation",
-    help="Scaffold the steered-loop contract (inspectable loop/cron state).",
+    help=retiring_mod.mark(
+        "automation", "Scaffold the steered-loop contract (inspectable loop/cron state)."
+    ),
     no_args_is_help=True,
 )
 app.add_typer(automation_app, name="automation")
@@ -684,9 +688,6 @@ def main_callback(
 ) -> None:
     """Root callback — version flag and bare launch routing."""
     if ctx.invoked_subcommand is not None:
-        retiring_note = retiring_mod.notice(ctx.invoked_subcommand)
-        if retiring_note:
-            typer.echo(retiring_note, err=True)
         return
     if plain or not _is_interactive_terminal():
         typer.echo(ctx.get_help())
@@ -2693,7 +2694,14 @@ def agent_check_cmd(
     raise typer.Exit(0 if report.ok else 2)
 
 
-@agent_app.command("up")
+@agent_app.command(
+    "up",
+    help=retiring_mod.mark(
+        "agent up",
+        "Start one Claude or Codex agent from its row and wait. "
+        "Launch configuration is verified at start.",
+    ),
+)
 def agent_up_cmd(
     name: str = typer.Argument(..., help="The agent's name in agents.json."),
     new: bool = typer.Option(False, "--new", help="Start a new session instead of resuming."),
