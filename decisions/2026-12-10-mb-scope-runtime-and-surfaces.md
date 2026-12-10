@@ -11,18 +11,17 @@ participants: [Devon, Claude]
 tags: [product-boundary, agents, machine, scope]
 ---
 
-# mb Scope: Business Tools and Machine Updates
+# mb Scope: Business Tools
 
 ## Decision
 
-`mb` owns two things:
-
-1. **Business tools.** The business CLI and its business skills: repo shape,
-   validation, status, bets and pushes, checkpoints, provider reads, books and
-   sites.
-2. **Machine updates.** One command for anyone running an agent machine, with
-   apt and Ubuntu Pro or macOS plus mise underneath (`mb machine update`), and
-   the read-only `mb machine doctor`.
+`mb` owns business tools: the business CLI and its business skills, covering
+repo shape, validation, status, bets and pushes, checkpoints, provider reads,
+books and sites. It reports its own version in `mb doctor --json`
+(`update.installed`) so an agent platform can check that every machine is
+current. `mb update` keeps updating Main Branch itself. `mb start` (the
+business router) and `mb usage` stay for now and are reviewed with the
+measured-use check below.
 
 `mb` does not build what a runtime or the owner's surface already provides:
 
@@ -41,6 +40,10 @@ tags: [product-boundary, agents, machine, scope]
 - **Secrets belong to a secret manager.** `mb connect` stays supported until
   kept commands read credentials from the environment, which any secret
   manager can fill (for example 1Password's `op run`). Then it is retired.
+- **Updating the machine is the operator's job.** apt, Ubuntu Pro or macOS
+  updates and mise belong to the machine's own tools. `mb machine update` is
+  frozen and will be retired. `mb machine doctor` stays while its checks do not
+  duplicate the agent platform's own doctor.
 - **Operating the machine is the operator's job.** Watchers, routines, health
   checks and hosting stay with whoever runs the box. Patterns worth sharing
   come back into Main Branch as docs and skills.
@@ -48,7 +51,7 @@ tags: [product-boundary, agents, machine, scope]
 ## Why
 
 The 1 May boundary already ruled out a daemon, scheduler or chat client. On
-6 Nov, agent launch and recovery moved into `mb` because nothing else owned
+6 Nov, agent launch, recovery and machine updates moved into `mb` because nothing else owned
 them. A dedicated terminal runtime and an owner surface now do that work every
 day. Building the same thing in `mb` would duplicate them and tie `mb` to one
 machine's setup. `mb` stays installable and useful for someone with neither.
