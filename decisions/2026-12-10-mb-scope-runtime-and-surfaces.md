@@ -2,7 +2,7 @@
 type: decision
 date: 2026-12-10
 status: accepted
-topic: what mb owns once a terminal runtime and an owner surface exist
+topic: what mb owns once a terminal runtime and an agent platform exist
 linked_decisions:
   - decisions/2026-05-01-mb-cli-vs-agent-workflows-boundary.md
 linked_docs:
@@ -11,18 +11,16 @@ participants: [Devon, Claude]
 tags: [product-boundary, agents, machine, scope]
 ---
 
-# mb Scope: Business Tools, Role Data and Machine Updates
+# mb Scope: Business Tools and Machine Updates
 
 ## Decision
 
-`mb` owns three things:
+`mb` owns two things:
 
-1. **Business tools.** The business CLI and its skills: repo shape, validation,
-   status, bets and pushes, checkpoints, the credential vault, provider reads,
-   books and sites.
-2. **Role data.** Role cards and agent roster rows, kept as portable data in
-   the business repo (`mb role`). A runtime reads them; `mb` does not run them.
-3. **Machine updates.** One command for anyone running an agent machine, with
+1. **Business tools.** The business CLI and its business skills: repo shape,
+   validation, status, bets and pushes, checkpoints, provider reads, books and
+   sites.
+2. **Machine updates.** One command for anyone running an agent machine, with
    apt and Ubuntu Pro or macOS plus mise underneath (`mb machine update`), and
    the read-only `mb machine doctor`.
 
@@ -32,9 +30,15 @@ tags: [product-boundary, agents, machine, scope]
   is `herdr-core` (`hc`): launch, kept terminals, messaging, restart and reboot
   recovery. `mb` builds no launcher or recovery. `mb agent up` is frozen and
   will be retired.
-- **What the owner sees is the owner surface's job.** Fleet views, dashboards,
-  the daily pulse and alarms belong to whatever decision surface the owner
-  uses. `mb fleet`, `mb dashboard`, `mb pulse` and `mb automation` are frozen.
+- **Agents belong to the agent platform.** Agent identity and memory (role
+  cards and their loader), routines, the agents' own skills, and what the owner
+  sees (fleet views, dashboards, the daily pulse, alarms and decision cards)
+  belong to the agent platform the owner uses. `mb role` and its session hook,
+  `mb card`, `mb fleet`, `mb dashboard`, `mb pulse` and `mb automation` are
+  frozen and will be retired.
+- **Secrets belong to a secret manager.** `mb connect` is frozen and will be
+  retired. Kept commands read credentials from the environment, which any
+  secret manager can fill (for example 1Password's `op run`).
   `mb` may emit business facts as JSON for that surface or a watcher to read.
 - **Operating the machine is the operator's job.** Watchers, routines, health
   checks and hosting stay with whoever runs the box. Patterns worth sharing
@@ -51,6 +55,9 @@ machine's setup. `mb` stays installable and useful for someone with neither.
 ## What Happens Next
 
 - Frozen commands get no new features. Fixes are for security only.
+- Kept commands learn to read credentials from the environment before
+  `mb connect` is removed, and role cards keep working until the agent
+  platform's loader has replaced the session hook.
 - Use of every top-level command is measured for two weeks. Commands with no
   use are deprecated with a notice for one release, then removed. Each removal
   is announced in the CHANGELOG.
