@@ -31,6 +31,7 @@ from mb import init as init_mod
 from mb import issue as issue_mod
 from mb import machine_doctor as machine_doctor_mod
 from mb import machine_update as machine_update_mod
+from mb import retiring as retiring_mod
 from mb import roles as roles_mod
 from mb import roles_codex as roles_codex_mod
 from mb import start as start_mod
@@ -683,6 +684,9 @@ def main_callback(
 ) -> None:
     """Root callback — version flag and bare launch routing."""
     if ctx.invoked_subcommand is not None:
+        retiring_note = retiring_mod.notice(ctx.invoked_subcommand)
+        if retiring_note:
+            typer.echo(retiring_note, err=True)
         return
     if plain or not _is_interactive_terminal():
         typer.echo(ctx.get_help())
