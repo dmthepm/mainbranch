@@ -13,7 +13,7 @@ PyPI distribution `mainbranch` tracks the same version sequence.
 
 ### Deprecated
 
-- `mb agent up`, `mb card`, `mb dashboard`, `mb pulse`, `mb fleet` and `mb automation` are frozen and will be retired. Their help text now says where each job is going. They still work, and their output is unchanged. `mb role` and `mb connect` are also planned to leave Main Branch, once role loading and environment-based keys have replacements; they stay supported until then. Main Branch keeps business tools and machine updates. See `decisions/2026-12-10-mb-scope-runtime-and-surfaces.md`.
+- `mb agent up`, `mb card`, `mb dashboard`, `mb pulse`, `mb fleet`, `mb automation` and `mb machine update` are frozen and will be retired. Their help text now says where each job is going. They still work, and their output is unchanged. `mb role` and `mb connect` are also planned to leave Main Branch, once role loading and environment-based keys have replacements; they stay supported until then. Main Branch keeps business tools and reports its own version in `mb doctor --json`. See `decisions/2026-12-10-mb-scope-runtime-and-surfaces.md`.
 
 ## [0.6.29] - 2026-11-26
 

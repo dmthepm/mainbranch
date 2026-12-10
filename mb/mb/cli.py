@@ -2583,7 +2583,13 @@ def machine_doctor_cmd(
     raise typer.Exit(report["exit_code"])
 
 
-@machine_app.command("update")
+@machine_app.command(
+    "update",
+    help=retiring_mod.mark(
+        "machine update",
+        "Plan updating this machine. Runs only root-owned system tools; changes no packages.",
+    ),
+)
 def machine_update_cmd(
     json_out: bool = typer.Option(False, "--json"),
     apply: bool = typer.Option(False, "--apply", help="Not built yet; refused."),

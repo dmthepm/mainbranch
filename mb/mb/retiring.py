@@ -15,6 +15,7 @@ RETIRING: dict[str, str] = {
     "pulse": "use your agent platform's daily pulse",
     "fleet": "use your agent platform or machine operator for fleet status",
     "automation": "run routines with your agent platform",
+    "machine update": "update the machine with its own tools (apt, Ubuntu Pro or macOS, mise)",
 }
 
 
