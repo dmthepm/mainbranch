@@ -13,6 +13,7 @@ PyPI distribution `mainbranch` tracks the same version sequence.
 
 ### Added
 
+- `mb google` reads can take the Google sign-in from `MB_GOOGLE_CLIENT_ID`, `MB_GOOGLE_CLIENT_SECRET` and `MB_GOOGLE_REFRESH_TOKEN`, filled by your secret manager (for example 1Password's `op run`), so `mb connect` is not needed.
 - `mb status --json` now lists linked worktrees as `linked_worktrees` (age, merge hint, current, locked; sizes with `--worktree-sizes`), and `/mb-end` follows a new reference to clean up finished ones.
 
 ### Changed
