@@ -175,8 +175,11 @@ def _build_checks(
         "project-local /mb-start bridge",
     }
     # Tracked plugin enablement survives clones, so a relink is advice, not a block.
+    # A stale link still blocks: /mb-start would run the old engine's skill.
     plugin_wired = bool((wiring.get("plugin") or {}).get("wired"))
-    wiring_severity = "warn" if relink_only and plugin_wired else "error"
+    wiring_severity = (
+        "warn" if relink_only and plugin_wired and not wiring.get("stale") else "error"
+    )
     checks = [
         {
             "name": "mainbranch_repo",

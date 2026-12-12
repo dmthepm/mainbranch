@@ -13,7 +13,7 @@ PyPI distribution `mainbranch` tracks the same version sequence.
 
 ### Fixed
 
-- `mb start` on a fresh clone now says to run `mb skill link --repo .` when the machine-local Claude wiring is missing, and no longer blocks the handoff when the tracked plugin is already enabled.
+- `mb start` now says to run `mb skill link` for the repo when its machine-local Claude wiring is missing, as on a fresh clone, and no longer blocks the handoff when the repo already turns on the Main Branch plugin. A link to an older engine still blocks.
 
 ### Deprecated
 

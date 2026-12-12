@@ -682,6 +682,24 @@ def test_start_names_skill_link_when_wiring_is_stale(tmp_path: Path, monkeypatch
     assert not any("from the business repo" in action for action in report["next_actions"])
 
 
+def test_start_stale_link_blocks_even_with_plugin_wired(tmp_path: Path, monkeypatch) -> None:
+    monkeypatch.setattr(start_mod, "_which", _with_claude)
+    repo = tmp_path / "acme"
+    init_run(path=str(repo), name="Acme")
+    link = repo / ".claude" / "skills" / "mb-start"
+    link.unlink()
+    link.symlink_to(tmp_path / "old-engine" / "mb-start", target_is_directory=True)
+
+    monkeypatch.chdir(repo)
+    result = runner.invoke(app, ["start", "--repo", str(repo), "--json"])
+
+    report = json.loads(result.stdout)
+    assert report["runtime"]["skill_wiring"]["plugin"]["wired"] is True
+    assert report["runtime"]["skill_wiring"]["stale"] is True
+    assert report["handoff_ready"] is False
+    assert _skill_wiring_check(report)["severity"] == "error"
+
+
 def _fresh_clone(repo: Path) -> None:
     """Drop the gitignored, machine-local wiring a clone never carries."""
     shutil.rmtree(repo / ".claude" / "skills")
@@ -730,6 +748,7 @@ def test_start_fresh_clone_with_plugin_wired_stays_handoff_ready(
     assert check["severity"] == "warn"
     assert "Main Branch engine access" in check["detail"]
     assert check["repair"] == "Run `mb skill link --repo .`."
+    assert "Run `mb skill link --repo .`." in report["next_actions"]
 
 
 def test_start_missing_codex_is_never_a_hard_failure(tmp_path: Path, monkeypatch) -> None:
