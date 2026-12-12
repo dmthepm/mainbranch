@@ -556,7 +556,7 @@ def create_payment_link(
             error=StripeError(
                 code="missing_api_key",
                 message="STRIPE_API_KEY is not set in the environment.",
-                suggestion="Store the key with `mb connect stripe`, then run this through `mb connect exec stripe -- <command>`. " + OWNER_HANDOFF,
+                suggestion="Set the Stripe key in the environment: fill it with your secret manager (for example 1Password's `op run`), or store it with `mb connect stripe` and run this through `mb connect exec stripe -- <command>`. " + OWNER_HANDOFF,
             ),
         )
         sys.exit(emit(env))
@@ -753,7 +753,7 @@ def list_products(offer_slug: str | None, limit: int) -> None:
             error=StripeError(
                 code="missing_api_key",
                 message="STRIPE_API_KEY is not set in the environment.",
-                suggestion="Store the key with `mb connect stripe`, then run this through `mb connect exec stripe -- <command>`. " + OWNER_HANDOFF,
+                suggestion="Set the Stripe key in the environment: fill it with your secret manager (for example 1Password's `op run`), or store it with `mb connect stripe` and run this through `mb connect exec stripe -- <command>`. " + OWNER_HANDOFF,
             ),
         )
         sys.exit(emit(env))
@@ -839,7 +839,7 @@ def archive_product(product_id: str) -> None:
             error=StripeError(
                 code="missing_api_key",
                 message="STRIPE_API_KEY is not set in the environment.",
-                suggestion="Store the key with `mb connect stripe`, then run this through `mb connect exec stripe -- <command>`. " + OWNER_HANDOFF,
+                suggestion="Set the Stripe key in the environment: fill it with your secret manager (for example 1Password's `op run`), or store it with `mb connect stripe` and run this through `mb connect exec stripe -- <command>`. " + OWNER_HANDOFF,
             ),
         )
         sys.exit(emit(env))

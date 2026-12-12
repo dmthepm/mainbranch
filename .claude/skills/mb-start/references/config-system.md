@@ -68,8 +68,9 @@ repair` can move to backup when they point at stale source checkouts.
 
 ## API Keys (`mb connect`)
 
-API keys for optional tools are stored with `mb connect` and used through
-`mb connect exec`. Setup no longer creates `~/.config/vip/env.sh` or edits your
+Keys come from environment variables. Fill them with your secret manager (for example
+1Password's `op run`) or with `mb connect exec <provider> -- <command>`. The `mb connect`
+path stores keys and fills them through `mb connect exec`. Setup no longer creates `~/.config/vip/env.sh` or edits your
 shell profile, and never asks you to paste a key into a file or a shell line.
 
 | Variable | Tool | Store with | How to Get |

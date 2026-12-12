@@ -67,7 +67,7 @@ def porkbun_howto(script_args: str, *, with_cloudflare: bool = False) -> str:
         "Both keys go in one secret, `<api key>:<secret key>`, typed at the hidden prompt: "
         f"`{PORKBUN_CONNECT_STORE}`. The API key part must not contain a colon "
         "(the secret key part may)."
-        f"{cloudflare} Then run, from the repo root, through `mb connect exec`: "
+        f"{cloudflare} Then run, from the repo root, with the key in the environment (your secret manager, or `mb connect exec`): "
         f"`{porkbun_command(script_args, with_cloudflare=with_cloudflare)}`."
     )
 

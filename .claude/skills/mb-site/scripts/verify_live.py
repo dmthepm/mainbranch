@@ -152,7 +152,7 @@ def check_cf_auth() -> bool:
     if not token:
         _fail("CLOUDFLARE_API_TOKEN not set")
         _info("Fix: create token at https://dash.cloudflare.com/profile/api-tokens")
-        _info("     Store it with `mb connect cloudflare` (hidden prompt), then use `mb connect exec`. " + OWNER_HANDOFF)
+        _info("     Set it in the environment (your secret manager, or `mb connect cloudflare` then `mb connect exec`). " + OWNER_HANDOFF)
         return False
 
     if not account_id:
@@ -320,7 +320,7 @@ def main(argv: list[str] | None = None) -> int:
 
     print(f"{YELLOW}=== /mb-site atoms — live verification ==={RESET}")
     print(f"{DIM}Read-only smoke test. No state changes, no spending.{RESET}")
-    print(f"{DIM}Run through `mb connect exec <provider> -- python3 verify_live.py <provider>`.{RESET}")
+    print(f"{DIM}Keys come from environment variables: fill them with your secret manager, or run through `mb connect exec <provider> -- python3 verify_live.py <provider>`.{RESET}")
 
     results: list[tuple[str, bool | None]] = []
     if provider in (None, "cloudflare"):

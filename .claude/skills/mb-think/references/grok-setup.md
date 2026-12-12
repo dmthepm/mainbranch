@@ -12,7 +12,7 @@ snapshot, not current truth.
 
 ### Claude Code Env Var Caveat
 
-Claude Code sessions may not inherit env vars from your shell profile (`~/.zshrc`, `~/.bashrc`). Do not rely on one. Store the key with `mb connect` (step 3) and run Grok commands through `mb connect exec`, which gives the key to that one command.
+Claude Code sessions may not inherit env vars from your shell profile (`~/.zshrc`, `~/.bashrc`). Do not rely on one. Keys come from environment variables. Fill them with your secret manager (for example 1Password's `op run`) or with `mb connect exec xai -- <command>`. To use `mb connect`, store the key (step 3) and run Grok commands through `mb connect exec`, which gives the key to that one command.
 
 See `mb-start/references/config-system.md` for legacy config cleanup guidance.
 

@@ -43,6 +43,8 @@ config outside git, bind the **deployed** D1 ID. Never use the IDs in the root
 }
 ```
 
+Keys come from environment variables. Fill them with your secret manager (for example 1Password's `op run`) or with `mb connect exec <provider> -- <command>`. The commands below use `mb connect exec`; a secret manager that sets the same variables works too.
+
 Use the deploy setup from setup step 5, with `<PRIVATE_BACKUP>` mode 0700 and
 outside git. The export holds private business data. Do not print it.
 

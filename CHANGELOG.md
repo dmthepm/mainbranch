@@ -15,6 +15,10 @@ PyPI distribution `mainbranch` tracks the same version sequence.
 
 - `mb status --json` now lists linked worktrees as `linked_worktrees` (age, merge hint, current, locked; sizes with `--worktree-sizes`), and `/mb-end` follows a new reference to clean up finished ones.
 
+### Changed
+
+- Site scripts, skill references and error messages now say keys come from environment variables, filled by your secret manager (for example 1Password's `op run`) or by `mb connect exec`; the `mb connect exec` examples stay.
+
 ### Fixed
 
 - `mb start` now says to run `mb skill link` for the repo when its machine-local Claude wiring is missing, as on a fresh clone, and no longer blocks the handoff when the repo already turns on the Main Branch plugin. A link to an older engine still blocks.
