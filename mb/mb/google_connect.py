@@ -1479,6 +1479,60 @@ def read_minted_token(entry: dict[str, Any], *, source: str, target: Path) -> di
     return result
 
 
+# The grant a secret manager can supply instead of the mb connect store.
+ENV_CLIENT_ID = "MB_GOOGLE_CLIENT_ID"
+ENV_CLIENT_SECRET = "MB_GOOGLE_CLIENT_SECRET"
+ENV_REFRESH_TOKEN = "MB_GOOGLE_REFRESH_TOKEN"
+ENV_GRANT_VARS = (ENV_CLIENT_ID, ENV_CLIENT_SECRET, ENV_REFRESH_TOKEN)
+# The cache key holds no secret: one env grant per process.
+_ENV_KEY = ("env", PROVIDER_ID)
+
+
+def env_grant_missing() -> list[str]:
+    """Names (never values) of the grant variables that are unset or empty.
+
+    All three names means no env grant; an empty list means a complete one;
+    anything between is a partial grant the caller refuses.
+    """
+
+    return [name for name in ENV_GRANT_VARS if not os.environ.get(name, "").strip()]
+
+
+def read_env_minted_token(*, source: str) -> dict[str, Any]:
+    """``read_minted_token`` for a grant held in the environment.
+
+    The three values are read once, sent only to the token endpoint through
+    ``_mint`` and dropped; only the access token is cached. Nothing is read
+    from or written to the credential store or ``.mb/connect.yaml``.
+    """
+
+    mint = _minted.get(_ENV_KEY)
+    if mint is None or (mint.ok and monotonic() >= mint.expires_at):
+        mint = _mint(
+            _Grant(
+                os.environ[ENV_CLIENT_ID].strip(),
+                os.environ[ENV_CLIENT_SECRET].strip(),
+                os.environ[ENV_REFRESH_TOKEN].strip(),
+            )
+        )
+        _minted[_ENV_KEY] = mint
+    if not mint.ok:
+        return _read_result(
+            ok=False,
+            source=source,
+            state=mint.state,
+            backend_state="ready",
+            rule=mint.rule,
+            error=mint.error,
+            # The sign-in commands rewrite the mb connect store, not the
+            # environment, so none is offered here.
+            repair_command="",
+        )
+    return _read_result(
+        ok=True, source=source, state="ready", backend_state="ready", token=mint.token
+    )
+
+
 def refresh_token_expires_on(entry: dict[str, Any]) -> str:
     """The coarse date (UTC) the recorded sign-in says its refresh token expires, or ""."""
 

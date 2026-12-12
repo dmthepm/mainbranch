@@ -30,6 +30,17 @@ never call Google through `mb connect exec`.
 
 Search Console data trails real life by about two days. Say which dates you read.
 
+## Sign-in from the environment
+
+Instead of `mb connect`, a secret manager can supply the sign-in as
+`MB_GOOGLE_CLIENT_ID`, `MB_GOOGLE_CLIENT_SECRET` and `MB_GOOGLE_REFRESH_TOKEN`. Fill
+them with your secret manager (for example 1Password's `op run`). All three must be
+set; one or two gives `env_grant_incomplete`. When they are set, the environment
+supplies the secrets and `mb connect` is not read. The repo's recorded site, property
+and granted products still win; `MB_GOOGLE_GRANTED` (for example
+`search_console,ga4`), `MB_GOOGLE_SEARCH_CONSOLE_SITE` and `MB_GOOGLE_GA4_PROPERTY_ID`
+fill only what the repo does not record.
+
 ## When it does not work
 
 - `not_connected`, `grant_missing` or `reauth_required`: the person signs in

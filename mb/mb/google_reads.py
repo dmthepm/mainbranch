@@ -28,6 +28,7 @@ from __future__ import annotations
 
 import http.client
 import json
+import os
 import re
 import urllib.parse
 from collections.abc import Callable, Mapping
@@ -43,6 +44,10 @@ from mb import google_oauth as go
 SEARCH_CONSOLE = "search_console"
 GA4 = "ga4"
 PRODUCT_NAMES = {SEARCH_CONSOLE: "Search Console", GA4: "Analytics (GA4)"}
+# Non-secret facts a repo without a google entry can take from the environment.
+ENV_GRANTED = "MB_GOOGLE_GRANTED"
+ENV_SITE = "MB_GOOGLE_SEARCH_CONSOLE_SITE"
+ENV_PROPERTY = "MB_GOOGLE_GA4_PROPERTY_ID"
 
 SC_QUERY_URL = "https://www.googleapis.com/webmasters/v3/sites/{site}/searchAnalytics/query"
 SC_SITEMAPS_URL = "https://www.googleapis.com/webmasters/v3/sites/{site}/sitemaps"
@@ -556,43 +561,84 @@ def connect(
     """
 
     target = Path(repo).resolve()
-    entry, source = _entry(target)
-    if not isinstance(entry, dict) or not connect_mod._entry_records_slot(entry, gc.GRANT_SLOT):
+    # Precedence: a complete env grant supplies the secret and the store is
+    # never read for it. Facts come from the repo's entry metadata, and the
+    # MB_GOOGLE_* fact variables only fill what the entry lacks.
+    missing_env = gc.env_grant_missing()
+    use_env = not missing_env
+    if missing_env and len(missing_env) < len(gc.ENV_GRANT_VARS):
+        raise ReadFailure(
+            "env_grant_incomplete",
+            "the Google sign-in in the environment is incomplete; set "
+            + ", ".join(missing_env)
+            + " as well, or unset the others to use the mb connect sign-in.",
+        )
+    try:
+        entry, source = _entry(target)
+    except ReadRefusal:
+        if not use_env:
+            raise
+        entry, source = None, "env"
+    if use_env:
+        source = "env"
+    elif not isinstance(entry, dict) or not connect_mod._entry_records_slot(entry, gc.GRANT_SLOT):
         raise ReadFailure(
             "not_connected",
             "this repo has no Google sign-in (mb connect google --oauth); a person signs in "
             "once in a terminal.",
             repair_command="mb connect google --oauth --client-file <Desktop client JSON>",
         )
-    raw_metadata = entry.get("metadata")
+    raw_metadata = entry.get("metadata") if isinstance(entry, dict) else None
     metadata = raw_metadata if isinstance(raw_metadata, dict) else {}
+    granted = _granted(metadata)
+    if use_env and not granted:
+        granted = _granted({gc.METADATA_GRANTS: os.environ.get(ENV_GRANTED, "")})
     name = PRODUCT_NAMES[product]
-    if product not in _granted(metadata):
+    if product not in granted:
         raise ReadFailure(
             "grant_missing",
-            f"{name} was not granted at sign-in, so it cannot be read.",
+            f"{name} was not granted at sign-in, so it cannot be read."
+            + (f" Or list it in {ENV_GRANTED}." if use_env else ""),
             repair_command=gc.REAUTH_COMMAND,
         )
     site = property_id = ""
     if product == SEARCH_CONSOLE:
         site = _recorded(metadata, gc.METADATA_SITE, gc.normalize_search_console_site)
+        if not site and use_env:
+            site = _recorded(
+                {gc.METADATA_SITE: os.environ.get(ENV_SITE, "")},
+                gc.METADATA_SITE,
+                gc.normalize_search_console_site,
+            )
         if not site:
             raise ReadRefusal(
                 "site_not_recorded",
-                "no search_console_site is recorded for this repo's Google sign-in.",
+                "no search_console_site is recorded for this repo's Google sign-in."
+                + (f" Or set {ENV_SITE}." if use_env else ""),
                 repair_command="mb connect google --metadata search_console_site=<site>",
             )
     else:
         property_id = _recorded(metadata, gc.METADATA_PROPERTY, gc.normalize_ga4_property_id)
+        if not property_id and use_env:
+            property_id = _recorded(
+                {gc.METADATA_PROPERTY: os.environ.get(ENV_PROPERTY, "")},
+                gc.METADATA_PROPERTY,
+                gc.normalize_ga4_property_id,
+            )
         if not property_id:
             raise ReadRefusal(
                 "property_not_recorded",
-                "no ga4_property_id is recorded for this repo's Google sign-in.",
+                "no ga4_property_id is recorded for this repo's Google sign-in."
+                + (f" Or set {ENV_PROPERTY}." if use_env else ""),
                 repair_command="mb connect google --metadata ga4_property_id=<property-id>",
             )
     if before_mint is not None:
         before_mint(site)
-    minted = gc.read_minted_token(entry, source=source, target=target)
+    if use_env:
+        minted = gc.read_env_minted_token(source=source)
+    else:
+        assert isinstance(entry, dict)
+        minted = gc.read_minted_token(entry, source=source, target=target)
     if not minted.get("ok"):
         state = str(minted.get("state") or go.STATE_UNVALIDATED)
         rule = str(minted.get("rule") or minted.get("backend_state") or state)
