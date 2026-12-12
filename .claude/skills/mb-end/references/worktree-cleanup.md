@@ -16,6 +16,8 @@ done. This closes them out safely.
    Use owner words: "This lane's work is not saved in the main business area
    yet. Keep it, or discard it?" Keep git plumbing out of the question.
 5. Never force a removal. A `locked` worktree is refused on purpose: report it.
-   For `prunable` entries (the folder is already gone), run `git worktree prune`.
+   A `prunable` entry's folder is already gone: report it. `git worktree prune`
+   acts on every missing worktree, so run it only with the owner's OK, after
+   showing them `git worktree prune --dry-run --verbose`.
 6. Keep the branch unless the owner says to delete it.
 7. Report the space freed in GB, and which worktrees remain and why.
