@@ -155,7 +155,8 @@ CREDENTIAL_PRINTERS = ("dns.py", "pages.py", "stripe.py", "verify_live.py")
 
 def _missing_credential_messages(path: Path) -> list[ast.expr]:
     # The `suggestion=` text an atom returns, or the line verify_live prints,
-    # when it tells someone to store a credential with `mb connect`.
+    # when it tells someone to store a credential with `mb connect` or set it
+    # in the environment.
     found: list[ast.expr] = []
     for node in ast.walk(ast.parse(path.read_text(encoding="utf-8"))):
         if isinstance(node, ast.keyword) and node.arg == "suggestion":
@@ -168,7 +169,10 @@ def _missing_credential_messages(path: Path) -> list[ast.expr]:
         ):
             found.append(node.args[0])
     return [
-        expr for expr in found if "mb connect" in ast.unparse(expr) and "tore" in ast.unparse(expr)
+        expr
+        for expr in found
+        if "mb connect" in ast.unparse(expr)
+        and ("tore" in ast.unparse(expr) or "environment" in ast.unparse(expr))
     ]
 
 
