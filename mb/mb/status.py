@@ -392,11 +392,9 @@ def _linked_worktrees(
                     merged = "no"
             age_days: int | None = None
             age_source = ""
-            stamp = (
-                _run_command(["git", "log", "-1", "--format=%ct", head], cwd=repo)
-                if head
-                else {"ok": False, "stdout": ""}
-            )
+            stamp: dict[str, Any] = {"ok": False, "stdout": ""}
+            if head:
+                stamp = _run_command(["git", "log", "-1", "--format=%ct", head], cwd=repo)
             if stamp["ok"] and stamp["stdout"].strip().isdigit():
                 moment = datetime.fromtimestamp(int(stamp["stdout"].strip()), tz=timezone.utc)
                 age_source = "commit"
