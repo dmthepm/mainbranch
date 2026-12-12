@@ -326,6 +326,90 @@ def _build_git_summary(
     return " ".join(parts) + "."
 
 
+def _linked_worktrees(repo: Path, *, now: datetime | None = None) -> list[dict[str, Any]]:
+    """Return read-only facts about linked worktrees; never raises, never deletes.
+
+    `merged` is "yes" only when the branch tip is an ancestor of the default
+    branch. Squash and rebase merges read "unknown": no network is used.
+    `age_days` comes from the last commit (`age_source` "commit"), or from the
+    directory mtime when no commit time is readable (`age_source` "mtime").
+    """
+    try:
+        listing = _run_command(["git", "worktree", "list", "--porcelain"], cwd=repo)
+        if not listing["ok"]:
+            return []
+        entries: list[dict[str, Any]] = []
+        for block in str(listing["stdout"]).split("\n\n"):
+            entry: dict[str, Any] = {"prunable": False}
+            for line in block.splitlines():
+                key, _, value = line.partition(" ")
+                if key == "worktree":
+                    entry["path"] = value
+                elif key == "HEAD":
+                    entry["head"] = value
+                elif key == "branch":
+                    entry["branch"] = value.removeprefix("refs/heads/")
+                elif key == "prunable":
+                    entry["prunable"] = True
+            if entry.get("path"):
+                entries.append(entry)
+        # The first entry is always the main worktree.
+        linked = entries[1:]
+        if not linked:
+            return []
+        default_branch = _detect_default_branch(repo)
+        current = now or _utc_now()
+        facts: list[dict[str, Any]] = []
+        for entry in linked:
+            path = Path(str(entry["path"]))
+            branch = str(entry.get("branch") or "")
+            head = str(entry.get("head") or "")
+            merged = "unknown"
+            if branch and default_branch and not entry["prunable"]:
+                ancestor = _run_command(
+                    ["git", "merge-base", "--is-ancestor", branch, default_branch], cwd=repo
+                )
+                if ancestor["ok"]:
+                    merged = "yes"
+                elif ancestor["returncode"] == 1:
+                    merged = "no"
+            age_days: int | None = None
+            age_source = ""
+            stamp = _run_command(["git", "log", "-1", "--format=%ct", head], cwd=repo)
+            if head and stamp["ok"] and stamp["stdout"].strip().isdigit():
+                moment = datetime.fromtimestamp(int(stamp["stdout"].strip()), tz=timezone.utc)
+                age_source = "commit"
+            else:
+                try:
+                    moment = datetime.fromtimestamp(path.stat().st_mtime, tz=timezone.utc)
+                    age_source = "mtime"
+                except OSError:
+                    moment = None
+            if moment is not None:
+                age_days = max(0, (current - moment).days)
+            size_gb: float | None = None
+            if not entry["prunable"] and path.is_dir():
+                du = _run_command(["du", "-sk", str(path)], timeout=10.0)
+                first = str(du["stdout"]).split()
+                if du["ok"] and first and first[0].isdigit():
+                    size_gb = round(int(first[0]) / (1024 * 1024), 3)
+            facts.append(
+                {
+                    "path": str(path),
+                    "branch": branch,
+                    "head": head[:12],
+                    "age_days": age_days,
+                    "age_source": age_source,
+                    "size_gb": size_gb,
+                    "merged": merged,
+                    "prunable": bool(entry["prunable"]),
+                }
+            )
+        return facts
+    except Exception:  # status must never fail on a worktree fact
+        return []
+
+
 def _git_info(repo: Path) -> dict[str, Any]:
     if not _which("git"):
         return {"available": False, "inside_work_tree": False, "error": "git not on PATH"}
@@ -2285,6 +2369,7 @@ def run(
         "integrations": connect_mod.status_all(repo_path, github=github.get("context")),
         "measurement": _measurement(repo_path),
         "github": github,
+        "linked_worktrees": _linked_worktrees(repo_path, now=current_time),
     }
     report["content_strategy"] = content_strategy_mod.facts(
         repo_path,

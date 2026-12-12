@@ -170,15 +170,20 @@ or returning a lane for review can leave work pending; name that state.
    pull request matches, leave everything intact and report it.
 2. Verify the worktree has no uncommitted or untracked work and the branch has
    no unpushed commits. If either check fails or cannot be verified, leave the
-   worktree and branch intact and report what remains. Preserve ignored local
-   files that still matter before cleanup.
-3. From another checkout, run `git worktree remove <path>` without force, then
-   `git branch -d <branch>`. After a squash or rebase merge, `-d` refuses
-   because git cannot see the merge; `git branch -D <branch>` is then allowed
-   only when step 1's merged head equals the branch tip. Never force the
-   worktree removal. Any other refusal: report the blocker and stop.
-4. Verify the worktree and local branch are gone, then call the work done in
-   the same closeout. A lane's close note states which worktree was removed.
+   worktree and branch intact and report what remains. Before removal, list the
+   ignored files with their sizes (`git -C <path> status --ignored --porcelain`,
+   then `du -sh` on each) and keep any that still matter.
+3. From another checkout, run `git worktree remove <path>` without force. Never
+   force the worktree removal. Any refusal: report the blocker and stop. Then
+   delete the scratch folders the lane recorded outside the tree (venvs,
+   caches, build output). Delete only folders the lane named.
+4. Keep the branch after removing the worktree. Delete it only with the
+   owner's OK: `git branch -d <branch>`. After a squash or rebase merge, `-d`
+   refuses because git cannot see the merge; `git branch -D <branch>` is then
+   allowed only when step 1's merged head equals the branch tip.
+5. Verify the worktree is gone, and the branch too if the owner approved its
+   deletion, then call the work done in the same closeout. A lane's close note
+   states which worktree was removed and how much space it freed.
 
 A review-only or no-push assignment returns to its owner for the remaining
 steps. This rule grants no authority to push, merge, or discard work.

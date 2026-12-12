@@ -385,6 +385,13 @@ merge, and working-tree detail second unless the user asks for plumbing.
 Before calling branch work done, follow [branch completion](https://github.com/dmthepm/mainbranch/blob/main/docs/operating-principles.md#branch-completion).
 Name pending cleanup when closing a session before branch completion.
 
+### Finished worktrees
+
+Check for finished lane worktrees before closing. Follow
+[references/worktree-cleanup.md](references/worktree-cleanup.md): read
+`mb status --json` (`linked_worktrees`), clean up the ones whose pull request
+merged, and ask the owner about the rest. Never force. Report the space freed.
+
 **If there are unsaved changes:**
 
 > "You have unsaved work:
