@@ -302,8 +302,9 @@ def _detect_registrar(
         message="Cannot determine registrar; pass --registrar or set CF/Porkbun env vars.",
         suggestion=(
             "Pass --registrar=cloudflare or --registrar=porkbun. "
-            "Or store the registrar credential with `mb connect` and run this through "
-            "`mb connect exec` (CLOUDFLARE_API_TOKEN_REGISTRAR for CF-registered; "
+            "Or set the registrar credential in the environment (your secret manager, or "
+            "store it with `mb connect` and run this through "
+            "`mb connect exec`) (CLOUDFLARE_API_TOKEN_REGISTRAR for CF-registered; "
             "for Porkbun-registered: store the Porkbun credential with `mb connect`. "
             + porkbun_howto(f"dns.py ensure {domain} --registrar porkbun", with_cloudflare=True)
             + " "
@@ -375,8 +376,9 @@ def ensure(
                 code="cf_unauthenticated",
                 message="CLOUDFLARE_API_TOKEN not set.",
                 suggestion=(
-                    "Store a token with Zone:Edit + DNS:Edit permissions using "
-                    "`mb connect cloudflare` (it prompts with hidden input), then run this through "
+                    "Set CLOUDFLARE_API_TOKEN (Zone:Edit + DNS:Edit permissions) in the environment: "
+                    "fill it with your secret manager (for example 1Password's `op run`), or store it with "
+                    "`mb connect cloudflare` (hidden prompt) and run this through "
                     "`mb connect exec cloudflare -- <command>`. "
                     + OWNER_HANDOFF
                 ),

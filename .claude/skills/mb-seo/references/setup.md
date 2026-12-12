@@ -101,6 +101,8 @@ Paste the token at the hidden prompt, then press Enter.
 **Expected:** `mb connect status cloudflare-openseo --json` reports it connected.
 The output holds no token value.
 
+> Keys come from environment variables. Fill them with your secret manager (for example 1Password's `op run`) or with `mb connect exec <provider> -- <command>`. The `mb connect exec` examples in this file show the connect path; any secret manager that sets the same variables works.
+
 Alchemy keeps its state in a Worker on this account. Upstream's order is a login,
 then a one-time bootstrap (`docs/SELF_HOSTING_CLOUDFLARE.md`, step 2):
 `pnpm alchemy login deploy/alchemy/alchemy.run.ts`, then

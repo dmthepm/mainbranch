@@ -80,8 +80,9 @@ Then run:
 mb connect google-ai --custom --account "Google AI Studio"
 ```
 
-Commands that need the key run through `mb connect exec`, which puts it in that
-one command's environment and nowhere else:
+Keys come from environment variables. Fill them with your secret manager (for example
+1Password's `op run`) or with `mb connect exec`, which puts the key in that one
+command's environment and nowhere else:
 
 ```bash
 mb connect exec google-ai --env GOOGLE_API_KEY -- <command>

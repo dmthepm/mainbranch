@@ -598,7 +598,7 @@ def create_project(
             error=PagesCreateProjectError(
                 code="cf_unauthenticated",
                 message="CLOUDFLARE_API_TOKEN not set.",
-                suggestion="Store a token with Cloudflare Pages:Edit using `mb connect cloudflare`, then run this through `mb connect exec cloudflare -- <command>`. " + OWNER_HANDOFF,
+                suggestion="Set CLOUDFLARE_API_TOKEN (Cloudflare Pages:Edit) in the environment: fill it with your secret manager (for example 1Password's `op run`), or store it with `mb connect cloudflare` and run this through `mb connect exec cloudflare -- <command>`. " + OWNER_HANDOFF,
             ),
         )
         sys.exit(emit(env))
@@ -810,7 +810,7 @@ def set_domain(
             error=PagesSetDomainError(
                 code="cf_unauthenticated",
                 message="CLOUDFLARE_API_TOKEN not set.",
-                suggestion="Store a token with Cloudflare Pages:Edit using `mb connect cloudflare`, then run this through `mb connect exec cloudflare -- <command>`. " + OWNER_HANDOFF,
+                suggestion="Set CLOUDFLARE_API_TOKEN (Cloudflare Pages:Edit) in the environment: fill it with your secret manager (for example 1Password's `op run`), or store it with `mb connect cloudflare` and run this through `mb connect exec cloudflare -- <command>`. " + OWNER_HANDOFF,
             ),
         )
         sys.exit(emit(env))
