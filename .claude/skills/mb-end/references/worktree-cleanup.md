@@ -3,17 +3,19 @@
 Used by `/mb-end` Step 6. Lane worktrees pile up on disk after the work is
 done. This closes them out safely.
 
-1. Run `mb status --json` and read `linked_worktrees`. Each entry has `path`,
-   `branch`, `age_days`, `size_gb` (null when it could not be measured),
-   `merged` (`yes`, `no` or `unknown`) and `prunable`.
-2. For each worktree whose pull request merged, apply
+1. Run `mb status --json --worktree-sizes` and read `linked_worktrees`. Each
+   entry has `path`, `branch`, `age_days`, `size_gb` (null when not measured),
+   `merged` (`yes`, `no` or `unknown`), `current`, `prunable` and `locked`.
+2. Skip the worktree marked `current`, and any a running lane still uses.
+   Never remove either.
+3. `merged` is only a hint. `yes` can mean a new branch with no work of its
+   own. A squash or rebase merge reads `no`. For every entry, look for a merged
+   pull request whose head equals the branch tip. If one matches, apply
    [branch completion](https://github.com/dmthepm/mainbranch/blob/main/docs/operating-principles.md#branch-completion).
-   `merged: yes` is only a hint: a squash or rebase merge reads `unknown`, so
-   confirm with the merged pull request.
-3. Ask the owner before touching any worktree that is not merged or cannot be
-   verified. Use owner words: "This lane's work is not saved in the main
-   business area yet. Keep it, or discard it?" Keep git plumbing out of the
-   question.
-4. Never force a removal. If git refuses, report why and stop.
-5. Keep the branch unless the owner says to delete it.
-6. Report the space freed in GB, and which worktrees remain and why.
+4. Ask the owner only about worktrees with no matching merged pull request.
+   Use owner words: "This lane's work is not saved in the main business area
+   yet. Keep it, or discard it?" Keep git plumbing out of the question.
+5. Never force a removal. A `locked` worktree is refused on purpose: report it.
+   For `prunable` entries (the folder is already gone), run `git worktree prune`.
+6. Keep the branch unless the owner says to delete it.
+7. Report the space freed in GB, and which worktrees remain and why.

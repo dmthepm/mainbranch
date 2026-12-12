@@ -13,7 +13,7 @@ PyPI distribution `mainbranch` tracks the same version sequence.
 
 ### Added
 
-- `mb status --json` now lists linked worktrees with size, age and merge state as `linked_worktrees`, and `/mb-end` follows a new reference to clean up finished ones.
+- `mb status --json` now lists linked worktrees as `linked_worktrees` (age, merge hint, current, locked; sizes with `--worktree-sizes`), and `/mb-end` follows a new reference to clean up finished ones.
 
 ### Fixed
 

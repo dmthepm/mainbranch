@@ -49,7 +49,7 @@ def test_merged_and_unmerged_worktrees(repo: Path, tmp_path: Path) -> None:
     _git(open_, "add", "c.txt")
     _git(open_, "commit", "-m", "open work")
 
-    facts = status_mod._linked_worktrees(repo)
+    facts = status_mod._linked_worktrees(repo, sizes=True)
     by_branch = {item["branch"]: item for item in facts}
 
     assert set(by_branch) == {"lane/done", "lane/open"}
@@ -65,12 +65,40 @@ def test_merged_and_unmerged_worktrees(repo: Path, tmp_path: Path) -> None:
             "age_source",
             "size_gb",
             "merged",
+            "current",
             "prunable",
+            "locked",
         }
         assert item["age_source"] == "commit"
         assert item["age_days"] == 0
         assert isinstance(item["size_gb"], float)
         assert item["prunable"] is False
+        assert item["current"] is False
+
+
+def test_sizes_are_off_by_default(repo: Path, tmp_path: Path) -> None:
+    _git(repo, "worktree", "add", "-b", "lane/z", str(tmp_path / "wt-z"))
+    assert status_mod._linked_worktrees(repo)[0]["size_gb"] is None
+
+
+def test_squash_merged_branch_reads_no(repo: Path, tmp_path: Path) -> None:
+    lane = tmp_path / "wt-squash"
+    _git(repo, "worktree", "add", "-b", "lane/squash", str(lane))
+    (lane / "d.txt").write_text("d\n")
+    _git(lane, "add", "d.txt")
+    _git(lane, "commit", "-m", "lane work")
+    _git(repo, "merge", "--squash", "lane/squash")
+    _git(repo, "commit", "-m", "squashed")
+    assert status_mod._linked_worktrees(repo)[0]["merged"] == "no"
+
+
+def test_current_worktree_is_marked(repo: Path, tmp_path: Path) -> None:
+    lane = tmp_path / "wt-here"
+    _git(repo, "worktree", "add", "-b", "lane/here", str(lane))
+    _git(repo, "worktree", "lock", str(lane))
+    facts = status_mod._linked_worktrees(lane)
+    assert facts[0]["current"] is True
+    assert facts[0]["locked"] is True
 
 
 def test_size_failure_gives_null(repo: Path, tmp_path: Path, monkeypatch) -> None:
@@ -83,7 +111,7 @@ def test_size_failure_gives_null(repo: Path, tmp_path: Path, monkeypatch) -> Non
         return real(args, cwd=cwd, timeout=timeout, input=input)
 
     monkeypatch.setattr(status_mod, "_run_command", fake)
-    facts = status_mod._linked_worktrees(repo)
+    facts = status_mod._linked_worktrees(repo, sizes=True)
     assert len(facts) == 1
     assert facts[0]["size_gb"] is None
 

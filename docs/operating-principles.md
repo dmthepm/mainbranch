@@ -171,8 +171,8 @@ or returning a lane for review can leave work pending; name that state.
 2. Verify the worktree has no uncommitted or untracked work and the branch has
    no unpushed commits. If either check fails or cannot be verified, leave the
    worktree and branch intact and report what remains. Before removal, list the
-   ignored files with their sizes (`git -C <path> status --ignored --porcelain`,
-   then `du -sh` on each) and keep any that still matter.
+   ignored files with their sizes (the `!!` lines of
+   `git -C <path> status --ignored --porcelain`, then `du -sh` on each) and keep any that still matter.
 3. From another checkout, run `git worktree remove <path>` without force. Never
    force the worktree removal. Any refusal: report the blocker and stop. Then
    delete the scratch folders the lane recorded outside the tree (venvs,

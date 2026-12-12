@@ -7,6 +7,7 @@ import re
 import shlex
 import shutil
 import subprocess
+import time
 from datetime import date, datetime, timedelta, timezone
 from pathlib import Path
 from typing import Any
@@ -326,13 +327,18 @@ def _build_git_summary(
     return " ".join(parts) + "."
 
 
-def _linked_worktrees(repo: Path, *, now: datetime | None = None) -> list[dict[str, Any]]:
+def _linked_worktrees(
+    repo: Path, *, now: datetime | None = None, sizes: bool = False
+) -> list[dict[str, Any]]:
     """Return read-only facts about linked worktrees; never raises, never deletes.
 
-    `merged` is "yes" only when the branch tip is an ancestor of the default
-    branch. Squash and rebase merges read "unknown": no network is used.
-    `age_days` comes from the last commit (`age_source` "commit"), or from the
-    directory mtime when no commit time is readable (`age_source` "mtime").
+    `merged` is "yes" when the branch tip is an ancestor of the default branch,
+    which includes a new branch with no commits of its own. A squash or rebase
+    merge reads "no": only the merged pull request proves it. No network is
+    used. `current` marks the worktree that holds ``repo``. `age_days` comes
+    from the last commit (`age_source` "commit"), or from the directory mtime
+    when no commit time is readable (`age_source` "mtime"). `size_gb` is
+    measured only with ``sizes``, within about 5 seconds in all; otherwise null.
     """
     try:
         listing = _run_command(["git", "worktree", "list", "--porcelain"], cwd=repo)
@@ -340,7 +346,7 @@ def _linked_worktrees(repo: Path, *, now: datetime | None = None) -> list[dict[s
             return []
         entries: list[dict[str, Any]] = []
         for block in str(listing["stdout"]).split("\n\n"):
-            entry: dict[str, Any] = {"prunable": False}
+            entry: dict[str, Any] = {"prunable": False, "locked": False}
             for line in block.splitlines():
                 key, _, value = line.partition(" ")
                 if key == "worktree":
@@ -351,6 +357,8 @@ def _linked_worktrees(repo: Path, *, now: datetime | None = None) -> list[dict[s
                     entry["branch"] = value.removeprefix("refs/heads/")
                 elif key == "prunable":
                     entry["prunable"] = True
+                elif key == "locked":
+                    entry["locked"] = True
             if entry.get("path"):
                 entries.append(entry)
         # The first entry is always the main worktree.
@@ -359,6 +367,8 @@ def _linked_worktrees(repo: Path, *, now: datetime | None = None) -> list[dict[s
             return []
         default_branch = _detect_default_branch(repo)
         current = now or _utc_now()
+        here = repo.resolve()
+        size_deadline = time.monotonic() + 5.0
         facts: list[dict[str, Any]] = []
         for entry in linked:
             path = Path(str(entry["path"]))
@@ -367,7 +377,14 @@ def _linked_worktrees(repo: Path, *, now: datetime | None = None) -> list[dict[s
             merged = "unknown"
             if branch and default_branch and not entry["prunable"]:
                 ancestor = _run_command(
-                    ["git", "merge-base", "--is-ancestor", branch, default_branch], cwd=repo
+                    [
+                        "git",
+                        "merge-base",
+                        "--is-ancestor",
+                        f"refs/heads/{branch}",
+                        default_branch,
+                    ],
+                    cwd=repo,
                 )
                 if ancestor["ok"]:
                     merged = "yes"
@@ -375,8 +392,12 @@ def _linked_worktrees(repo: Path, *, now: datetime | None = None) -> list[dict[s
                     merged = "no"
             age_days: int | None = None
             age_source = ""
-            stamp = _run_command(["git", "log", "-1", "--format=%ct", head], cwd=repo)
-            if head and stamp["ok"] and stamp["stdout"].strip().isdigit():
+            stamp = (
+                _run_command(["git", "log", "-1", "--format=%ct", head], cwd=repo)
+                if head
+                else {"ok": False, "stdout": ""}
+            )
+            if stamp["ok"] and stamp["stdout"].strip().isdigit():
                 moment = datetime.fromtimestamp(int(stamp["stdout"].strip()), tz=timezone.utc)
                 age_source = "commit"
             else:
@@ -388,8 +409,9 @@ def _linked_worktrees(repo: Path, *, now: datetime | None = None) -> list[dict[s
             if moment is not None:
                 age_days = max(0, (current - moment).days)
             size_gb: float | None = None
-            if not entry["prunable"] and path.is_dir():
-                du = _run_command(["du", "-sk", str(path)], timeout=10.0)
+            remaining = size_deadline - time.monotonic()
+            if sizes and remaining > 0 and not entry["prunable"] and path.is_dir():
+                du = _run_command(["du", "-skx", str(path)], timeout=remaining)
                 first = str(du["stdout"]).split()
                 if du["ok"] and first and first[0].isdigit():
                     size_gb = round(int(first[0]) / (1024 * 1024), 3)
@@ -402,7 +424,9 @@ def _linked_worktrees(repo: Path, *, now: datetime | None = None) -> list[dict[s
                     "age_source": age_source,
                     "size_gb": size_gb,
                     "merged": merged,
+                    "current": here == path.resolve() or path.resolve() in here.parents,
                     "prunable": bool(entry["prunable"]),
+                    "locked": bool(entry["locked"]),
                 }
             )
         return facts
@@ -2322,6 +2346,7 @@ def run(
     update_marker: bool = True,
     validation_cross_refs: bool = True,
     now: datetime | None = None,
+    worktree_sizes: bool = False,
 ) -> dict[str, Any]:
     """Build a deterministic daily briefing report."""
     repo_path = Path(path).resolve()
@@ -2369,7 +2394,7 @@ def run(
         "integrations": connect_mod.status_all(repo_path, github=github.get("context")),
         "measurement": _measurement(repo_path),
         "github": github,
-        "linked_worktrees": _linked_worktrees(repo_path, now=current_time),
+        "linked_worktrees": _linked_worktrees(repo_path, now=current_time, sizes=worktree_sizes),
     }
     report["content_strategy"] = content_strategy_mod.facts(
         repo_path,
