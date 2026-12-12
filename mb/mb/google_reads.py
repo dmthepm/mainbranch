@@ -166,6 +166,8 @@ class _Connection:
     site: str = ""
     property_id: str = ""
     bearer: _Bearer | None = field(default=None, repr=False)
+    source: str = ""
+    note: str = ""
 
 
 # --- Display safety ------------------------------------------------------------
@@ -573,12 +575,17 @@ def connect(
             + ", ".join(missing_env)
             + " as well, or unset the others to use the mb connect sign-in.",
         )
+    note = ""
     try:
         entry, source = _entry(target)
-    except ReadRefusal:
+    except ReadRefusal as refusal:
         if not use_env:
             raise
         entry, source = None, "env"
+        note = (
+            f"the repo's .mb/connect.yaml could not be used ({refusal.rule}), so the "
+            "Google sign-in from the environment was used with no repo facts."
+        )
     if use_env:
         source = "env"
     elif not isinstance(entry, dict) or not connect_mod._entry_records_slot(entry, gc.GRANT_SLOT):
@@ -591,14 +598,15 @@ def connect(
     raw_metadata = entry.get("metadata") if isinstance(entry, dict) else None
     metadata = raw_metadata if isinstance(raw_metadata, dict) else {}
     granted = _granted(metadata)
-    if use_env and not granted:
+    env_granted_applies = use_env and not granted
+    if env_granted_applies:
         granted = _granted({gc.METADATA_GRANTS: os.environ.get(ENV_GRANTED, "")})
     name = PRODUCT_NAMES[product]
     if product not in granted:
         raise ReadFailure(
             "grant_missing",
             f"{name} was not granted at sign-in, so it cannot be read."
-            + (f" Or list it in {ENV_GRANTED}." if use_env else ""),
+            + (f" Or list it in {ENV_GRANTED}." if env_granted_applies else ""),
             repair_command=gc.REAUTH_COMMAND,
         )
     site = property_id = ""
@@ -652,8 +660,40 @@ def connect(
     bearer = _Bearer(str(minted["token"]))
     minted.clear()
     return _Connection(
-        product=product, target=target, site=site, property_id=property_id, bearer=bearer
+        product=product,
+        target=target,
+        site=site,
+        property_id=property_id,
+        bearer=bearer,
+        source="env" if use_env else "",
+        note=note if use_env else "",
     )
+
+
+def _signin(result: dict[str, Any], conn: _Connection) -> dict[str, Any]:
+    """Say in the result when the sign-in came from the environment."""
+
+    if conn.source == "env":
+        result["sign_in"] = {"source": "env", **({"note": conn.note} if conn.note else {})}
+    return result
+
+
+def _signin_lines(render: Callable[[dict[str, Any]], list[str]]) -> Any:
+    """Add the sign-in line under a render's heading when the grant is from the environment."""
+
+    def wrapped(result: dict[str, Any]) -> list[str]:
+        lines = render(result)
+        info = result.get("sign_in")
+        if isinstance(info, dict) and info.get("source") == "env":
+            extra = ["Google sign-in: environment"]
+            if info.get("note"):
+                extra.append(f"note: {terminal_safe(info['note'], STRING_MAX)}")
+            lines[1:1] = extra
+        return lines
+
+    wrapped.__name__ = render.__name__
+    wrapped.__doc__ = render.__doc__
+    return wrapped
 
 
 # --- Calling Google ------------------------------------------------------------
@@ -1197,7 +1237,7 @@ def sc_query(
         payload = _call(conn, "POST", url, body)
     except (ReadRefusal, ReadFailure) as exc:
         return failure_result(exc)
-    return shape_sc_query(payload, site=conn.site, request=body), 0
+    return _signin(shape_sc_query(payload, site=conn.site, request=body), conn), 0
 
 
 def sc_sitemaps_list(repo: str | Path, *, sitemap_index: str = "") -> tuple[dict[str, Any], int]:
@@ -1207,7 +1247,7 @@ def sc_sitemaps_list(repo: str | Path, *, sitemap_index: str = "") -> tuple[dict
         payload = _call(conn, "GET", sc_sitemaps_url(conn.site, index), None)
     except (ReadRefusal, ReadFailure) as exc:
         return failure_result(exc)
-    return shape_sc_sitemaps(payload, site=conn.site, sitemap_index=index), 0
+    return _signin(shape_sc_sitemaps(payload, site=conn.site, sitemap_index=index), conn), 0
 
 
 def sc_inspect(repo: str | Path, *, url: str) -> tuple[dict[str, Any], int]:
@@ -1228,7 +1268,7 @@ def sc_inspect(repo: str | Path, *, url: str) -> tuple[dict[str, Any], int]:
             )
     except (ReadRefusal, ReadFailure) as exc:
         return failure_result(exc)
-    return shape_sc_inspect(payload, site=conn.site, url=url), 0
+    return _signin(shape_sc_inspect(payload, site=conn.site, url=url), conn), 0
 
 
 def ga4_report(
@@ -1264,7 +1304,7 @@ def ga4_report(
         payload = _call(conn, "POST", url, body)
     except (ReadRefusal, ReadFailure) as exc:
         return failure_result(exc)
-    return shape_ga4_report(payload, property_id=conn.property_id, request=body), 0
+    return _signin(shape_ga4_report(payload, property_id=conn.property_id, request=body), conn), 0
 
 
 # --- Human output --------------------------------------------------------------
@@ -1296,6 +1336,7 @@ def render_failure(command: str, result: dict[str, Any], echo: Callable[[str], N
         echo(f"next: {result['repair_command']}")
 
 
+@_signin_lines
 def render_sc_query(result: dict[str, Any]) -> list[str]:
     span = result["range"]
     lines = [
@@ -1323,6 +1364,7 @@ def render_sc_query(result: dict[str, Any]) -> list[str]:
     return lines
 
 
+@_signin_lines
 def render_sc_sitemaps(result: dict[str, Any]) -> list[str]:
     lines = [
         f"Search Console: {terminal_safe(result['site'], STRING_MAX)}",
@@ -1346,6 +1388,7 @@ def render_sc_sitemaps(result: dict[str, Any]) -> list[str]:
     return lines
 
 
+@_signin_lines
 def render_ga4_report(result: dict[str, Any]) -> list[str]:
     span = result["range"]
     total = result["total_row_count"]
@@ -1383,6 +1426,7 @@ def render_ga4_report(result: dict[str, Any]) -> list[str]:
     return lines
 
 
+@_signin_lines
 def render_sc_inspect(result: dict[str, Any]) -> list[str]:
     inspection = result["inspection_result"]
     index = inspection.get("indexStatusResult") or {}

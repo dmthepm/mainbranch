@@ -25,7 +25,7 @@ ENV_ID = "SYNTH-ENV-CLIENT-ID-0001"
 ENV_SECRET = "SYNTH-ENV-CLIENT-SECRET-0001"
 ENV_REFRESH = "SYNTH-ENV-REFRESH-0001"
 ENV_ACCESS = "SYNTH-ENV-ACCESS-0001"
-GRANT_VALUES = (ENV_ID, ENV_SECRET, ENV_REFRESH)
+GRANT_VALUES = (ENV_ID, ENV_SECRET, ENV_REFRESH, ENV_ACCESS)
 SITE = "sc-domain:example.com"
 PROPERTY = "123456789"
 ENTRY_SITE = "sc-domain:entry.example"
@@ -165,17 +165,31 @@ def test_env_grant_missing_facts_refuse(
 ) -> None:
     _grant(monkeypatch)
     _entry(monkeypatch, None)
+    results = []
     result, code = _sc(repo)
+    results.append(result)
     assert code != 0 and result["rule"] == "grant_missing"
     assert gr.ENV_GRANTED in json.dumps(result)
     monkeypatch.setenv(gr.ENV_GRANTED, "search_console,ga4")
     result, _ = _sc(repo)
+    results.append(result)
     assert result["rule"] == "site_not_recorded" and gr.ENV_SITE in json.dumps(result)
     result, _ = gr.ga4_report(
         repo, start="2026-09-01", end="2026-09-30", metrics=["sessions"], dimensions=[]
     )
+    results.append(result)
     assert result["rule"] == "property_not_recorded" and gr.ENV_PROPERTY in json.dumps(result)
-    _assert_clean(result, capsys, caplog)
+    _assert_clean(results, capsys, caplog)
+
+
+def test_granted_hint_only_when_it_takes_effect(
+    repo: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    _grant(monkeypatch)
+    _entry(monkeypatch, {"metadata": {gc.METADATA_GRANTS: "ga4"}})
+    result, code = _sc(repo)
+    assert code != 0 and result["rule"] == "grant_missing"
+    assert gr.ENV_GRANTED not in json.dumps(result)
 
 
 @pytest.mark.parametrize("set_names", [(0,), (1,), (2,), (0, 1), (0, 2), (1, 2)])
@@ -243,4 +257,85 @@ def test_failed_mint_does_not_leak(
     result, code = _sc(repo)
     assert code != 0 and result["rule"] == "token_unreachable"
     assert not result.get("actions")
+    _assert_clean(result, capsys, caplog)
+
+
+def _refusal_sender(code: str) -> Any:
+    def sender(
+        url: str, body: bytes, headers: Mapping[str, str], timeout: float
+    ) -> tuple[int, bytes]:
+        echoed = {"error": code, "error_description": " ".join(GRANT_VALUES)}
+        return 400, json.dumps(echoed).encode("utf-8")
+
+    return sender
+
+
+@pytest.mark.parametrize("code", ["invalid_client", "invalid_grant", "unauthorized_client"])
+def test_token_refusal_echoing_secrets_does_not_leak(
+    repo: Path,
+    monkeypatch: pytest.MonkeyPatch,
+    code: str,
+    capsys: pytest.CaptureFixture[str],
+    caplog: pytest.LogCaptureFixture,
+) -> None:
+    _grant(monkeypatch)
+    _entry(
+        monkeypatch, {"metadata": {gc.METADATA_GRANTS: "search_console", gc.METADATA_SITE: SITE}}
+    )
+    monkeypatch.setattr(gc, "token_sender", _refusal_sender(code))
+    with caplog.at_level(logging.DEBUG):
+        result, status = _sc(repo)
+    assert status != 0
+    text = json.dumps(result)
+    assert "MB_GOOGLE_" in text and "secret manager" in text
+    assert "current client file" not in text and "mb connect" not in text
+    assert not result.get("repair_command")
+    _assert_clean(result, capsys, caplog)
+
+
+def test_env_grant_works_when_connect_yaml_is_broken(
+    repo: Path,
+    monkeypatch: pytest.MonkeyPatch,
+    clean: tuple[Token, Api],
+    capsys: pytest.CaptureFixture[str],
+    caplog: pytest.LogCaptureFixture,
+) -> None:
+    _grant(monkeypatch)
+    monkeypatch.setenv(gr.ENV_GRANTED, "search_console")
+    monkeypatch.setenv(gr.ENV_SITE, SITE)
+    (repo / ".mb").mkdir()
+    (repo / ".mb" / "connect.yaml").write_text("providers: [unclosed\n", encoding="utf-8")
+    result, code = _sc(repo)  # the real _entry refuses
+    assert code == 0, result
+    assert result["sign_in"]["source"] == "env"
+    note = result["sign_in"]["note"]
+    assert ".mb/connect.yaml" in note and "connect_config_refused" in note
+    assert str(repo) not in note
+    lines = gr.render_sc_sitemaps(result)
+    assert "Google sign-in: environment" in lines
+    assert any(line.startswith("note: ") for line in lines)
+    _assert_clean(result, capsys, caplog)
+
+
+def test_env_wins_over_entry_with_stored_sign_in(
+    repo: Path,
+    monkeypatch: pytest.MonkeyPatch,
+    clean: tuple[Token, Api],
+    capsys: pytest.CaptureFixture[str],
+    caplog: pytest.LogCaptureFixture,
+) -> None:
+    token, _ = clean
+    _grant(monkeypatch)
+    entry = {"metadata": {gc.METADATA_GRANTS: "search_console", gc.METADATA_SITE: ENTRY_SITE}}
+    monkeypatch.setattr(connect_mod, "_entry_records_slot", lambda e, slot: True)
+    _entry(monkeypatch, entry)
+
+    def vault(*args: Any, **kwargs: Any) -> Any:
+        pytest.fail("the stored sign-in was read")
+
+    monkeypatch.setattr(gc, "read_minted_token", vault)
+    result, code = _sc(repo)
+    assert code == 0, result
+    assert token.calls and result["sign_in"] == {"source": "env"}
+    assert "Google sign-in: environment" in gr.render_sc_sitemaps(result)
     _assert_clean(result, capsys, caplog)
