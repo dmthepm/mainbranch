@@ -7,6 +7,7 @@ import re
 import shlex
 import shutil
 import subprocess
+import time
 from datetime import date, datetime, timedelta, timezone
 from pathlib import Path
 from typing import Any
@@ -324,6 +325,111 @@ def _build_git_summary(
         plural = "" if behind == 1 else "s"
         parts.append(f"with {behind} newer shared checkpoint{plural} to catch up")
     return " ".join(parts) + "."
+
+
+def _linked_worktrees(
+    repo: Path, *, now: datetime | None = None, sizes: bool = False
+) -> list[dict[str, Any]]:
+    """Return read-only facts about linked worktrees; never raises, never deletes.
+
+    `merged` is "yes" when the branch tip is an ancestor of the default branch,
+    which includes a new branch with no commits of its own. A squash or rebase
+    merge reads "no": only the merged pull request proves it. No network is
+    used. `current` marks the worktree that holds ``repo``. `age_days` comes
+    from the last commit (`age_source` "commit"), or from the directory mtime
+    when no commit time is readable (`age_source` "mtime"). `size_gb` is
+    measured only with ``sizes``, within about 5 seconds in all; otherwise null.
+    """
+    try:
+        listing = _run_command(["git", "worktree", "list", "--porcelain"], cwd=repo)
+        if not listing["ok"]:
+            return []
+        entries: list[dict[str, Any]] = []
+        for block in str(listing["stdout"]).split("\n\n"):
+            entry: dict[str, Any] = {"prunable": False, "locked": False}
+            for line in block.splitlines():
+                key, _, value = line.partition(" ")
+                if key == "worktree":
+                    entry["path"] = value
+                elif key == "HEAD":
+                    entry["head"] = value
+                elif key == "branch":
+                    entry["branch"] = value.removeprefix("refs/heads/")
+                elif key == "prunable":
+                    entry["prunable"] = True
+                elif key == "locked":
+                    entry["locked"] = True
+            if entry.get("path"):
+                entries.append(entry)
+        # The first entry is always the main worktree.
+        linked = entries[1:]
+        if not linked:
+            return []
+        default_branch = _detect_default_branch(repo)
+        current = now or _utc_now()
+        here = repo.resolve()
+        size_deadline = time.monotonic() + 5.0
+        facts: list[dict[str, Any]] = []
+        for entry in linked:
+            path = Path(str(entry["path"]))
+            branch = str(entry.get("branch") or "")
+            head = str(entry.get("head") or "")
+            merged = "unknown"
+            if branch and default_branch and not entry["prunable"]:
+                ancestor = _run_command(
+                    [
+                        "git",
+                        "merge-base",
+                        "--is-ancestor",
+                        f"refs/heads/{branch}",
+                        default_branch,
+                    ],
+                    cwd=repo,
+                )
+                if ancestor["ok"]:
+                    merged = "yes"
+                elif ancestor["returncode"] == 1:
+                    merged = "no"
+            age_days: int | None = None
+            age_source = ""
+            stamp: dict[str, Any] = {"ok": False, "stdout": ""}
+            if head:
+                stamp = _run_command(["git", "log", "-1", "--format=%ct", head], cwd=repo)
+            if stamp["ok"] and stamp["stdout"].strip().isdigit():
+                moment = datetime.fromtimestamp(int(stamp["stdout"].strip()), tz=timezone.utc)
+                age_source = "commit"
+            else:
+                try:
+                    moment = datetime.fromtimestamp(path.stat().st_mtime, tz=timezone.utc)
+                    age_source = "mtime"
+                except OSError:
+                    moment = None
+            if moment is not None:
+                age_days = max(0, (current - moment).days)
+            size_gb: float | None = None
+            remaining = size_deadline - time.monotonic()
+            if sizes and remaining > 0 and not entry["prunable"] and path.is_dir():
+                du = _run_command(["du", "-skx", str(path)], timeout=remaining)
+                first = str(du["stdout"]).split()
+                if du["ok"] and first and first[0].isdigit():
+                    size_gb = round(int(first[0]) / (1024 * 1024), 3)
+            facts.append(
+                {
+                    "path": str(path),
+                    "branch": branch,
+                    "head": head[:12],
+                    "age_days": age_days,
+                    "age_source": age_source,
+                    "size_gb": size_gb,
+                    "merged": merged,
+                    "current": here == path.resolve() or path.resolve() in here.parents,
+                    "prunable": bool(entry["prunable"]),
+                    "locked": bool(entry["locked"]),
+                }
+            )
+        return facts
+    except Exception:  # status must never fail on a worktree fact
+        return []
 
 
 def _git_info(repo: Path) -> dict[str, Any]:
@@ -2238,6 +2344,7 @@ def run(
     update_marker: bool = True,
     validation_cross_refs: bool = True,
     now: datetime | None = None,
+    worktree_sizes: bool = False,
 ) -> dict[str, Any]:
     """Build a deterministic daily briefing report."""
     repo_path = Path(path).resolve()
@@ -2285,6 +2392,7 @@ def run(
         "integrations": connect_mod.status_all(repo_path, github=github.get("context")),
         "measurement": _measurement(repo_path),
         "github": github,
+        "linked_worktrees": _linked_worktrees(repo_path, now=current_time, sizes=worktree_sizes),
     }
     report["content_strategy"] = content_strategy_mod.facts(
         repo_path,

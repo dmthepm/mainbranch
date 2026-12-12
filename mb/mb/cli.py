@@ -2030,13 +2030,23 @@ def status_cmd(
         "--summary",
         help="Compact JSON: actions, readiness, save and update state. Implies --json --peek.",
     ),
+    worktree_sizes: bool = typer.Option(
+        False,
+        "--worktree-sizes",
+        help="Measure linked worktree sizes (about 5 seconds at most); otherwise size_gb is null.",
+    ),
 ) -> None:
     """Show a cheap daily briefing for a Main Branch repo."""
     if summary:
         json_out = True
         peek = True
     try:
-        report = status_mod.run(path=path, update_marker=not peek, validation_cross_refs=not peek)
+        report = status_mod.run(
+            path=path,
+            update_marker=not peek,
+            validation_cross_refs=not peek,
+            worktree_sizes=worktree_sizes,
+        )
     except Exception as exc:
         message = status_mod._safe_exception_message(exc)
         if json_out:

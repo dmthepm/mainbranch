@@ -270,6 +270,7 @@
     "install",
     "integrations",
     "journal",
+    "linked_worktrees",
     "marker_update",
     "measurement",
     "money_path",
