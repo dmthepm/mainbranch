@@ -23,6 +23,7 @@ from mb.engine import (
     install_mode,
     link_status,
     plugin_wiring_emptied,
+    repo_flag,
 )
 from mb.freshness import (
     MODE_NEUTRAL_UPDATE_TEXT,
@@ -166,6 +167,16 @@ def _build_checks(
         )
         if wiring.get("stale_from_other_install"):
             skill_detail += " Multiple mb installs are active on PATH."
+    missing = set(wiring.get("missing") or [])
+    # Fresh clones lack the gitignored engine access and /mb-start bridge; only a
+    # personal-skill shadow needs the doctor repair.
+    relink_only = bool(missing) and missing <= {
+        "Main Branch engine access",
+        "project-local /mb-start bridge",
+    }
+    # Tracked plugin enablement survives clones, so a relink is advice, not a block.
+    plugin_wired = bool((wiring.get("plugin") or {}).get("wired"))
+    wiring_severity = "warn" if relink_only and plugin_wired else "error"
     checks = [
         {
             "name": "mainbranch_repo",
@@ -221,11 +232,13 @@ def _build_checks(
         {
             "name": "skill_wiring",
             "ok": bool(wiring["ok"]),
-            "severity": "error",
+            "severity": wiring_severity,
             "detail": skill_detail,
-            # #1361: links that went stale need only a relink.
-            "repair": "Run `mb skill link --repo .`."
-            if wiring.get("stale")
+            # #1361: stale links need only a relink. A fresh clone is the same:
+            # the wiring is machine-local, so `mb skill link` is the whole fix.
+            # From another folder, name the business repo (#1083).
+            "repair": f"Run `mb skill link{repo_flag(wiring['repo']) or ' --repo .'}`."
+            if wiring.get("stale") or relink_only
             else (
                 "Run `mb doctor repair --plan`, review it, then run "
                 "`mb doctor repair --apply` from the business repo."

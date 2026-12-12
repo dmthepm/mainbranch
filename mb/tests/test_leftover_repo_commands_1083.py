@@ -177,10 +177,7 @@ def test_start_wiring_repair_names_the_business_without_a_redundant_clause(
     report = _start(business)
     repair = next(c["repair"] for c in report["checks"] if c["name"] == "skill_wiring")
     flag = _flag(business)
-    assert repair == (
-        f"Run `mb doctor repair {flag} --plan`, review it, then run "
-        f"`mb doctor repair {flag} --apply`."
-    )
+    assert repair == f"Run `mb skill link {flag}`."
     assert not any("from the business repo" in action for action in report["next_actions"])
 
 
@@ -192,7 +189,4 @@ def test_start_wiring_repair_inside_the_repo_keeps_its_clause(
     result = runner.invoke(app, ["start", "--json"])
     report = json.loads(result.stdout)
     repair = next(c["repair"] for c in report["checks"] if c["name"] == "skill_wiring")
-    assert repair == (
-        "Run `mb doctor repair --plan`, review it, then run "
-        "`mb doctor repair --apply` from the business repo."
-    )
+    assert repair == "Run `mb skill link --repo .`."
