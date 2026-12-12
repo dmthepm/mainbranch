@@ -288,13 +288,14 @@ def test_start_human_labels_missing_codex_without_experimental_copy(
     assert "experimental" not in result.stdout
 
 
-def test_start_json_names_doctor_repair_when_start_wiring_is_missing(
+def test_start_json_names_skill_link_when_start_wiring_is_missing(
     tmp_path: Path, monkeypatch
 ) -> None:
     monkeypatch.setattr(start_mod, "_which", _with_claude)
     repo = tmp_path / "acme"
     init_run(path=str(repo), name="Acme")
     shutil.rmtree(repo / ".claude" / "skills")
+    (repo / ".claude" / "settings.json").unlink()  # plugin not enabled
 
     monkeypatch.chdir(repo)  # from another folder the commands name the repo (#1083)
     result = runner.invoke(app, ["start", "--repo", str(repo), "--json"])
@@ -305,8 +306,8 @@ def test_start_json_names_doctor_repair_when_start_wiring_is_missing(
     assert report["handoff_ready"] is False
     assert "Missing Main Branch start wiring" in wiring["summary"]
     assert "project-local /mb-start bridge" in wiring["missing"]
-    assert any("mb doctor repair --plan" in action for action in report["next_actions"])
-    assert any("mb doctor repair --apply" in action for action in report["next_actions"])
+    assert "Run `mb skill link --repo .`." in report["next_actions"]
+    assert not any("from the business repo" in action for action in report["next_actions"])
 
 
 def test_start_json_exposes_push_and_legacy_campaign_facts(tmp_path: Path, monkeypatch) -> None:
@@ -670,6 +671,7 @@ def test_start_names_skill_link_when_wiring_is_stale(tmp_path: Path, monkeypatch
     link = repo / ".claude" / "skills" / "mb-start"
     link.unlink()
     link.symlink_to(tmp_path / "old-engine" / "mb-start", target_is_directory=True)
+    (repo / ".claude" / "settings.json").unlink()  # plugin not enabled
 
     monkeypatch.chdir(repo)
     result = runner.invoke(app, ["start", "--repo", str(repo), "--json"])
@@ -678,3 +680,90 @@ def test_start_names_skill_link_when_wiring_is_stale(tmp_path: Path, monkeypatch
     assert report["handoff_ready"] is False
     assert "Run `mb skill link --repo .`." in report["next_actions"]
     assert not any("from the business repo" in action for action in report["next_actions"])
+
+
+def test_start_stale_link_blocks_even_with_plugin_wired(tmp_path: Path, monkeypatch) -> None:
+    monkeypatch.setattr(start_mod, "_which", _with_claude)
+    repo = tmp_path / "acme"
+    init_run(path=str(repo), name="Acme")
+    link = repo / ".claude" / "skills" / "mb-start"
+    link.unlink()
+    link.symlink_to(tmp_path / "old-engine" / "mb-start", target_is_directory=True)
+
+    monkeypatch.chdir(repo)
+    result = runner.invoke(app, ["start", "--repo", str(repo), "--json"])
+
+    report = json.loads(result.stdout)
+    assert report["runtime"]["skill_wiring"]["plugin"]["wired"] is True
+    assert report["runtime"]["skill_wiring"]["stale"] is True
+    assert report["handoff_ready"] is False
+    assert _skill_wiring_check(report)["severity"] == "error"
+
+
+def _fresh_clone(repo: Path) -> None:
+    """Drop the gitignored, machine-local wiring a clone never carries."""
+    shutil.rmtree(repo / ".claude" / "skills")
+    (repo / ".claude" / "settings.local.json").unlink()
+
+
+def _skill_wiring_check(report: dict[str, Any]) -> dict[str, Any]:
+    return next(c for c in report["checks"] if c["name"] == "skill_wiring")
+
+
+def test_start_fresh_clone_names_skill_link_repair(tmp_path: Path, monkeypatch) -> None:
+    monkeypatch.setattr(start_mod, "_which", _with_claude)
+    repo = tmp_path / "acme"
+    init_run(path=str(repo), name="Acme")
+    _fresh_clone(repo)
+    (repo / ".claude" / "settings.json").unlink()  # plugin not enabled
+
+    monkeypatch.chdir(repo)
+    result = runner.invoke(app, ["start", "--repo", str(repo), "--json"])
+
+    report = json.loads(result.stdout)
+    check = _skill_wiring_check(report)
+    assert report["handoff_ready"] is False
+    assert check["severity"] == "error"
+    assert check["repair"] == "Run `mb skill link --repo .`."
+    assert "Run `mb skill link --repo .`." in report["next_actions"]
+
+
+def test_start_fresh_clone_with_plugin_wired_stays_handoff_ready(
+    tmp_path: Path, monkeypatch
+) -> None:
+    monkeypatch.setattr(start_mod, "_which", _with_claude)
+    repo = tmp_path / "acme"
+    init_run(path=str(repo), name="Acme")
+    _fresh_clone(repo)
+
+    monkeypatch.chdir(repo)
+    result = runner.invoke(app, ["start", "--repo", str(repo), "--json"])
+
+    assert result.exit_code == 0
+    report = json.loads(result.stdout)
+    check = _skill_wiring_check(report)
+    assert report["runtime"]["skill_wiring"]["plugin"]["wired"] is True
+    assert report["handoff_ready"] is True
+    assert check["ok"] is False
+    assert check["severity"] == "warn"
+    assert "Main Branch engine access" in check["detail"]
+    assert check["repair"] == "Run `mb skill link --repo .`."
+    assert "Run `mb skill link --repo .`." in report["next_actions"]
+
+
+def test_start_missing_codex_is_never_a_hard_failure(tmp_path: Path, monkeypatch) -> None:
+    monkeypatch.setattr(start_mod, "_which", _with_claude)
+    monkeypatch.setattr(codex_mod, "_which", _with_codex)
+    monkeypatch.setattr(codex_mod, "_login_shell_mb_diagnostics", _codex_runtime_ok)
+    monkeypatch.setenv("HOME", str(tmp_path / "empty-home"))  # no Codex global skills
+    repo = tmp_path / "acme"
+    init_run(path=str(repo), name="Acme")
+    (repo / "AGENTS.md").unlink(missing_ok=True)
+
+    result = runner.invoke(app, ["start", "--repo", str(repo), "--json"])
+
+    report = json.loads(result.stdout)
+    codex_checks = [c for c in report["checks"] if "codex" in c["name"]]
+    assert codex_checks
+    assert all(c["severity"] in {"warn", "info"} for c in codex_checks)
+    assert report["handoff_ready"] is True

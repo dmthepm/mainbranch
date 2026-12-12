@@ -11,6 +11,10 @@ PyPI distribution `mainbranch` tracks the same version sequence.
 
 ## [Unreleased]
 
+### Fixed
+
+- `mb start` now says to run `mb skill link` for the repo when its machine-local Claude wiring is missing, as on a fresh clone, and no longer blocks the handoff when the repo already turns on the Main Branch plugin. A link to an older engine still blocks.
+
 ### Deprecated
 
 - `mb agent up`, `mb card`, `mb dashboard`, `mb pulse`, `mb fleet`, `mb automation` and `mb machine update` are frozen and will be retired. Their help text now says where each job is going. They still work, and their output is unchanged. `mb role` and `mb connect` are also planned to leave Main Branch, once role loading and environment-based keys have replacements; they stay supported until then. Main Branch keeps business tools and reports its own version in `mb doctor --json`. See `decisions/2026-12-10-mb-scope-runtime-and-surfaces.md`.
