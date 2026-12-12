@@ -33,8 +33,11 @@ Search Console data trails real life by about two days. Say which dates you read
 
 Instead of `mb connect`, a secret manager can supply the sign-in as
 `MB_GOOGLE_CLIENT_ID`, `MB_GOOGLE_CLIENT_SECRET` and `MB_GOOGLE_REFRESH_TOKEN`. Fill
-them with your secret manager (for example 1Password's `op run`). All three must be
-set; one or two gives `env_grant_incomplete`. When they are set, the environment
+them by wrapping each command: `op run --env-file <file> -- mb google ...`, or your
+secret manager's equivalent. Do NOT export them in the shell that starts Claude Code or
+other agents: everything that session runs can then read the refresh token and client
+secret. The read output says "Google sign-in: environment" when this path was used. All
+three must be set; one or two gives `env_grant_incomplete`. When they are set, the environment
 supplies the secrets and `mb connect` is not read. The repo's recorded site, property
 and granted products still win; `MB_GOOGLE_GRANTED` (for example
 `search_console,ga4`), `MB_GOOGLE_SEARCH_CONSOLE_SITE` and `MB_GOOGLE_GA4_PROPERTY_ID`

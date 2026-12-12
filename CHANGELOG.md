@@ -19,6 +19,7 @@ PyPI distribution `mainbranch` tracks the same version sequence.
 ### Changed
 
 - Site scripts, skill references and error messages now say keys come from environment variables, filled by your secret manager (for example 1Password's `op run`) or by `mb connect exec`; the `mb connect exec` examples stay.
+- `mb google` reads now say "Google sign-in: environment" (and `sign_in` in JSON) when the sign-in came from the environment, note when the repo's `.mb/connect.yaml` could not be used, name the secret manager instead of `mb connect` when Google refuses an environment sign-in, and only suggest `MB_GOOGLE_GRANTED` when it would take effect. The docs say to wrap each command with `op run` and not to export the sign-in in the shell that starts Claude Code.
 
 ### Fixed
 

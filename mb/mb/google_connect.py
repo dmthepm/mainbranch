@@ -36,7 +36,7 @@ import urllib.parse
 import webbrowser
 from collections.abc import Callable
 from contextlib import ExitStack, suppress
-from dataclasses import dataclass, field
+from dataclasses import dataclass, field, replace
 from datetime import datetime, timedelta, timezone
 from pathlib import Path
 from typing import Any, TextIO
@@ -1498,6 +1498,30 @@ def env_grant_missing() -> list[str]:
     return [name for name in ENV_GRANT_VARS if not os.environ.get(name, "").strip()]
 
 
+# Mint refusals on the env path, by rule: the vault texts name `mb connect`,
+# which does not touch the environment, so these name the secret manager.
+_ENV_REFUSAL_TEXT: dict[str, str] = {
+    STATE_REAUTH_REQUIRED: (
+        "Google says the refresh token in MB_GOOGLE_REFRESH_TOKEN has expired or was revoked "
+        "(reauth_required); replace the MB_GOOGLE_* values in your secret manager with a "
+        "fresh sign-in"
+    ),
+    "oauth_client_rejected": (
+        "Google refused the OAuth client in MB_GOOGLE_CLIENT_ID and MB_GOOGLE_CLIENT_SECRET "
+        "(deleted, or its secret changed); replace the MB_GOOGLE_* values in your secret manager"
+    ),
+    "oauth_client_unauthorized": (
+        "Google says the OAuth client in MB_GOOGLE_CLIENT_ID may not use this grant "
+        "(unauthorized_client); check that it is a Desktop app client, then replace the "
+        "MB_GOOGLE_* values in your secret manager"
+    ),
+    "oauth_scope_rejected": (
+        "Google refused the read-only scopes of the grant in MB_GOOGLE_REFRESH_TOKEN "
+        "(invalid_scope); replace the MB_GOOGLE_* values in your secret manager"
+    ),
+}
+
+
 def read_env_minted_token(*, source: str) -> dict[str, Any]:
     """``read_minted_token`` for a grant held in the environment.
 
@@ -1515,6 +1539,8 @@ def read_env_minted_token(*, source: str) -> dict[str, Any]:
                 os.environ[ENV_REFRESH_TOKEN].strip(),
             )
         )
+        if not mint.ok and mint.rule in _ENV_REFUSAL_TEXT:
+            mint = replace(mint, error=_ENV_REFUSAL_TEXT[mint.rule], repair_command="")
         _minted[_ENV_KEY] = mint
     if not mint.ok:
         return _read_result(
