@@ -10,7 +10,7 @@ from __future__ import annotations
 import json
 import logging
 import urllib.parse
-from collections.abc import Mapping
+from collections.abc import Iterator, Mapping
 from pathlib import Path
 from typing import Any
 
@@ -64,7 +64,7 @@ def repo(tmp_path: Path) -> Path:
 
 
 @pytest.fixture(autouse=True)
-def clean(monkeypatch: pytest.MonkeyPatch) -> tuple[Token, Api]:
+def clean(monkeypatch: pytest.MonkeyPatch) -> Iterator[tuple[Token, Api]]:
     for name in (
         *gc.ENV_GRANT_VARS,
         gr.ENV_GRANTED,
@@ -85,7 +85,7 @@ def clean(monkeypatch: pytest.MonkeyPatch) -> tuple[Token, Api]:
 
     monkeypatch.setattr(connect_mod, "_probe_secret_ref", no_store)
     monkeypatch.setattr(gc, "_record_read_state", no_write)
-    yield token, api  # type: ignore[misc]
+    yield token, api
     gc.forget_minted()
 
 
