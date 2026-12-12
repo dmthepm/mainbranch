@@ -302,10 +302,9 @@ def _detect_registrar(
         message="Cannot determine registrar; pass --registrar or set CF/Porkbun env vars.",
         suggestion=(
             "Pass --registrar=cloudflare or --registrar=porkbun. "
-            "Or set the registrar credential in the environment (your secret manager, or "
-            "store it with `mb connect` and run this through "
-            "`mb connect exec`) (CLOUDFLARE_API_TOKEN_REGISTRAR for CF-registered; "
-            "for Porkbun-registered: store the Porkbun credential with `mb connect`. "
+            "Or set the registrar credential in the environment, with your secret manager "
+            "or with `mb connect exec`: CLOUDFLARE_API_TOKEN_REGISTRAR for "
+            "Cloudflare-registered domains, PORKBUN_CREDENTIALS for Porkbun-registered ones. "
             + porkbun_howto(f"dns.py ensure {domain} --registrar porkbun", with_cloudflare=True)
             + " "
             + OWNER_HANDOFF

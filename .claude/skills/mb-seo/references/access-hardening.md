@@ -35,7 +35,7 @@ skipped or reordered:
    is a stop.
 3. **The intended owner signs in once through Access.** That inserts the user row
    (`src/middleware/ensure-user/delegated.ts:22-45`).
-4. **Verify the owner's identity.** Owner-run, token from `mb connect exec`, output
+4. **Verify the owner's identity.** Owner-run, token from the environment, output
    to the owner's terminal only. Keys come from environment variables. Fill them with your secret manager (for example 1Password's `op run`) or with `mb connect exec ...`. The examples below use `mb connect exec`; a secret manager that sets the same variables works the same way:
 
    ```bash
