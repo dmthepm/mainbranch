@@ -18,7 +18,7 @@ PyPI distribution `mainbranch` tracks the same version sequence.
 
 ### Changed
 
-- `/mb-ads` now makes every static image in all three Meta ratios by default (1:1 at 1440×1440, 4:5 at 1440×1800, 9:16 at 1080×1920 inside the safe area), each with its own placement rule; video keeps the 4:5 + 9:16 pair.
+- `/mb-ads` now makes every static image in all three Meta ratios by default (1:1 generated at 1440×1440 and exported at 1080×1080, 4:5 at 1440×1800, 9:16 at 1080×1920 inside the safe area), each with its own placement rule; video keeps the 4:5 + 9:16 pair.
 - Site scripts, skill references and error messages now say keys come from environment variables, filled by your secret manager (for example 1Password's `op run`) or by `mb connect exec`; the `mb connect exec` examples stay.
 - `mb google` reads now say "Google sign-in: environment" (and `sign_in` in JSON) when the sign-in came from the environment, note when the repo's `.mb/connect.yaml` could not be used, name the secret manager instead of `mb connect` when Google refuses an environment sign-in, and only suggest `MB_GOOGLE_GRANTED` when it would take effect. The docs say to wrap each command with `op run` and not to export the sign-in in the shell that starts Claude Code.
 

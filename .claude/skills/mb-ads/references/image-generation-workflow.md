@@ -494,13 +494,14 @@ final asset.
 1. **Resize** to target dimensions (LANCZOS resampling)
 2. **Convert** PNG → JPEG
 3. **Compress** to under 300KB (quality stepping: 85 → 75 → 65 → 55 → 45)
-4. **Delete the raw PNG** after both formats are saved
+4. **Delete the raw PNG** after every format is saved (all three for a static ad)
 5. **Verify** final JPEG is under 300KB and at correct dimensions
 
 ### Target Dimensions
 
 | Format | Dimensions | Use |
 |--------|-----------|-----|
+| 1:1 (square) | 1080×1080 | Square placements (generate at 1440×1440) |
 | 4:5 (feed) | 1440×1800 | Facebook and Instagram feeds |
 | 9:16 (vertical) | 1080×1920 | Stories, Reels, full-screen mobile |
 

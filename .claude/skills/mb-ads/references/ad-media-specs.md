@@ -15,7 +15,7 @@ media were built into placement rules and approved by Meta review.
 
 | Shape | Placement | Minimum | Notes |
 |-------|-----------|---------|-------|
-| 1:1 | Placements that crop to square or take neither of the others (for example right column, search results) | 1440 x 1440 | Generate at 1440; the image rail exports 1080 x 1080 today |
+| 1:1 | Square placements, for example the right column (confirm the list in Ads Manager) | 1080 x 1080 | Generate at 1440 x 1440; the image rail exports 1080 x 1080 |
 | 4:5 | Feeds (Facebook, Instagram, Explore, Marketplace, search, video feeds) | 1440 x 1800 | Takes more of the feed than 1:1 |
 | 9:16 | Stories, Status, Reels | 1080 x 1920 | Mind the safe area below |
 

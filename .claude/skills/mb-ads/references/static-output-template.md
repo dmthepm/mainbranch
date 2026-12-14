@@ -32,7 +32,7 @@ Destination: {CTA URL}
 
 # PART 1: IMAGE PROMPTS
 
-Generate all images first. Make a 4:5 for Feeds and a 9:16 for Stories and Reels, each composed for its placement.
+Generate all images first. Make a 1:1 for square placements, a 4:5 for Feeds and a 9:16 for Stories and Reels, each composed for its placement.
 
 ---
 
@@ -59,6 +59,11 @@ avoidance_strategy: {avoids: [stock-photo business imagery, fake dashboard, gene
 **Feed (1440×1800, 4:5):**
 ```text
 {Full prompt for the 4:5 feed image. Whole product in frame with margin; words on a flat area.}
+```
+
+**Square (1440×1440, 1:1):**
+```text
+{Full prompt for the 1:1 square image. Product and words inside the centre with a 10% margin on every side.}
 ```
 
 **Vertical (1080×1920, 9:16):**
@@ -144,9 +149,9 @@ rules and the media gate: [ad-media-specs.md](ad-media-specs.md).
 
 If a provider generated the image:
 - Record the raw output dimensions and format
-- Resize to 1440×1800 (4:5) and 1080×1920 (9:16); never upscale product detail
+- Resize to 1080×1080 (1:1), 1440×1800 (4:5) and 1080×1920 (9:16); never upscale product detail
 - Convert PNG → JPEG, compress under 300KB
-- Name files by ad name plus `-45` / `-916` once the ad is named ([naming-and-utm.md](naming-and-utm.md))
+- Name files by ad name plus `-11` / `-45` / `-916` once the ad is named ([naming-and-utm.md](naming-and-utm.md))
 - See `image-generation-workflow.md` for full pipeline
 
 ---
