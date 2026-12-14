@@ -527,9 +527,9 @@ that all providers expose the same provenance, watermarking, or C2PA behavior.
 
 ---
 
-## Format Pair: 4:5 + 9:16
+## Format Set: 1:1 + 4:5 + 9:16
 
-Plan the default pair as 4:5 (Feeds) and 9:16 (Stories and Reels); 1:1 only via the `facebook_feed_square_1x1` preset when a placement or reused asset needs it. Compose each ratio for its placement rather than cropping one from the other; when one generation must serve both, generate the 9:16 with critical content inside the 4:5 centre band, crop the 4:5, and check both against [ad-media-specs.md](ad-media-specs.md) (safe bands, composition, current Ads Manager specs). Each concept prompt states the aspect ratio, critical content inside its safe band, and atmospheric elements in the margins.
+Plan every static image in all three ratios: 1:1 (`facebook_feed_square_1x1`, square placements), 4:5 (Feeds) and 9:16 (Stories and Reels). Compose each ratio for its placement rather than cropping one from another; when one generation must serve all three, generate the 9:16 with critical content inside the centre square band and its safe area, crop the 4:5 and the 1:1, and check all three against [ad-media-specs.md](ad-media-specs.md) (safe bands, composition, current Ads Manager specs). Each concept prompt states the aspect ratio, critical content inside its safe band, and atmospheric elements in the margins.
 
 ---
 

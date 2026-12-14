@@ -11,21 +11,23 @@ media were built into placement rules and approved by Meta review.
 
 ---
 
-## Two Shapes Per Ad
+## Three Shapes Per Static Ad
 
 | Shape | Placement | Minimum | Notes |
 |-------|-----------|---------|-------|
+| 1:1 | Placements that crop to square or take neither of the others (for example right column, search results) | 1440 x 1440 | Generate at 1440; the image rail exports 1080 x 1080 today |
 | 4:5 | Feeds (Facebook, Instagram, Explore, Marketplace, search, video feeds) | 1440 x 1800 | Takes more of the feed than 1:1 |
 | 9:16 | Stories, Status, Reels | 1080 x 1920 | Mind the safe area below |
 
-Every ad ships both. The build puts the 4:5 on Feeds and the 9:16 on Stories
-and Reels through placement rules ([meta-api-behaviours.md](meta-api-behaviours.md)).
-A 1:1 square is still accepted by Feeds; make one only when a placement or a
-reused asset needs it.
+Every static ad ships all three, each with its own placement rule
+([meta-api-behaviours.md](meta-api-behaviours.md)): the 9:16 on Stories and
+Reels, the 1:1 on square placements, and the 4:5 everywhere else. Video keeps
+the 4:5 + 9:16 pair.
 
-**Designing both.** Compose each ratio for its placement rather than cropping
-one from the other. When one master must serve both, design the 9:16 with the
-product and every word inside the 4:5 centre band, then crop.
+**Designing all three.** Compose each ratio for its placement rather than
+cropping one from the others. When one master must serve all three, design the
+9:16 with the product and every word inside the region common to all three
+crops (the centre square band, within the 9:16 safe area below), then crop.
 
 ## 9:16 Safe Area
 
@@ -82,9 +84,9 @@ repainted or upscaled. When a crop runs short, crop less.
 
 ## Files
 
-- Base name = the ad name plus `-45` or `-916`
+- Base name = the ad name plus `-11`, `-45` or `-916`
   ([naming-and-utm.md](naming-and-utm.md)). Meta shows file names in the
-  account library, so the second ratio can be found by name.
+  account library, so every ratio can be found by name.
 - Keep media out of git. The push records where files live
   (`media_location`), their sha256 hashes, sources and gate verdicts.
 - Words on media come from the pack's words file, copied by value
@@ -98,19 +100,19 @@ repainted or upscaled. When a crop runs short, crop less.
 A self-check is not a gate. A separate agent that did not make the files judges
 them:
 
-- both ratios per ad pass, or the ad doesn't;
+- every ratio per ad passes (all three for a static ad), or the ad doesn't;
 - composition rules 1-5, measured from the output pixels, not from the maker's
   notes;
 - for real-photo media: every product pixel traces back to a source photo, not
   mirrored or upscaled;
 - words match the words file character for character, and shape, size and
   material words match the product's real specs;
-- readable at phone size (9:16 at about 390 px wide, 4:5 at about 440);
+- readable at phone size (9:16 at about 390 px wide, 4:5 and 1:1 at about 440);
 - output: one `AD <name>: ACCEPT | RETRY <fix> | STOP <reason>` line per ad and
   exactly one `VERDICT:` line for the set.
 
 A second identical hard-gate failure ends that path; switch to real photos or a
-different layout. The operator sees one contact sheet: each ad in both ratios,
+different layout. The operator sees one contact sheet: each ad in every ratio,
 failing tiles with a zoomed inset and one plain line.
 
 ## Media Retro

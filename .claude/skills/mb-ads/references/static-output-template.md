@@ -7,7 +7,7 @@ Use this structure for campaign batch outputs.
 - **Part 1: Image Prompts** - Generate all images first (line 25)
 - **Part 2: Ad Copy** - Copy for Ads Manager (line 70)
 - **Naming Conventions** - File and image naming (line 174)
-- **Format Pair: 4:5 + 9:16** - One composition per placement
+- **Format Set: 1:1 + 4:5 + 9:16** - One composition per placement
 
 ---
 
@@ -131,11 +131,12 @@ Folder `pushes/YYYY-MM-DD-static-ads-{campaign}/` (campaign name lowercase with 
 
 ---
 
-## Format Pair: 4:5 + 9:16
+## Format Set: 1:1 + 4:5 + 9:16
 
-For Meta static creative, the default pair is **4:5** (Feeds, 1440×1800
-minimum) and **9:16** (Stories and Reels, 1080×1920). Compose each for its
-placement rather than cropping one from the other. Keep product, words and
+For Meta static creative, every image ships in three ratios: **1:1** (square
+placements, 1440×1440), **4:5** (Feeds, 1440×1800 minimum) and **9:16**
+(Stories and Reels, 1080×1920). Compose each for its placement rather than
+cropping one from another. Keep product, words and
 disclosures between 14% and 65% of the 9:16 height. Full specs, composition
 rules and the media gate: [ad-media-specs.md](ad-media-specs.md).
 

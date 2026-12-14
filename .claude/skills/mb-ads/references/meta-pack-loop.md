@@ -30,7 +30,8 @@ and one angle.
 - **Two hooks per concept, different in kind** (a plain name versus a reveal,
   a ritual versus an outcome), not two phrasings of one idea. Ads are named
   `-h1-` and `-h2-` so the day-14 read can compare hooks.
-- **Both ratios on every ad:** 4:5 for Feeds, 9:16 for Stories and Reels.
+- **Every ratio on every ad:** 4:5 for Feeds, 9:16 for Stories and Reels,
+  plus 1:1 for square placements on static ads.
 - **Five text slots** per ad (5 primary texts, 5 headlines, up to 5
   descriptions), written and edited before the build.
 - **One record per pack** in the push:
@@ -51,7 +52,7 @@ and diffed against it, so drift is visible.
    ([meta-text-slots.md](meta-text-slots.md)). *Done when* the slots file has
    exactly one `VERDICT` line and every edit is applied or declined with a
    reason.
-3. **Media.** Make both ratios per ad and have a separate agent gate them
+3. **Media.** Make every ratio per ad and have a separate agent gate them
    ([ad-media-specs.md](ad-media-specs.md)). *Done when* each ad has one
    `AD <name>: ACCEPT | RETRY | STOP` line and the set has one `VERDICT`.
 4. **Build, PAUSED.** The operator (or an approved write tool) creates the ad
@@ -59,7 +60,7 @@ and diffed against it, so drift is visible.
    settings from the pack record. *Done when* the read-back checklist in
    [meta-api-behaviours.md](meta-api-behaviours.md) passes for every ad.
 5. **Review for the operator.** One comment or message: a contact sheet of every
-   ad in both ratios, every text slot, the read-back result, the policy
+   ad in every ratio, every text slot, the read-back result, the policy
    checklist, and the ad set renamed to the publish day (names freeze at first
    publish). *Done when* the operator has published, and only what they
    published is active.

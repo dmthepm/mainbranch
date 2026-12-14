@@ -66,10 +66,13 @@ and any future adapter; see [Adapter Rails](#adapter-rails).
 
 ## Placements, Text and Media
 
-- **Two-rule placement shape.** One creative carries both ratios through
+- **Placement rule shape.** One creative carries its ratios through
   `asset_feed_spec.asset_customization_rules`: rule 1 (priority 1) lists the
-  Stories and Reels positions with the 9:16 asset; rule 2 (priority 2) is the
-  catch-all with the 4:5 asset. *stored*. The easiest correct shape is to read
+  Stories and Reels positions with the 9:16 asset; the last rule is the
+  catch-all with the 4:5 asset. *stored*. A static ad adds a middle rule for
+  the square positions (for example right column, search results) with the 1:1
+  asset; check the position names against a creative Ads Manager made before
+  relying on it. The easiest correct shape is to read
   a creative Ads Manager already made (`asset_feed_spec`) and swap in new
   hashes and text.
 - **A mixed rule is a mistake.** Keep feeds and Stories/Reels positions in
