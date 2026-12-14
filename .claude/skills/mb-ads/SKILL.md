@@ -308,7 +308,7 @@ are additive; mix established angles with any newly codified ones.
 
 ## Mode: Static Ads
 
-Create campaign batches with image prompts + ad copy. Each batch = 5-6 angles, each angle = 3 image creatives (graphic, lo-fi, interrupt). Hook = a complete first sentence within 44 chars (Reels), short primary under 125, no yes/no questions at the viewer, no "you/your" in first 3 lines, no emojis. 5 ad styles (Deep, UGC, DR, Pattern Interrupt, Testimonial). Format pair: 4:5 + 9:16 ([references/ad-media-specs.md](references/ad-media-specs.md)). Meta text slots, names and UTMs: [references/meta-text-slots.md](references/meta-text-slots.md), [references/naming-and-utm.md](references/naming-and-utm.md).
+Create campaign batches with image prompts + ad copy. Each batch = 5-6 angles, each angle = 3 image creatives (graphic, lo-fi, interrupt). Hook = a complete first sentence within 44 chars (Reels), short primary under 125, no yes/no questions at the viewer, no "you/your" in first 3 lines, no emojis. 5 ad styles (Deep, UGC, DR, Pattern Interrupt, Testimonial). Format set: 1:1 + 4:5 + 9:16 for every static image ([references/ad-media-specs.md](references/ad-media-specs.md)). Meta text slots, names and UTMs: [references/meta-text-slots.md](references/meta-text-slots.md), [references/naming-and-utm.md](references/naming-and-utm.md).
 
 See **[references/mode-static-ads.md](references/mode-static-ads.md)** for the full workflow: campaign structure, hook formulas, copywriting batch sequence, ad styles by length, image prompt types, and the file save convention.
 

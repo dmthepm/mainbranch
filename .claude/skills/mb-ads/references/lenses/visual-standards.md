@@ -29,11 +29,11 @@ The 9:16 format (1080x1920) has UI elements that cover content.
 
 **Compliance implication:** Disclosures at bottom are "avoidable" = non-compliant.
 
-### Format Pair: 4:5 + 9:16
+### Format Set: 1:1 + 4:5 + 9:16
 
-Default pair: **4:5** for Feeds and **9:16** for Stories and Reels, both in one
-creative through placement rules. 1:1 is still accepted on Feeds; use it only
-when a placement or reused asset needs it. Full specs and composition rules:
+Every static image ships in three ratios in one creative through placement
+rules: **9:16** for Stories and Reels, **1:1** for square placements, **4:5**
+for Feeds and everything else. Full specs and composition rules:
 the mb-ads `references/ad-media-specs.md`.
 
 ### Technical Specs

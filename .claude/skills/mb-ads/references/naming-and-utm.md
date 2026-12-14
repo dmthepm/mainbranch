@@ -12,10 +12,11 @@ codes) in a decision file, not in the skill.
 | Campaign | `<brand>-<objective>-<scope>` | `acme-sales-core` |
 | Pack ad set | `p<NN>-<audience>-<angle>-<launch yyyy-mm-dd>` | `p01-gift-durable-2026-10-05` |
 | Ad | `p<NN>-<audience>-<angle>-<format>-h<N>-<product>` | `p01-gift-durable-img45-h1-classic` |
-| Media file | the ad name + `-45` or `-916` | `p01-gift-durable-img45-h1-classic-916.jpg` |
+| Media file | the ad name + `-11`, `-45` or `-916` | `p01-gift-durable-img45-h1-classic-916.jpg` |
 
 - `<format>` names the ad's primary shape and layout (for example `img45`
-  still, `sld916` slideshow); the other ratio is always made too.
+  still, `sld916` slideshow); the other ratios are always made too (all
+  three for a static ad).
 - `h<N>` is the hook, so the day-14 read can compare hooks across ads.
 - **Names freeze at first publish.** If a pack publishes on a later day than
   its ad set name says, rename the ad set before publishing, never after.

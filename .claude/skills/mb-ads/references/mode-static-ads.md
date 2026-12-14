@@ -87,8 +87,9 @@ platform: meta
 | Interrupt | Pattern interrupt, scroll-stopping, contrarian |
 | Text Overlay | Background-only for text overlay (used with creative variation copy) |
 
-**Default Meta format pair: 4:5 + 9:16** — 4:5 for Feeds, 9:16 for
-Stories and Reels, composed for each placement with the product and words inside
+**Default Meta format set: 1:1 + 4:5 + 9:16** — every static image in all
+three: 4:5 for Feeds, 9:16 for Stories and Reels, 1:1 for square placements,
+composed for each placement with the product and words inside
 the 9:16 safe area. See [ad-media-specs.md](ad-media-specs.md). Treat placement specs as provider-specific and
 check current platform requirements before launch.
 

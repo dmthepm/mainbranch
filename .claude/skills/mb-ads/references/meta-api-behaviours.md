@@ -66,10 +66,13 @@ and any future adapter; see [Adapter Rails](#adapter-rails).
 
 ## Placements, Text and Media
 
-- **Two-rule placement shape.** One creative carries both ratios through
+- **Placement rule shape.** One creative carries its ratios through
   `asset_feed_spec.asset_customization_rules`: rule 1 (priority 1) lists the
-  Stories and Reels positions with the 9:16 asset; rule 2 (priority 2) is the
-  catch-all with the 4:5 asset. *stored*. The easiest correct shape is to read
+  Stories and Reels positions with the 9:16 asset; the last rule is the
+  catch-all with the 4:5 asset. *stored*. For a static ad, add a middle rule
+  for the square positions with the 1:1 asset. *proposed, not yet verified*:
+  copy the position names from a three-ratio creative Ads Manager made, and
+  read the full three-rule shape back before calling the build done. The easiest correct shape is to read
   a creative Ads Manager already made (`asset_feed_spec`) and swap in new
   hashes and text.
 - **A mixed rule is a mistake.** Keep feeds and Stories/Reels positions in
@@ -140,7 +143,7 @@ finishes processing. Every line must pass before the operator publishes.
 | Enhancements | Every feature matches the business's decision; nothing else opted in |
 | Multi-advertiser | OPT_OUT |
 | Shop destination | Off, unless the business chose it |
-| Placement rules | Present; 9:16 on Stories/Reels, 4:5 elsewhere; the fallback rule carries the new media |
+| Placement rules | Present, in this order: 9:16 on Stories/Reels; for a static ad, 1:1 on square positions; then the 4:5 fallback for everything else. The fallback rule carries the new media |
 | Product tag | The intended catalog product, if the pack uses tags |
 | Landing URL | Returns 200 today |
 | Exclusions | Match the recorded list on the ad set |
