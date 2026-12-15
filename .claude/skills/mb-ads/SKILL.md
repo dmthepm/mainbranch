@@ -178,7 +178,6 @@ for ad readiness, source bites, playbook routing, review boards, and
 `image-index.md`.
 
 ```bash
-mb connect doctor --json
 ```
 
 Use status/connect facts first for Google/Workspace readiness. For provider rail
@@ -191,7 +190,7 @@ Never ask the operator to paste API keys into chat or public issue text.
 If this ad work is for Google Ads, paid traffic to a site/minisite/lander, retargeting, or any request that asks whether a campaign is ready to launch, check broad launch truth and measurement readiness before saying "launch."
 
 1. Load `docs/google-ads-gtm-conversion-rubric.md`.
-2. Run `mb connect plan` or `mb connect doctor --json` from the business repo when provider readiness matters.
+2. Run the op-exec route (docs/connect.md) from the business repo when provider readiness matters.
 3. If a site repo is known, run broad launch truth first, then measurement detail:
 
 ```bash
@@ -208,13 +207,13 @@ Use the returned `state`:
 
 Do not invent `ready_for_launch` or treat `ready` as campaign launch permission. Main Branch can prepare and review; the operator launches manually.
 
-Never ask the operator to paste Google Ads/GTM tokens, OAuth secrets, conversion uploads, or customer data into chat. Quote `mb connect` repair commands instead.
+Never ask the operator to paste Google Ads/GTM tokens, OAuth secrets, conversion uploads, or customer data into chat. Point to the op-exec route (docs/connect.md) instead.
 
 ---
 
 ## Meta Ad Account Readiness (Lazy)
 
-Check Meta ad account access only when the request needs live ad account context, and never block generation on it. Read `mb status --json --peek`; run `mb connect plan` for setup choices and `mb connect doctor --json` when something looks broken. If `mb` reports Meta Ads account context `ready`, ask before pulling a compact read-only summary:
+Check Meta ad account access only when the request needs live ad account context, and never block generation on it. Read `mb status --json --peek`; run the op-exec route (docs/connect.md) for setup choices and `mb status --json` when something looks broken. If `mb` reports Meta Ads account context `ready`, ask before pulling a compact read-only summary:
 
 > "Meta appears connected for read-only checks. Do you want me to pull a compact account summary before making recommendations?"
 
@@ -244,7 +243,7 @@ Detect what the user wants from natural language. Route internally to the right 
 | "check launch", "how are ads doing", "continue or kill" | Launch Check | Read status/outcomes/operator exports, recommend continue/change/stop |
 | "weekly pack", "daily read", "stop rules", "day-14 verdict" | Launch Plan / Check | Meta pack loop: [references/meta-pack-loop.md](references/meta-pack-loop.md) |
 | "Google Ads daily check", "search terms", "negatives", "Google Ads access", "Ads Script" | Launch Check | Scored rubric: [references/google-ads-check.md](references/google-ads-check.md); read/write access and roles: [references/google-ads-agent-access.md](references/google-ads-agent-access.md) |
-| "Check my ad performance", "what's working" | Account Check | Read-only Meta Ads context if `mb connect` and runtime tools are ready |
+| "Check my ad performance", "what's working" | Account Check | Read-only Meta Ads context if the op-exec credential and runtime tools are ready |
 | "Give me 5 variations of this winning ad" | Performance Iteration | Pull winner + generate variants if account context is ready |
 | "What's working before we create?" | Pre-Gen Account Check | Account overview + creative audit if account context is ready |
 | "review", "audit", "compliance check" | Review | 6-lens compliance review |
@@ -382,7 +381,7 @@ Before saving any batch, verify:
 
 If context was compacted mid-task, check: offer, entry point, stage, partial
 work in `pushes/`, ad account status (`mb status --json --peek`; then
-`mb connect doctor --json` if needed), and resume from the last completed step.
+`mb status --json` if needed), and resume from the last completed step.
 If old `campaigns/` records exist, run `mb migrate campaigns --plan` before
 relying on them. Do not silently route from `.vip/local.yaml`. Check unfinished
 counts for full pipeline, hook-library, or video-script work.

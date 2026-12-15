@@ -1386,9 +1386,9 @@ This is the Codex-native status workflow.
    first warn-level `relationship_health.gaps` item once with its repair.
 5. For "what changed?" answer from `since_last_check.journal` first, then
    top-level `journal` for recent context.
-6. For provider questions, read `integrations` first. Run `mb connect plan` or
-   `mb connect doctor --json` only when the operator needs choices or repair
-   commands.
+6. For provider questions, read `integrations` first. Credentials are read per
+   account with op-exec from the business's 1Password agent vault; see
+   docs/connect.md.
 7. Use `money_path` for customer progress, offer, proof, CTA, channel, push,
    playbook, page readiness, and outcome feedback questions. Keep language
    evidence-based: legible, supported, connected, instrumented.
@@ -1463,7 +1463,7 @@ mb start --json
 mb doctor repair --plan
 ```
 
-If the task touches provider readiness, run `mb connect doctor --json`. Before
+If the task touches provider readiness, read `integrations` in `mb status --json`. Before
 recommending a saved checkpoint, run `mb checkpoint --plan --json`. These
 commands provide facts and plans; they do not authorize writes.
 

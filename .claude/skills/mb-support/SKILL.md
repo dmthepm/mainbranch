@@ -20,7 +20,7 @@ Support status: **draft**. Prove it with two businesses for two weeks before
 calling it supported.
 
 **CLI facts first:** Run `mb status --json --peek` from the business repo before
-the loop. Run `mb connect doctor --json` before any provider read. Do not invent
+the loop. Run `mb status --json` before any provider read. Do not invent
 an `mb support` command; none exists. Main Branch runs no scheduler and hosts no inbox
 or chat product; the business's own tools hold the conversations.
 
@@ -157,5 +157,5 @@ come first. Send the owner one short summary.
   tracker titles and fields.
 - Worked, sanitized examples are in
   [references/examples.md](references/examples.md).
-- Keep secrets out of every file. Use `mb connect` for keys.
+- Keep secrets out of every file. Read keys with op-exec from the 1Password agent vault.
 - Never name a customer, supplier or business in a public help article.

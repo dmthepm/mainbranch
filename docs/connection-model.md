@@ -1,5 +1,7 @@
 # Connection Model
 
+> **Retired:** `mb connect` is retired; credentials are read per account with op-exec from the business's 1Password agent vault. See [connect.md](connect.md).
+
 Main Branch uses `mb connect` as the durable, secret-safe account handle for
 business tools. The model is deliberately smaller than a native integration:
 record enough setup truth for agents to reason from facts, keep credentials

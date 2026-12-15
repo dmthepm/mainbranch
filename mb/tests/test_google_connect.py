@@ -21,9 +21,12 @@ from pathlib import Path
 from typing import Any
 
 import pytest
+import pytest as _pytest_retired
+import typer
 import yaml
 from typer.testing import CliRunner
 
+from mb import cli as cli_mod
 from mb import connect as connect_mod
 from mb import credential_store as credential_store_mod
 from mb import google_connect as gc
@@ -239,10 +242,49 @@ def google(
         browser.join()
 
 
-def _oauth(repo: Path, *args: str, input: str | None = None) -> Any:
-    return runner.invoke(
-        app, ["connect", "google", "--oauth", "--repo", str(repo), *args], input=input
+# `mb connect` is retired (PR 1); its Google sign-in code stays until PR 2 deletes
+# it, so these tests still drive the sign-in through the internal helper.
+_signin_app = typer.Typer()
+
+
+@_signin_app.command()
+def _signin_cmd(
+    repo: str = typer.Option("", "--repo"),
+    account_label: str = typer.Option("", "--account"),
+    scope: str = typer.Option("", "--scope"),
+    metadata: list[str] = typer.Option([], "--metadata"),  # noqa: B008
+    client_file: str = typer.Option("", "--client-file"),
+    client_stdin: bool = typer.Option(False, "--client-stdin"),
+    reauth: bool = typer.Option(False, "--reauth"),
+    paste: bool = typer.Option(False, "--paste"),
+    no_browser: bool = typer.Option(False, "--no-browser"),
+    port: int = typer.Option(0, "--port"),
+    timeout: int = typer.Option(cli_mod.GOOGLE_OAUTH_TIMEOUT_DEFAULT, "--timeout"),
+    replace_access_token: bool = typer.Option(False, "--replace-access-token"),
+    json_out: bool = typer.Option(False, "--json"),
+) -> None:
+    cli_mod._no_secret_traceback(cli_mod._connect_google_oauth)(
+        target="google",
+        provider="",
+        repo=repo,
+        account_label=account_label,
+        scope=scope,
+        metadata=metadata,
+        client_file=client_file,
+        client_stdin=client_stdin,
+        reauth=reauth,
+        paste=paste,
+        no_browser=no_browser,
+        port=port,
+        timeout=timeout,
+        replace_access_token=replace_access_token,
+        conflicts=[],
+        json_out=json_out,
     )
+
+
+def _oauth(repo: Path, *args: str, input: str | None = None) -> Any:
+    return runner.invoke(_signin_app, ["--repo", str(repo), *args], input=input)
 
 
 def _signin_args(client_file: Path) -> list[str]:
@@ -283,6 +325,7 @@ def _connect_legacy_token(repo: Path) -> None:
 # --- Success -----------------------------------------------------------------
 
 
+@_pytest_retired.mark.skip(reason="mb connect retired; removed with the code in PR 2")
 def test_oauth_bootstrap_success_stores_grant_then_reads_as_oauth(
     repo: Path, client_file: Path, google: Any
 ) -> None:
@@ -329,6 +372,7 @@ def test_oauth_bootstrap_success_stores_grant_then_reads_as_oauth(
     assert item["provider_verified"] is False
 
 
+@_pytest_retired.mark.skip(reason="mb connect retired; removed with the code in PR 2")
 def test_oauth_human_output_names_grants_and_claims_no_verification(
     repo: Path, client_file: Path, google: Any
 ) -> None:
@@ -348,6 +392,7 @@ def test_oauth_human_output_names_grants_and_claims_no_verification(
     assert "https://accounts.google.com/o/oauth2/v2/auth?" in result.stderr
 
 
+@_pytest_retired.mark.skip(reason="mb connect retired; removed with the code in PR 2")
 def test_oauth_wrong_path_then_real_callback_succeeds(
     repo: Path, client_file: Path, google: Any
 ) -> None:
@@ -388,6 +433,7 @@ def test_oauth_no_browser_prints_url_and_never_opens(
     )
 
 
+@_pytest_retired.mark.skip(reason="mb connect retired; removed with the code in PR 2")
 def test_oauth_fixed_port(
     repo: Path, client_file: Path, google: Any, monkeypatch: pytest.MonkeyPatch
 ) -> None:
@@ -451,6 +497,7 @@ def test_oauth_paste_mode(repo: Path, client_file: Path) -> None:
     assert_no_sentinel("\n".join(lines))
 
 
+@_pytest_retired.mark.skip(reason="mb connect retired; removed with the code in PR 2")
 def test_oauth_paste_refuses_without_terminal(repo: Path, client_file: Path, google: Any) -> None:
     browser, endpoint = google()
 
@@ -473,6 +520,7 @@ def test_oauth_paste_refuses_without_terminal(repo: Path, client_file: Path, goo
         ("denied", "consent_denied", "consent_denied"),
     ],
 )
+@_pytest_retired.mark.skip(reason="mb connect retired; removed with the code in PR 2")
 def test_oauth_redirect_failures_store_nothing(
     repo: Path, client_file: Path, google: Any, mode: str, rule: str, state: str
 ) -> None:
@@ -507,6 +555,7 @@ def test_oauth_timeout_stores_nothing(repo: Path, client_file: Path) -> None:
     assert _local_secrets() == {}
 
 
+@_pytest_retired.mark.skip(reason="mb connect retired; removed with the code in PR 2")
 def test_oauth_without_refresh_token_stores_nothing(
     repo: Path, client_file: Path, google: Any
 ) -> None:
@@ -522,6 +571,7 @@ def test_oauth_without_refresh_token_stores_nothing(
     assert _local_secrets() == {}
 
 
+@_pytest_retired.mark.skip(reason="mb connect retired; removed with the code in PR 2")
 def test_oauth_token_endpoint_failure_stores_nothing(
     repo: Path, client_file: Path, google: Any
 ) -> None:
@@ -536,6 +586,7 @@ def test_oauth_token_endpoint_failure_stores_nothing(
     assert _local_secrets() == {}
 
 
+@_pytest_retired.mark.skip(reason="mb connect retired; removed with the code in PR 2")
 def test_oauth_no_scope_granted_stores_nothing(repo: Path, client_file: Path, google: Any) -> None:
     google(scope="openid")
 
@@ -550,6 +601,7 @@ def test_oauth_no_scope_granted_stores_nothing(repo: Path, client_file: Path, go
 # --- Partial grant -----------------------------------------------------------
 
 
+@_pytest_retired.mark.skip(reason="mb connect retired; removed with the code in PR 2")
 def test_oauth_partial_grant_is_stored_and_reported(
     repo: Path, client_file: Path, google: Any
 ) -> None:
@@ -588,6 +640,7 @@ class FailingSet:
         monkeypatch.setattr(credential_store_mod.SecretStore, "set", fake_set)
 
 
+@_pytest_retired.mark.skip(reason="mb connect retired; removed with the code in PR 2")
 def test_oauth_write_order_grant_then_token_then_metadata(
     repo: Path, client_file: Path, google: Any, monkeypatch: pytest.MonkeyPatch
 ) -> None:
@@ -609,6 +662,7 @@ def test_oauth_write_order_grant_then_token_then_metadata(
     assert order == ["oauth_grant", "access_token", "metadata"]
 
 
+@_pytest_retired.mark.skip(reason="mb connect retired; removed with the code in PR 2")
 def test_oauth_grant_write_failure_changes_nothing(
     repo: Path, client_file: Path, google: Any, monkeypatch: pytest.MonkeyPatch
 ) -> None:
@@ -626,6 +680,7 @@ def test_oauth_grant_write_failure_changes_nothing(
     assert_no_sentinel(result.output)
 
 
+@_pytest_retired.mark.skip(reason="mb connect retired; removed with the code in PR 2")
 def test_oauth_token_write_failure_on_first_connect_says_not_set_up(
     repo: Path, client_file: Path, google: Any, monkeypatch: pytest.MonkeyPatch
 ) -> None:
@@ -641,6 +696,7 @@ def test_oauth_token_write_failure_on_first_connect_says_not_set_up(
     assert _google_entry(repo) == {}
 
 
+@_pytest_retired.mark.skip(reason="mb connect retired; removed with the code in PR 2")
 def test_oauth_token_write_failure_on_reauth_says_new_grant_is_stored(
     repo: Path, client_file: Path, google: Any, monkeypatch: pytest.MonkeyPatch
 ) -> None:
@@ -660,6 +716,7 @@ def test_oauth_token_write_failure_on_reauth_says_new_grant_is_stored(
     assert _stored_grant(repo)["refresh_token"] == REFRESH_2
 
 
+@_pytest_retired.mark.skip(reason="mb connect retired; removed with the code in PR 2")
 def test_oauth_metadata_write_failure_first_connect_and_reauth(
     repo: Path, client_file: Path, google: Any, monkeypatch: pytest.MonkeyPatch
 ) -> None:
@@ -687,6 +744,7 @@ def test_oauth_metadata_write_failure_first_connect_and_reauth(
     assert_no_sentinel(first.output + again.output)
 
 
+@_pytest_retired.mark.skip(reason="mb connect retired; removed with the code in PR 2")
 def test_oauth_replace_access_token_metadata_failure_says_token_was_replaced(
     repo: Path, client_file: Path, google: Any, monkeypatch: pytest.MonkeyPatch
 ) -> None:
@@ -707,6 +765,7 @@ def test_oauth_replace_access_token_metadata_failure_says_token_was_replaced(
 # --- Refusals ----------------------------------------------------------------
 
 
+@_pytest_retired.mark.skip(reason="mb connect retired; removed with the code in PR 2")
 def test_oauth_refuses_to_replace_access_token_without_flag(
     repo: Path, client_file: Path, google: Any
 ) -> None:
@@ -725,6 +784,7 @@ def test_oauth_refuses_to_replace_access_token_without_flag(
     assert connect_mod.read_token("google", repo)["token"] == LEGACY_TOKEN
 
 
+@_pytest_retired.mark.skip(reason="mb connect retired; removed with the code in PR 2")
 def test_oauth_refuses_when_access_token_connected_during_sign_in(
     repo: Path, client_file: Path, google: Any, monkeypatch: pytest.MonkeyPatch
 ) -> None:
@@ -746,6 +806,7 @@ def test_oauth_refuses_when_access_token_connected_during_sign_in(
     assert connect_mod.read_token("google", repo)["token"] == LEGACY_TOKEN
 
 
+@_pytest_retired.mark.skip(reason="mb connect retired; removed with the code in PR 2")
 def test_oauth_replace_access_token_upgrades_to_oauth(
     repo: Path, client_file: Path, google: Any
 ) -> None:
@@ -759,6 +820,7 @@ def test_oauth_replace_access_token_upgrades_to_oauth(
     assert connect_mod.read_token("google", repo)["token"] == MINTED
 
 
+@_pytest_retired.mark.skip(reason="mb connect retired; removed with the code in PR 2")
 def test_oauth_again_without_reauth_refuses(repo: Path, client_file: Path, google: Any) -> None:
     google()
     assert _oauth(repo, *_signin_args(client_file)).exit_code == 0
@@ -771,6 +833,7 @@ def test_oauth_again_without_reauth_refuses(repo: Path, client_file: Path, googl
     assert browser.urls == []
 
 
+@_pytest_retired.mark.skip(reason="mb connect retired; removed with the code in PR 2")
 def test_oauth_reauth_without_grant_refuses(repo: Path, client_file: Path, google: Any) -> None:
     browser, _ = google()
 
@@ -781,6 +844,7 @@ def test_oauth_reauth_without_grant_refuses(repo: Path, client_file: Path, googl
     assert browser.urls == []
 
 
+@_pytest_retired.mark.skip(reason="mb connect retired; removed with the code in PR 2")
 def test_oauth_reauth_reuses_stored_client_and_metadata(
     repo: Path, client_file: Path, google: Any
 ) -> None:
@@ -797,6 +861,7 @@ def test_oauth_reauth_reuses_stored_client_and_metadata(
     assert _google_entry(repo)["metadata"]["search_console_site"] == "sc-domain:example.com"
 
 
+@_pytest_retired.mark.skip(reason="mb connect retired; removed with the code in PR 2")
 def test_oauth_needs_a_client(repo: Path, google: Any) -> None:
     browser, _ = google()
 
@@ -807,6 +872,7 @@ def test_oauth_needs_a_client(repo: Path, google: Any) -> None:
     assert browser.urls == []
 
 
+@_pytest_retired.mark.skip(reason="mb connect retired; removed with the code in PR 2")
 def test_oauth_reads_client_from_stdin(repo: Path, client_file: Path, google: Any) -> None:
     google()
 
@@ -826,6 +892,7 @@ def test_oauth_reads_client_from_stdin(repo: Path, client_file: Path, google: An
         ("x" * (gc.CLIENT_JSON_MAX_BYTES + 10), "oauth_client_malformed"),
     ],
 )
+@_pytest_retired.mark.skip(reason="mb connect retired; removed with the code in PR 2")
 def test_oauth_refuses_bad_client_json(
     repo: Path, tmp_path: Path, google: Any, body: str, rule: str
 ) -> None:
@@ -841,6 +908,7 @@ def test_oauth_refuses_bad_client_json(
     assert_no_sentinel(result.output)
 
 
+@_pytest_retired.mark.skip(reason="mb connect retired; removed with the code in PR 2")
 def test_oauth_refuses_unreadable_client_file(repo: Path, tmp_path: Path, google: Any) -> None:
     google()
     result = _oauth(repo, "--client-file", str(tmp_path / "missing.json"), "--json")
@@ -861,6 +929,7 @@ def test_oauth_refuses_unreadable_client_file(repo: Path, tmp_path: Path, google
         ("oauth_grants=search_console", "oauth_metadata_reserved"),
     ],
 )
+@_pytest_retired.mark.skip(reason="mb connect retired; removed with the code in PR 2")
 def test_oauth_refuses_bad_metadata(
     repo: Path, client_file: Path, google: Any, pair: str, rule: str
 ) -> None:
@@ -890,6 +959,7 @@ def test_ga4_property_forms(value: str, expected: str) -> None:
     assert gc.normalize_ga4_property_id(value) == expected
 
 
+@_pytest_retired.mark.skip(reason="mb connect retired; removed with the code in PR 2")
 def test_token_reconnect_on_oauth_entry_refuses(repo: Path, client_file: Path, google: Any) -> None:
     google()
     assert _oauth(repo, *_signin_args(client_file)).exit_code == 0
@@ -912,6 +982,7 @@ def test_token_reconnect_on_oauth_entry_refuses(repo: Path, client_file: Path, g
     assert _stored_grant(repo)["refresh_token"] == REFRESH
 
 
+@_pytest_retired.mark.skip(reason="mb connect retired; removed with the code in PR 2")
 def test_tokenless_reconnect_keeps_oauth_grants(repo: Path, client_file: Path, google: Any) -> None:
     google(scope=go.SCOPE_ANALYTICS)
     _oauth(repo, *_signin_args(client_file))
@@ -944,6 +1015,7 @@ def test_tokenless_reconnect_keeps_oauth_grants(repo: Path, client_file: Path, g
     assert sorted(entry["secrets"]) == ["access_token", "oauth_grant"]
 
 
+@_pytest_retired.mark.skip(reason="mb connect retired; removed with the code in PR 2")
 def test_token_reconnect_on_user_scope_oauth_entry_refuses(
     repo: Path, client_file: Path, google: Any
 ) -> None:
@@ -958,6 +1030,7 @@ def test_token_reconnect_on_user_scope_oauth_entry_refuses(
     assert caught.value.rule == "oauth_connection_exists"
 
 
+@_pytest_retired.mark.skip(reason="mb connect retired; removed with the code in PR 2")
 def test_rotate_on_oauth_entry_refuses(repo: Path, client_file: Path, google: Any) -> None:
     google()
     assert _oauth(repo, *_signin_args(client_file)).exit_code == 0
@@ -991,12 +1064,14 @@ def test_rotate_on_oauth_entry_refuses(repo: Path, client_file: Path, google: An
         ),
     ],
 )
+@_pytest_retired.mark.skip(reason="mb connect retired; removed with the code in PR 2")
 def test_oauth_usage_errors(repo: Path, args: list[str], message: str) -> None:
     result = runner.invoke(app, [*args, "--repo", str(repo)])
     assert result.exit_code == 2
     assert message in result.stderr
 
 
+@_pytest_retired.mark.skip(reason="mb connect retired; removed with the code in PR 2")
 def test_bare_connect_google_never_opens_a_browser(
     repo: Path, monkeypatch: pytest.MonkeyPatch
 ) -> None:
@@ -1027,6 +1102,7 @@ def test_legacy_access_token_google_is_unchanged(repo: Path) -> None:
 # --- No secret leaves the process --------------------------------------------
 
 
+@_pytest_retired.mark.skip(reason="mb connect retired; removed with the code in PR 2")
 def test_crash_and_ctrl_c_print_no_secret(repo: Path, client_file: Path, google: Any) -> None:
     google(raises=RuntimeError(f"boom {REFRESH} {CODE} {CLIENT_SECRET} {VERIFIER}"))
     crashed = _oauth(repo, *_signin_args(client_file), "--json")

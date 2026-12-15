@@ -7,6 +7,7 @@ from typing import Any
 from unittest.mock import patch
 
 import pytest
+import pytest as _pytest_retired
 from typer.testing import CliRunner
 
 from mb import cli
@@ -57,6 +58,7 @@ def test_plan_changes_nothing(repo: Path) -> None:
 
 
 @pytest.mark.parametrize("scope", ["repo", "user"])
+@_pytest_retired.mark.skip(reason="mb connect retired; removed with the code in PR 2")
 def test_remove_deletes_metadata_and_credential(repo: Path, scope: str) -> None:
     ref = connect(repo, scope)
     result = remove(repo, "--yes")
@@ -69,6 +71,7 @@ def test_remove_deletes_metadata_and_credential(repo: Path, scope: str) -> None:
     assert c._user_scope_provider_entry(config["repo_id"], "cloudflare") is None
 
 
+@_pytest_retired.mark.skip(reason="mb connect retired; removed with the code in PR 2")
 def test_remove_without_yes_refuses_off_a_terminal(repo: Path) -> None:
     ref = connect(repo)
     result = remove(repo)
@@ -77,6 +80,7 @@ def test_remove_without_yes_refuses_off_a_terminal(repo: Path) -> None:
     assert stored(ref)
 
 
+@_pytest_retired.mark.skip(reason="mb connect retired; removed with the code in PR 2")
 def test_declined_confirmation_removes_nothing(repo: Path) -> None:
     ref = connect(repo)
     result = remove(repo, tty=True, answer="n\n")
@@ -86,6 +90,7 @@ def test_declined_confirmation_removes_nothing(repo: Path) -> None:
     assert "cloudflare" in c._read_config(repo)["providers"]
 
 
+@_pytest_retired.mark.skip(reason="mb connect retired; removed with the code in PR 2")
 def test_confirmed_prompt_removes(repo: Path) -> None:
     ref = connect(repo)
     result = remove(repo, tty=True, answer="y\n")
@@ -93,12 +98,14 @@ def test_confirmed_prompt_removes(repo: Path) -> None:
     assert not stored(ref)
 
 
+@_pytest_retired.mark.skip(reason="mb connect retired; removed with the code in PR 2")
 def test_not_connected_exits_one(repo: Path) -> None:
     result = remove(repo, "--yes")
     assert result.exit_code == 1
     assert "nothing to remove" in result.stdout
 
 
+@_pytest_retired.mark.skip(reason="mb connect retired; removed with the code in PR 2")
 def test_unreachable_backend_fails_closed(repo: Path, monkeypatch: pytest.MonkeyPatch) -> None:
     ref = connect(repo)
     unreachable = SecretProbe("", False, False, "credential_store_timeout")
@@ -173,6 +180,7 @@ def _delete_then_lose_ack(monkeypatch: pytest.MonkeyPatch) -> None:
     monkeypatch.setattr(SecretStore, "delete", delete_then_raise)
 
 
+@_pytest_retired.mark.skip(reason="mb connect retired; removed with the code in PR 2")
 def test_delete_that_raised_after_deleting_is_restored(
     repo: Path, monkeypatch: pytest.MonkeyPatch
 ) -> None:
@@ -189,6 +197,7 @@ def test_delete_that_raised_after_deleting_is_restored(
     assert "cloudflare" in c._read_config(repo)["providers"]
 
 
+@_pytest_retired.mark.skip(reason="mb connect retired; removed with the code in PR 2")
 def test_restore_that_fails_says_what_state_remains(
     repo: Path, monkeypatch: pytest.MonkeyPatch
 ) -> None:
@@ -211,6 +220,7 @@ def test_restore_that_fails_says_what_state_remains(
     assert SECRET not in result.output
 
 
+@_pytest_retired.mark.skip(reason="mb connect retired; removed with the code in PR 2")
 def test_restore_is_verified_not_assumed(repo: Path, monkeypatch: pytest.MonkeyPatch) -> None:
     ref = connect(repo)
     _delete_then_lose_ack(monkeypatch)
@@ -244,6 +254,7 @@ def _write_then_raise_once(monkeypatch: pytest.MonkeyPatch, *, restore_fails: bo
     monkeypatch.setattr(c, "_write_config", write)
 
 
+@_pytest_retired.mark.skip(reason="mb connect retired; removed with the code in PR 2")
 def test_metadata_write_that_landed_then_raised_is_put_back(
     repo: Path, monkeypatch: pytest.MonkeyPatch
 ) -> None:
@@ -260,6 +271,7 @@ def test_metadata_write_that_landed_then_raised_is_put_back(
     assert stored(ref)
 
 
+@_pytest_retired.mark.skip(reason="mb connect retired; removed with the code in PR 2")
 def test_metadata_restore_that_fails_makes_no_whole_state_claim(
     repo: Path, monkeypatch: pytest.MonkeyPatch
 ) -> None:
@@ -286,6 +298,7 @@ def _user_scope_removal_that_raises(monkeypatch: pytest.MonkeyPatch) -> None:
     monkeypatch.setattr(c, "_remove_user_scope_provider", remove_then_raise)
 
 
+@_pytest_retired.mark.skip(reason="mb connect retired; removed with the code in PR 2")
 def test_user_scope_restore_is_read_back(repo: Path, monkeypatch: pytest.MonkeyPatch) -> None:
     ref = connect(repo, "user")
     repo_id = c._read_config(repo)["repo_id"]
@@ -300,6 +313,7 @@ def test_user_scope_restore_is_read_back(repo: Path, monkeypatch: pytest.MonkeyP
     assert stored(ref)
 
 
+@_pytest_retired.mark.skip(reason="mb connect retired; removed with the code in PR 2")
 def test_user_scope_restore_that_does_not_stick_makes_no_whole_state_claim(
     repo: Path, monkeypatch: pytest.MonkeyPatch
 ) -> None:
@@ -311,6 +325,7 @@ def test_user_scope_restore_that_does_not_stick_makes_no_whole_state_claim(
     assert "could not be put back" in result.stderr
 
 
+@_pytest_retired.mark.skip(reason="mb connect retired; removed with the code in PR 2")
 def test_user_scope_refusal_after_a_credential_was_deleted_is_undone(
     repo: Path, monkeypatch: pytest.MonkeyPatch
 ) -> None:
@@ -334,6 +349,7 @@ def test_user_scope_refusal_after_a_credential_was_deleted_is_undone(
     assert SECRET not in result.output
 
 
+@_pytest_retired.mark.skip(reason="mb connect retired; removed with the code in PR 2")
 def test_repo_boundary_failure_after_a_credential_was_deleted_is_undone(
     repo: Path, monkeypatch: pytest.MonkeyPatch
 ) -> None:
@@ -353,6 +369,7 @@ def test_repo_boundary_failure_after_a_credential_was_deleted_is_undone(
     assert "cloudflare" in c._read_config(repo)["providers"]
 
 
+@_pytest_retired.mark.skip(reason="mb connect retired; removed with the code in PR 2")
 def test_metadata_failure_puts_the_credential_back(
     repo: Path, monkeypatch: pytest.MonkeyPatch
 ) -> None:

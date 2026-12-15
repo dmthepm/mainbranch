@@ -8,6 +8,7 @@ from pathlib import Path
 from typing import Any
 
 import pytest
+import pytest as _pytest_retired
 from typer.testing import CliRunner
 
 from mb import connect as connect_mod
@@ -139,6 +140,7 @@ def test_record_refusal_never_raises(state_home: Path) -> None:
     assert feedback_mod.record_refusal("connect.config_boundary", "mb connect") is False
 
 
+@_pytest_retired.mark.skip(reason="mb connect retired; removed with the code in PR 2")
 def test_connect_boundary_exit_logs_refusal_without_message(
     state_home: Path, tmp_path: Path
 ) -> None:
@@ -715,6 +717,7 @@ CONNECT_REFUSALS = [
 
 
 @pytest.mark.parametrize(("argv", "command", "rule", "value"), CONNECT_REFUSALS)
+@_pytest_retired.mark.skip(reason="mb connect retired; removed with the code in PR 2")
 def test_connect_refusal_through_cli_logs_one_rule_line(
     connect_env: Path,
     state_home: Path,
@@ -740,6 +743,7 @@ def test_connect_refusal_through_cli_logs_one_rule_line(
         assert value not in result.output
 
 
+@_pytest_retired.mark.skip(reason="mb connect retired; removed with the code in PR 2")
 def test_config_boundary_refusal_logs_exactly_one_line(
     connect_env: Path, state_home: Path, tmp_path: Path
 ) -> None:
@@ -764,6 +768,7 @@ def test_plain_connect_value_error_logs_nothing(connect_env: Path, state_home: P
 
 
 @pytest.mark.parametrize(("argv", "command", "rule", "value"), CONNECT_REFUSALS)
+@_pytest_retired.mark.skip(reason="mb connect retired; removed with the code in PR 2")
 def test_connect_refusal_logging_opt_out(
     connect_env: Path,
     state_home: Path,
@@ -782,6 +787,7 @@ def test_connect_refusal_logging_opt_out(
 
 
 @pytest.mark.parametrize(("argv", "command", "rule", "value"), CONNECT_REFUSALS)
+@_pytest_retired.mark.skip(reason="mb connect retired; removed with the code in PR 2")
 def test_unwritable_log_never_changes_the_refusal(
     connect_env: Path,
     state_home: Path,

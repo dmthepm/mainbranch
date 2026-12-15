@@ -117,7 +117,6 @@ Provider readiness comes from `mb` first. Run or reuse:
 
 ```bash
 mb status --json --peek
-mb connect doctor --json
 ```
 
 Use those facts for GitHub, Google/Workspace, Meta Ads, and other provider
@@ -130,7 +129,7 @@ Before any large Apify mining run, the owner sees an estimated cost and says OK 
 
 **Quick gist:** On first `/mb-think` invocation, read status/connect facts. When
 the user's intent needs a runtime-local tool, check only that tool, cache
-session knowledge, and offer the `mb connect` repair command or a fallback.
+session knowledge, and offer the op-exec route (docs/connect.md) or a fallback.
 Surface a missing-tool option once per session per tool.
 
 See **[references/tool-detection.md](references/tool-detection.md)** for the full status-value table, staleness rules, per-tool detection methods (Apify, Gemini, Grok, whisper, Nano Banana, Meta ad account context, document tools), required config-update format, and the intent-based tool surfacing matrix.
@@ -222,7 +221,7 @@ If unclear, ask: "Are you exploring a question, documenting a decision, or updat
 
 ## Research Routing
 
-Pick the source tool from [research-routing-quick-ref.md](references/research-routing-quick-ref.md) (intent table, tool checks, fallbacks, file suffixes, token limits). Never block on a missing optional tool: use web/codebase search, pasted material, manual exports, or the `mb connect` repair command, and offer setup once. See [tool-detection.md](references/tool-detection.md) for tool-specific fallback wording.
+Pick the source tool from [research-routing-quick-ref.md](references/research-routing-quick-ref.md) (intent table, tool checks, fallbacks, file suffixes, token limits). Never block on a missing optional tool: use web/codebase search, pasted material, manual exports, or the op-exec route (docs/connect.md), and offer setup once. See [tool-detection.md](references/tool-detection.md) for tool-specific fallback wording.
 
 When two or more source types are needed, spawn parallel Task agents in a single message (one per source), as in Full Flow step 2.
 

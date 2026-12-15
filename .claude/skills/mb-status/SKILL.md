@@ -137,8 +137,6 @@ mb status --json --peek
    repair commands, run:
 
 ```bash
-mb connect plan
-mb connect doctor --json
 ```
 
 Summarize GitHub, Cloudflare, Google/Workspace, Meta Ads, and Apify as numbered

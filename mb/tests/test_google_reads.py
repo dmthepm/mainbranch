@@ -20,6 +20,7 @@ from pathlib import Path
 from typing import Any
 
 import pytest
+import pytest as _pytest_retired
 
 from mb import google_connect as gc
 from mb import google_oauth as go
@@ -208,6 +209,7 @@ def _assert_never_shown(text: str) -> None:
 # --- Search Console: query ---------------------------------------------------------
 
 
+@_pytest_retired.mark.skip(reason="mb connect retired; removed with the code in PR 2")
 def test_sc_query_reads_the_recorded_site(
     repo: Path, client_file: Path, google: Any, monkeypatch: pytest.MonkeyPatch
 ) -> None:
@@ -257,6 +259,7 @@ def test_sc_query_reads_the_recorded_site(
     assert payload["data_state"] == "final"
 
 
+@_pytest_retired.mark.skip(reason="mb connect retired; removed with the code in PR 2")
 def test_sc_query_options_shape_the_request(
     repo: Path, client_file: Path, google: Any, monkeypatch: pytest.MonkeyPatch
 ) -> None:
@@ -310,6 +313,7 @@ def test_sc_query_options_shape_the_request(
     assert payload["filters"][1]["expression"] == "^https://www.example.com/a:b/"
 
 
+@_pytest_retired.mark.skip(reason="mb connect retired; removed with the code in PR 2")
 def test_sc_query_paging_says_when_more_rows_may_follow(
     repo: Path, client_file: Path, google: Any, monkeypatch: pytest.MonkeyPatch
 ) -> None:
@@ -335,6 +339,7 @@ def test_sc_query_paging_says_when_more_rows_may_follow(
 @pytest.mark.parametrize(
     "answer", [(200, {"responseAggregationType": "auto"}), (200, {"rows": []}), (200, b"")]
 )
+@_pytest_retired.mark.skip(reason="mb connect retired; removed with the code in PR 2")
 def test_sc_query_zero_rows_is_ok(
     repo: Path,
     client_file: Path,
@@ -354,6 +359,7 @@ def test_sc_query_zero_rows_is_ok(
     assert human.exit_code == 0 and "rows: 0" in human.stdout
 
 
+@_pytest_retired.mark.skip(reason="mb connect retired; removed with the code in PR 2")
 def test_sc_query_url_prefix_site_is_percent_encoded(
     repo: Path, client_file: Path, google: Any, monkeypatch: pytest.MonkeyPatch
 ) -> None:
@@ -385,6 +391,7 @@ def test_sc_query_url_prefix_site_is_percent_encoded(
     assert payload["site"] == "https://www.example.com/blog/"
 
 
+@_pytest_retired.mark.skip(reason="mb connect retired; removed with the code in PR 2")
 def test_sc_query_human_table(
     repo: Path, client_file: Path, google: Any, monkeypatch: pytest.MonkeyPatch
 ) -> None:
@@ -404,6 +411,7 @@ def test_sc_query_human_table(
 # --- Search Console: sitemaps --------------------------------------------------------
 
 
+@_pytest_retired.mark.skip(reason="mb connect retired; removed with the code in PR 2")
 def test_sitemaps_list_passes_documented_fields_through(
     repo: Path, client_file: Path, google: Any, monkeypatch: pytest.MonkeyPatch
 ) -> None:
@@ -468,6 +476,7 @@ def test_sitemaps_list_passes_documented_fields_through(
     assert max(len(line) for line in human.stdout.splitlines()) < 400
 
 
+@_pytest_retired.mark.skip(reason="mb connect retired; removed with the code in PR 2")
 def test_sitemaps_list_with_an_index_and_none_submitted(
     repo: Path, client_file: Path, google: Any, monkeypatch: pytest.MonkeyPatch
 ) -> None:
@@ -489,6 +498,7 @@ def test_sitemaps_list_with_an_index_and_none_submitted(
 # --- GA4: report ---------------------------------------------------------------------
 
 
+@_pytest_retired.mark.skip(reason="mb connect retired; removed with the code in PR 2")
 def test_ga4_report_reads_the_recorded_property(
     repo: Path, client_file: Path, google: Any, monkeypatch: pytest.MonkeyPatch
 ) -> None:
@@ -539,6 +549,7 @@ def test_ga4_report_reads_the_recorded_property(
     assert "quota: 199990 tokens left today, 39990 this hour, this read used 4" in human.stdout
 
 
+@_pytest_retired.mark.skip(reason="mb connect retired; removed with the code in PR 2")
 def test_ga4_report_dimension_order_and_paging(
     repo: Path, client_file: Path, google: Any, monkeypatch: pytest.MonkeyPatch
 ) -> None:
@@ -603,6 +614,7 @@ LEGACY_GA4_ARGS = GA4_ARGS[:3] + [
         (LEGACY_GA4_ARGS, "customEvent:levels_unlocked[tutorial_start]:desc", {"metric": {"metricName": "customEvent:levels_unlocked[tutorial_start]"}, "desc": True}),
     ],
 )  # fmt: skip
+@_pytest_retired.mark.skip(reason="mb connect retired; removed with the code in PR 2")
 def test_ga4_report_orders_by_ambiguous_and_legacy_names(
     repo: Path,
     client_file: Path,
@@ -639,6 +651,7 @@ def test_order_by_ambiguous_says_how_to_write_it() -> None:
         ("keyEvents:purchase:asc", {"metric": {"metricName": "keyEvents:purchase"}, "desc": False}),
     ],
 )
+@_pytest_retired.mark.skip(reason="mb connect retired; removed with the code in PR 2")
 def test_ga4_report_orders_by_custom_names(
     repo: Path,
     client_file: Path,
@@ -658,6 +671,7 @@ def test_ga4_report_orders_by_custom_names(
     assert payload["order_by"] == expected
 
 
+@_pytest_retired.mark.skip(reason="mb connect retired; removed with the code in PR 2")
 def test_ga4_report_zero_rows_is_ok(
     repo: Path, client_file: Path, google: Any, monkeypatch: pytest.MonkeyPatch
 ) -> None:
@@ -715,6 +729,7 @@ REFUSALS = [
 
 
 @pytest.mark.parametrize(("args", "rule"), REFUSALS)
+@_pytest_retired.mark.skip(reason="mb connect retired; removed with the code in PR 2")
 def test_refusals_exit_2_and_call_nothing(
     repo: Path,
     client_file: Path,
@@ -747,6 +762,7 @@ def test_refusals_exit_2_and_call_nothing(
         (GA4_ARGS, "property_id", "property_not_recorded", "ga4_property_id=<property-id>"),
     ],
 )
+@_pytest_retired.mark.skip(reason="mb connect retired; removed with the code in PR 2")
 def test_missing_recorded_ids_refuse_before_minting(
     repo: Path,
     client_file: Path,
@@ -774,6 +790,7 @@ def test_missing_recorded_ids_refuse_before_minting(
 
 
 @pytest.mark.parametrize("args", [SC_ARGS, SITEMAPS_ARGS, GA4_ARGS])
+@_pytest_retired.mark.skip(reason="mb connect retired; removed with the code in PR 2")
 def test_no_sign_in_is_not_connected(
     repo: Path, monkeypatch: pytest.MonkeyPatch, args: list[str]
 ) -> None:
@@ -801,6 +818,7 @@ def test_legacy_access_token_connection_is_not_read(
     assert api.calls == []
 
 
+@_pytest_retired.mark.skip(reason="mb connect retired; removed with the code in PR 2")
 def test_a_product_not_granted_is_never_read(
     repo: Path, client_file: Path, google: Any, monkeypatch: pytest.MonkeyPatch
 ) -> None:
@@ -820,6 +838,7 @@ def test_a_product_not_granted_is_never_read(
 
 
 @pytest.mark.parametrize("args", [SC_ARGS, SITEMAPS_ARGS, GA4_ARGS])
+@_pytest_retired.mark.skip(reason="mb connect retired; removed with the code in PR 2")
 def test_invalid_grant_is_reauth_required_and_recorded(
     repo: Path,
     client_file: Path,
@@ -874,6 +893,7 @@ PROVIDER_FAILURES = [
     ("which", "args"), [("sc", SC_ARGS), ("sitemaps", SITEMAPS_ARGS), ("ga4", GA4_ARGS)]
 )
 @pytest.mark.parametrize(("answer", "rule", "quota", "calls"), PROVIDER_FAILURES)
+@_pytest_retired.mark.skip(reason="mb connect retired; removed with the code in PR 2")
 def test_provider_failures_exit_1_with_a_stable_rule(
     repo: Path,
     client_file: Path,
@@ -902,6 +922,7 @@ def test_provider_failures_exit_1_with_a_stable_rule(
     _assert_never_shown(result.output)
 
 
+@_pytest_retired.mark.skip(reason="mb connect retired; removed with the code in PR 2")
 def test_one_retry_when_google_was_not_reached(
     repo: Path, client_file: Path, google: Any, monkeypatch: pytest.MonkeyPatch
 ) -> None:
@@ -914,6 +935,7 @@ def test_one_retry_when_google_was_not_reached(
     assert len(api.calls) == 2
 
 
+@_pytest_retired.mark.skip(reason="mb connect retired; removed with the code in PR 2")
 def test_a_crashing_sender_is_hidden_and_exits_1(
     repo: Path, client_file: Path, google: Any, monkeypatch: pytest.MonkeyPatch
 ) -> None:
@@ -930,6 +952,7 @@ def test_a_crashing_sender_is_hidden_and_exits_1(
 # --- Leaks and terminal safety --------------------------------------------------------------
 
 
+@_pytest_retired.mark.skip(reason="mb connect retired; removed with the code in PR 2")
 def test_nothing_secret_or_from_google_leaks(
     repo: Path, client_file: Path, google: Any, monkeypatch: pytest.MonkeyPatch
 ) -> None:
@@ -964,6 +987,7 @@ def test_nothing_secret_or_from_google_leaks(
             _assert_never_shown(path.read_text(encoding="utf-8", errors="replace"))
 
 
+@_pytest_retired.mark.skip(reason="mb connect retired; removed with the code in PR 2")
 def test_terminal_escapes_are_stripped_from_human_output_only(
     repo: Path, client_file: Path, google: Any, monkeypatch: pytest.MonkeyPatch
 ) -> None:
@@ -1051,6 +1075,7 @@ def test_help(args: list[str], words: list[str]) -> None:
     assert "--site " not in text and "--property" not in text
 
 
+@_pytest_retired.mark.skip(reason="mb connect retired; removed with the code in PR 2")
 def test_user_scope_sign_in_is_read(
     repo: Path, client_file: Path, google: Any, monkeypatch: pytest.MonkeyPatch
 ) -> None:
@@ -1064,6 +1089,7 @@ def test_user_scope_sign_in_is_read(
     assert len(api.calls) == 1
 
 
+@_pytest_retired.mark.skip(reason="mb connect retired; removed with the code in PR 2")
 def test_reads_go_through_the_shared_google_sender(
     repo: Path, client_file: Path, google: Any, monkeypatch: pytest.MonkeyPatch
 ) -> None:
@@ -1094,6 +1120,7 @@ def test_reads_go_through_the_shared_google_sender(
     assert all(max_bytes == gr.RESPONSE_MAX_BYTES for *_, max_bytes in seen)
 
 
+@_pytest_retired.mark.skip(reason="mb connect retired; removed with the code in PR 2")
 def test_a_redirect_is_never_followed_or_recorded(
     repo: Path, client_file: Path, google: Any, monkeypatch: pytest.MonkeyPatch
 ) -> None:

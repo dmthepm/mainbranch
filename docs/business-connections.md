@@ -1,5 +1,7 @@
 # Business Connections
 
+> **Retired:** `mb connect` is retired; credentials are read per account with op-exec from the business's 1Password agent vault. See [connect.md](connect.md).
+
 Main Branch should help a person or agent connect the work that actually
 matters. It should not turn every repeated word into a link.
 

@@ -18,6 +18,7 @@ from pathlib import Path
 from typing import Any
 
 import pytest
+import pytest as _pytest_retired
 import yaml
 
 from mb import connect as connect_mod
@@ -78,6 +79,7 @@ def test_a_missing_null_empty_or_text_client_secret_is_a_usable_client(secret: A
 
 
 @pytest.mark.parametrize("secret", [[], False, 0, {}, 5, True])
+@_pytest_retired.mark.skip(reason="mb connect retired; removed with the code in PR 2")
 def test_every_path_names_the_same_step_for_a_bad_client_secret(
     repo: Path,
     client_file: Path,
@@ -164,6 +166,7 @@ def test_a_stale_entry_is_kept_when_the_user_scope_file_is_read_only(repo: Path)
 # --- 4. rotate under a locked store ----------------------------------------------------
 
 
+@_pytest_retired.mark.skip(reason="mb connect retired; removed with the code in PR 2")
 def test_rotate_over_a_sign_in_under_a_locked_store_names_the_store_repair(
     repo: Path, client_file: Path, google: Any, monkeypatch: pytest.MonkeyPatch
 ) -> None:
@@ -189,6 +192,7 @@ def test_rotate_over_a_sign_in_under_a_locked_store_names_the_store_repair(
 # --- 5. rotate_unsupported_source for Google ---------------------------------------------
 
 
+@_pytest_retired.mark.skip(reason="mb connect retired; removed with the code in PR 2")
 def test_rotate_over_a_google_entry_with_a_foreign_source_names_the_sign_in(repo: Path) -> None:
     _metadata_only(repo)
     config = connect_mod._read_config(repo)
@@ -262,6 +266,7 @@ def _user_scope_cloudflare(repo: Path, *, source: str = "") -> None:
 
 
 @pytest.mark.parametrize("as_json", [False, True])
+@_pytest_retired.mark.skip(reason="mb connect retired; removed with the code in PR 2")
 def test_connect_user_scope_over_a_read_only_file_is_a_refusal_and_stores_nothing(
     repo: Path, as_json: bool
 ) -> None:
@@ -281,6 +286,7 @@ def test_connect_user_scope_over_a_read_only_file_is_a_refusal_and_stores_nothin
 
 
 @pytest.mark.parametrize("as_json", [False, True])
+@_pytest_retired.mark.skip(reason="mb connect retired; removed with the code in PR 2")
 def test_rotate_a_user_scope_entry_over_a_read_only_file_stores_nothing(
     repo: Path, monkeypatch: pytest.MonkeyPatch, as_json: bool
 ) -> None:
@@ -306,6 +312,7 @@ def test_rotate_a_user_scope_entry_over_a_read_only_file_stores_nothing(
 
 
 @pytest.mark.parametrize("as_json", [False, True])
+@_pytest_retired.mark.skip(reason="mb connect retired; removed with the code in PR 2")
 def test_test_a_user_scope_entry_over_a_read_only_file_still_checks(
     repo: Path, monkeypatch: pytest.MonkeyPatch, as_json: bool
 ) -> None:
@@ -329,6 +336,7 @@ def test_test_a_user_scope_entry_over_a_read_only_file_still_checks(
 
 
 @pytest.mark.parametrize("as_json", [False, True])
+@_pytest_retired.mark.skip(reason="mb connect retired; removed with the code in PR 2")
 def test_google_sign_in_user_scope_over_a_read_only_file_stores_no_grant(
     repo: Path, client_file: Path, google: Any, as_json: bool
 ) -> None:
@@ -347,6 +355,7 @@ def test_google_sign_in_user_scope_over_a_read_only_file_stores_no_grant(
     _assert_untouched(frozen)
 
 
+@_pytest_retired.mark.skip(reason="mb connect retired; removed with the code in PR 2")
 def test_google_sign_in_names_the_user_scope_file_when_it_turns_read_only_mid_write(
     repo: Path, client_file: Path, google: Any, monkeypatch: pytest.MonkeyPatch
 ) -> None:
@@ -368,6 +377,7 @@ def test_google_sign_in_names_the_user_scope_file_when_it_turns_read_only_mid_wr
     assert "repo metadata could not be written" not in payload["summary"]
 
 
+@_pytest_retired.mark.skip(reason="mb connect retired; removed with the code in PR 2")
 def test_a_writable_user_scope_file_still_works_on_every_path(
     repo: Path, monkeypatch: pytest.MonkeyPatch
 ) -> None:

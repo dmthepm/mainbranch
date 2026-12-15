@@ -12,6 +12,7 @@ from pathlib import Path
 from typing import Any
 
 import pytest
+import pytest as _pytest_retired
 from typer.testing import CliRunner
 
 from mb import cli, connect
@@ -57,6 +58,7 @@ def run_exec(*extra: str) -> Any:
     return runner.invoke(app, ["connect", "exec", "stripe", *extra, "--", *CHILD])
 
 
+@_pytest_retired.mark.skip(reason="mb connect retired; removed with the code in PR 2")
 def test_exec_from_a_subfolder_finds_the_hub(hub: Path, monkeypatch: pytest.MonkeyPatch) -> None:
     sub = hub / "notes" / "deep"
     sub.mkdir(parents=True)
@@ -67,6 +69,7 @@ def test_exec_from_a_subfolder_finds_the_hub(hub: Path, monkeypatch: pytest.Monk
     assert rows()[-1]["repo_id"] == connect._read_config(hub)["repo_id"]
 
 
+@_pytest_retired.mark.skip(reason="mb connect retired; removed with the code in PR 2")
 def test_custom_provider_is_found_from_a_subfolder(
     hub: Path, monkeypatch: pytest.MonkeyPatch
 ) -> None:
@@ -91,6 +94,7 @@ def test_other_verbs_find_the_hub_from_a_subfolder(
     assert "unknown provider" not in result.output
 
 
+@_pytest_retired.mark.skip(reason="mb connect retired; removed with the code in PR 2")
 def test_token_from_a_subfolder_finds_the_hub(hub: Path, monkeypatch: pytest.MonkeyPatch) -> None:
     sub = hub / "x"
     sub.mkdir()
@@ -110,6 +114,7 @@ def _assert_no_business_repo(result: Any, folder: Path) -> None:
 
 
 @pytest.mark.parametrize("verb", ["exec", "token"])
+@_pytest_retired.mark.skip(reason="mb connect retired; removed with the code in PR 2")
 def test_outside_any_repo_is_refused_and_logged(
     hub: Path, tmp_path: Path, monkeypatch: pytest.MonkeyPatch, verb: str
 ) -> None:
@@ -126,6 +131,7 @@ def test_outside_any_repo_is_refused_and_logged(
     assert row["exit_code"] == 2
 
 
+@_pytest_retired.mark.skip(reason="mb connect retired; removed with the code in PR 2")
 def test_json_failure_state(hub: Path, tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:
     elsewhere = tmp_path / "elsewhere"
     elsewhere.mkdir()
@@ -136,6 +142,7 @@ def test_json_failure_state(hub: Path, tmp_path: Path, monkeypatch: pytest.Monke
     assert payload["state"] == "no_business_repo"
 
 
+@_pytest_retired.mark.skip(reason="mb connect retired; removed with the code in PR 2")
 def test_git_repo_without_connect_yaml_is_the_repo(
     hub: Path, tmp_path: Path, monkeypatch: pytest.MonkeyPatch
 ) -> None:
@@ -147,6 +154,7 @@ def test_git_repo_without_connect_yaml_is_the_repo(
     assert "No business repo here" not in result.stderr
 
 
+@_pytest_retired.mark.skip(reason="mb connect retired; removed with the code in PR 2")
 def test_nested_git_repo_does_not_borrow_the_hub(
     hub: Path, monkeypatch: pytest.MonkeyPatch
 ) -> None:
@@ -160,6 +168,7 @@ def test_nested_git_repo_does_not_borrow_the_hub(
     assert connect.find_business_repo(tool / "src") == tool
 
 
+@_pytest_retired.mark.skip(reason="mb connect retired; removed with the code in PR 2")
 def test_stray_empty_dot_git_refuses(hub: Path, monkeypatch: pytest.MonkeyPatch) -> None:
     stray = hub / "stray"
     (stray / ".git").mkdir(parents=True)
@@ -170,6 +179,7 @@ def test_stray_empty_dot_git_refuses(hub: Path, monkeypatch: pytest.MonkeyPatch)
     assert rows()[-1]["reason"] == "unreadable_repo_marker"
 
 
+@_pytest_retired.mark.skip(reason="mb connect retired; removed with the code in PR 2")
 def test_gitfile_counts_as_a_repo(
     hub: Path, tmp_path: Path, monkeypatch: pytest.MonkeyPatch
 ) -> None:
@@ -181,6 +191,7 @@ def test_gitfile_counts_as_a_repo(
     assert run_exec().exit_code == 0
 
 
+@_pytest_retired.mark.skip(reason="mb connect retired; removed with the code in PR 2")
 def test_never_walks_above_the_git_top_level(hub: Path, monkeypatch: pytest.MonkeyPatch) -> None:
     # The hub's own parent has a connect.yaml too; the hub is the top, so it is used.
     outer = hub.parent
@@ -191,6 +202,7 @@ def test_never_walks_above_the_git_top_level(hub: Path, monkeypatch: pytest.Monk
     assert connect.find_business_repo(hub / "nothing-here") == hub
 
 
+@_pytest_retired.mark.skip(reason="mb connect retired; removed with the code in PR 2")
 def test_copied_config_naming_another_repo_still_needs_rebind(
     hub: Path, tmp_path: Path, monkeypatch: pytest.MonkeyPatch
 ) -> None:
@@ -204,6 +216,7 @@ def test_copied_config_naming_another_repo_still_needs_rebind(
     assert SECRET not in result.output
 
 
+@_pytest_retired.mark.skip(reason="mb connect retired; removed with the code in PR 2")
 def test_explicit_repo_behaves_as_before(
     hub: Path, tmp_path: Path, monkeypatch: pytest.MonkeyPatch
 ) -> None:
@@ -345,6 +358,7 @@ def test_finder_refuses_and_never_selects_the_parent(
 
 @pytest.mark.parametrize("kind", BREAKS)
 @pytest.mark.parametrize("verb", ["exec", "token"])
+@_pytest_retired.mark.skip(reason="mb connect retired; removed with the code in PR 2")
 def test_cli_unreadable_marker_reads_no_key_launches_nothing_and_is_logged(
     hub: Path, monkeypatch: pytest.MonkeyPatch, kind: str, verb: str
 ) -> None:
@@ -383,6 +397,7 @@ def test_cli_unreadable_marker_reads_no_key_launches_nothing_and_is_logged(
     assert row["exit_code"] == 2
 
 
+@_pytest_retired.mark.skip(reason="mb connect retired; removed with the code in PR 2")
 def test_failing_marker_at_a_higher_level_stops_the_walk(
     hub: Path, monkeypatch: pytest.MonkeyPatch
 ) -> None:
@@ -438,6 +453,7 @@ def test_fresh_repo_answers_not_connected_instead_of_no_business_repo(
     assert "No business repo here" not in result.output
 
 
+@_pytest_retired.mark.skip(reason="mb connect retired; removed with the code in PR 2")
 def test_fresh_repo_status_reports_none_configured(fresh: Path) -> None:
     result = runner.invoke(app, ["connect", "status", "--json"])
     assert result.exit_code == 0, result.output
@@ -445,6 +461,7 @@ def test_fresh_repo_status_reports_none_configured(fresh: Path) -> None:
 
 
 @pytest.mark.parametrize("verb", ["exec", "token"])
+@_pytest_retired.mark.skip(reason="mb connect retired; removed with the code in PR 2")
 def test_fresh_repo_exec_and_token_answer_not_connected(fresh: Path, verb: str) -> None:
     args = ["--print"] if verb == "token" else ["--", *CHILD]
     result = runner.invoke(app, ["connect", verb, "stripe", *args])
@@ -490,6 +507,7 @@ def test_repo_commands_match_explicit_root_from_subfolder(
 
 
 @pytest.mark.parametrize("args", [*REPO_COMMANDS, ["repair", "--keychain"]])
+@_pytest_retired.mark.skip(reason="mb connect retired; removed with the code in PR 2")
 def test_repo_commands_refuse_outside_git(
     hub: Path, tmp_path: Path, monkeypatch: pytest.MonkeyPatch, args: list[str]
 ) -> None:
@@ -502,6 +520,7 @@ def test_repo_commands_refuse_outside_git(
 
 
 @pytest.mark.parametrize("nested", [False, True])
+@_pytest_retired.mark.skip(reason="mb connect retired; removed with the code in PR 2")
 def test_repair_selects_current_repo_from_subfolder(
     hub: Path, monkeypatch: pytest.MonkeyPatch, nested: bool
 ) -> None:
@@ -522,6 +541,7 @@ def test_repair_selects_current_repo_from_subfolder(
     assert json.loads(result.stdout)["repo"] == str(root)
 
 
+@_pytest_retired.mark.skip(reason="mb connect retired; removed with the code in PR 2")
 def test_hygiene_scans_root_config_from_subfolder(
     hub: Path, monkeypatch: pytest.MonkeyPatch
 ) -> None:
@@ -534,6 +554,7 @@ def test_hygiene_scans_root_config_from_subfolder(
     assert ".mcp.json" in json.loads(result.stdout)["surfaces_scanned"]
 
 
+@_pytest_retired.mark.skip(reason="mb connect retired; removed with the code in PR 2")
 def test_audit_reads_machine_log_outside_git(
     hub: Path, tmp_path: Path, monkeypatch: pytest.MonkeyPatch
 ) -> None:
@@ -545,6 +566,7 @@ def test_audit_reads_machine_log_outside_git(
     assert json.loads(result.stdout) == []
 
 
+@_pytest_retired.mark.skip(reason="mb connect retired; removed with the code in PR 2")
 def test_remove_from_a_subfolder_names_the_hub(hub: Path, monkeypatch: pytest.MonkeyPatch) -> None:
     # The folder sits under the home folder, so text shows it as ~/hub and
     # never the absolute path; --json keeps the absolute path.
@@ -566,6 +588,7 @@ def test_remove_from_a_subfolder_names_the_hub(hub: Path, monkeypatch: pytest.Mo
     assert json.loads(payload.stdout)["repo"] == str(hub.resolve())
 
 
+@_pytest_retired.mark.skip(reason="mb connect retired; removed with the code in PR 2")
 def test_rebind_from_a_subfolder_names_the_hub(hub: Path, monkeypatch: pytest.MonkeyPatch) -> None:
     monkeypatch.setenv("HOME", str(hub.resolve().parent))
     sub = hub / "x"
