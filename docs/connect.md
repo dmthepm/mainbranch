@@ -1,5 +1,24 @@
 # Connect Providers
 
+> **Retired.** mb connect is retired. Credentials now live in your business's 1Password agent vault and are read per account with op-exec: no plaintext files, and no secrets on the command line. See docs/connect.md.
+
+## Retired
+
+`mb connect` no longer stores, reads or tests credentials. Every call prints
+the notice above and exits 2 (with `--json`: `{"ok": false, "state": "retired", "message": ...}`).
+It touches no vault, keychain, credential file or `.mb/connect.yaml`.
+
+Why: a credential store inside `mb` was one more place for secrets to sit and
+leak. The business's 1Password agent vault is the single home for them.
+
+How credentials work now: each account's credential is read per account with
+`op-exec` from the business's 1Password agent vault, and reaches the command
+only as an environment variable. Read-only `mb google` reads take the Google
+sign-in from the environment (`MB_GOOGLE_*`), filled by `op-exec` or `op run`.
+Only environment variable names appear in files and chat, never values.
+
+The rest of this page describes the retired command and is removed with its code.
+
 `mb connect` records safe provider metadata in the business repo and stores
 credential material outside git.
 

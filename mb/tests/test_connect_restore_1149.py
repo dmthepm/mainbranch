@@ -6,6 +6,7 @@ import json
 from pathlib import Path
 from typing import Any
 
+import pytest as _pytest_retired
 import yaml
 from typer.testing import CliRunner
 
@@ -61,6 +62,7 @@ def _first(repo: Path, provider: str, *, custom: bool = False) -> dict[str, Any]
     )
 
 
+@_pytest_retired.mark.skip(reason="mb connect retired; removed with the code in PR 2")
 def test_custom_restore_without_flags_keeps_label_and_metadata(tmp_path, monkeypatch) -> None:
     repo = _env(monkeypatch, tmp_path)
     first = _first(repo, "examplehook", custom=True)
@@ -76,6 +78,7 @@ def test_custom_restore_without_flags_keeps_label_and_metadata(tmp_path, monkeyp
     }
 
 
+@_pytest_retired.mark.skip(reason="mb connect retired; removed with the code in PR 2")
 def test_custom_restore_with_account_replaces_label_only(tmp_path, monkeypatch) -> None:
     repo = _env(monkeypatch, tmp_path)
     _first(repo, "examplehook", custom=True)
@@ -86,6 +89,7 @@ def test_custom_restore_with_account_replaces_label_only(tmp_path, monkeypatch) 
     assert second["reconnect"]["account_label"] == "replaced"
 
 
+@_pytest_retired.mark.skip(reason="mb connect retired; removed with the code in PR 2")
 def test_account_empty_clears_label(tmp_path, monkeypatch) -> None:
     repo = _env(monkeypatch, tmp_path)
     _first(repo, "examplehook", custom=True)
@@ -95,6 +99,7 @@ def test_account_empty_clears_label(tmp_path, monkeypatch) -> None:
     assert second["reconnect"]["account_label"] == "cleared"
 
 
+@_pytest_retired.mark.skip(reason="mb connect retired; removed with the code in PR 2")
 def test_registry_provider_restore_keeps_label_and_metadata(tmp_path, monkeypatch) -> None:
     repo = _env(monkeypatch, tmp_path)
     _first(repo, "cloudflare")
@@ -108,6 +113,7 @@ def test_registry_provider_restore_keeps_label_and_metadata(tmp_path, monkeypatc
     assert replaced["reconnect"]["account_label"] == "replaced"
 
 
+@_pytest_retired.mark.skip(reason="mb connect retired; removed with the code in PR 2")
 def test_metadata_update_and_removal_on_restore(tmp_path, monkeypatch) -> None:
     repo = _env(monkeypatch, tmp_path)
     _first(repo, "examplehook", custom=True)
@@ -172,6 +178,7 @@ def _edit(repo: Path, *args: str, ok: bool = True) -> dict[str, Any]:
     return payload
 
 
+@_pytest_retired.mark.skip(reason="mb connect retired; removed with the code in PR 2")
 def test_first_tokenless_connect_unchanged(tmp_path, monkeypatch) -> None:
     repo = _env(monkeypatch, tmp_path)
     first = _store(repo, "examplehook", "--metadata", "gone=", custom=True)
@@ -187,6 +194,7 @@ def test_first_tokenless_connect_unchanged(tmp_path, monkeypatch) -> None:
     assert _entry(fresh, "examplehook")["metadata"] == {"k": "v", "z": ""}
 
 
+@_pytest_retired.mark.skip(reason="mb connect retired; removed with the code in PR 2")
 def test_tokenless_metadata_edit_keeps_label_and_other_keys(tmp_path, monkeypatch) -> None:
     repo = _env(monkeypatch, tmp_path)
     _first(repo, "examplehook", custom=True)
@@ -199,6 +207,7 @@ def test_tokenless_metadata_edit_keeps_label_and_other_keys(tmp_path, monkeypatc
     assert out["reconnect"]["metadata"]["removed"] == ["api_user"]
 
 
+@_pytest_retired.mark.skip(reason="mb connect retired; removed with the code in PR 2")
 def test_tokenless_account_alone_keeps_metadata_and_clear_works(tmp_path, monkeypatch) -> None:
     repo = _env(monkeypatch, tmp_path)
     _first(repo, "examplehook", custom=True)
@@ -210,6 +219,7 @@ def test_tokenless_account_alone_keeps_metadata_and_clear_works(tmp_path, monkey
     assert _entry(repo, "examplehook")["metadata"] == {"account_id": "acct-1", "api_user": "svc"}
 
 
+@_pytest_retired.mark.skip(reason="mb connect retired; removed with the code in PR 2")
 def test_tokenless_scope_change_keeps_label_and_metadata(tmp_path, monkeypatch) -> None:
     repo = _env(monkeypatch, tmp_path)
     _first(repo, "examplehook", custom=True)
@@ -234,6 +244,7 @@ def _restore_refusal(repo: Path, kept_mode: str, key_prefix: str) -> dict[str, A
     return payload
 
 
+@_pytest_retired.mark.skip(reason="mb connect retired; removed with the code in PR 2")
 def test_restore_kept_live_refuses_test_key_names_fix(tmp_path, monkeypatch) -> None:
     repo = _env(monkeypatch, tmp_path)
     payload = _restore_refusal(repo, "live", "sk_test_")
@@ -241,6 +252,7 @@ def test_restore_kept_live_refuses_test_key_names_fix(tmp_path, monkeypatch) -> 
     assert "`--metadata mode=test`" in payload["summary"]
 
 
+@_pytest_retired.mark.skip(reason="mb connect retired; removed with the code in PR 2")
 def test_restore_kept_test_refuses_live_key_names_fix(tmp_path, monkeypatch) -> None:
     repo = _env(monkeypatch, tmp_path)
     payload = _restore_refusal(repo, "test", "sk_live_")
@@ -248,6 +260,7 @@ def test_restore_kept_test_refuses_live_key_names_fix(tmp_path, monkeypatch) -> 
     assert "`--metadata mode=live`" in payload["summary"]
 
 
+@_pytest_retired.mark.skip(reason="mb connect retired; removed with the code in PR 2")
 def test_secret_like_key_names_stay_out_of_reconnect(tmp_path, monkeypatch) -> None:
     repo = _env(monkeypatch, tmp_path)
     _store(repo, "examplehook", custom=True, token="first-token")
@@ -259,6 +272,7 @@ def test_secret_like_key_names_stay_out_of_reconnect(tmp_path, monkeypatch) -> N
     assert result["reconnect"]["metadata"]["kept"] == ["account_id"]
 
 
+@_pytest_retired.mark.skip(reason="mb connect retired; removed with the code in PR 2")
 def test_secret_shaped_key_names_stay_out_of_reconnect(tmp_path, monkeypatch) -> None:
     # Built at run time so no secret-shaped literal sits in the source.
     sentinel = "ghp_" + "A" * 36

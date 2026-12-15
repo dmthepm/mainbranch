@@ -441,9 +441,9 @@ def _spine_section(repo: Path) -> dict[str, Any]:
                 "name": "agent-queryability",
                 "state": "info",
                 "summary": (
-                    f"{store!r} is not an mb connect provider — queryability "
-                    "unverified; connect it (or `mb connect <id> --custom`) so "
-                    "the operator's agent can read the spine from the terminal"
+                    f"{store!r} is not a known provider — queryability "
+                    "unverified; give the operator's agent a read-only credential via op-exec "
+                    "(docs/connect.md) so it can read the spine from the terminal"
                 ),
             }
         )
@@ -466,7 +466,7 @@ def _spine_section(repo: Path) -> dict[str, Any]:
             # Prefer the provider's own guidance. Falling straight to a generic
             # reconnect told operators to replace credentials that were fine.
             repair_hint = str(
-                status.get("repair_command") or status.get("repair") or f"mb connect {store}"
+                status.get("repair_command") or status.get("repair") or "see docs/connect.md"
             )
             checks.append(
                 {

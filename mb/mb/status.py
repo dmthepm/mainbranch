@@ -2081,7 +2081,7 @@ def _drift(report: dict[str, Any]) -> dict[str, Any]:
                 "evidence": [
                     f"{item['provider']}:{item['state']}" for item in broken_integrations[:5]
                 ],
-                "repair": str(broken_integrations[0].get("repair_command") or "mb connect doctor"),
+                "repair": str(broken_integrations[0].get("repair_command") or "mb doctor"),
                 "safe_to_share": True,
             }
         )
@@ -2295,7 +2295,7 @@ def _readiness(report: dict[str, Any]) -> dict[str, Any]:
         and item.get("state") not in {connect_mod.UNVERIFIED_STATE, connect_mod.NOT_CHECKED_STATE}
     ]
     for item in integration_repairs[:3]:
-        command = str(item.get("repair_command") or "mb connect doctor")
+        command = str(item.get("repair_command") or "mb doctor")
         next_actions.append(f"Repair {item['provider']} integration: `{command}`.")
     marker_gitignore = (report.get("since_last_check") or {}).get("marker_gitignore") or {}
     if marker_gitignore and not marker_gitignore.get("ok") and marker_gitignore.get("repair"):

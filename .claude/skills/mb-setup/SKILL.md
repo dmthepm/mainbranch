@@ -18,7 +18,7 @@ do not keep onboarding state only in chat prose. If there is no repo yet,
 inspect `mb onboard --help`, explain the target folder, ask for approval, then
 use `mb onboard` to create one instead of hand-rolling repo-shape checks.
 
-For provider setup, use `mb connect plan` and `mb connect doctor --json` as the
+For provider setup, use the op-exec route (docs/connect.md) as the
 durable readiness contract. Explain providers as business capabilities, not
 developer config, and end with exact commands.
 
@@ -246,11 +246,11 @@ The full single-offer and multi-offer folder trees are in [references/repo-scaff
 ### 4a. Config and .gitignore
 
 See **[references/repo-scaffolding.md](references/repo-scaffolding.md)** for:
-- Tool credentials (routed through `mb connect`; no shell key file is created)
+- Tool credentials (read with op-exec from the 1Password agent vault; no shell key file is created)
 - Legacy `.vip` cleanup guidance
 - `.gitignore` creation
 
-Check that `.gitignore` exists (`mb init` writes it), and offer `mb connect plan` if the operator wants optional
+Check that `.gitignore` exists (`mb init` writes it), and offer the op-exec route (docs/connect.md) if the operator wants optional
 tools. Do not create `.vip/config.yaml` for new repos.
 
 ### 5. Sort Content into Files

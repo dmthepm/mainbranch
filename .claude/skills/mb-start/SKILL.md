@@ -98,8 +98,8 @@ Saving progress: `mb checkpoint --plan --json`, validate the subject (verb from
 
 **Provider facts first:** When setup or routing depends on GitHub, Cloudflare,
 Google/Workspace, Meta Ads, or Apify, read the status `integrations` facts
-first; for a provider choice or repair explanation, run `mb connect plan` or
-`mb connect doctor --json` and use the cited `next_command`/`repair_command`.
+first; for a provider choice or repair explanation, run the op-exec route (docs/connect.md) or
+`mb status --json` and use the cited `next_command`/`repair_command`.
 Never ask for tokens or setup in prose before the CLI names the missing step.
 
 **Paid-traffic facts first:** When routing a paid-traffic minisite, Google Ads,
@@ -126,7 +126,7 @@ Use a covering bet, or offer `/mb-bet` before execution; ask before writes.
 `show`; money-path-overnight worries (real money flowing unattended) →
 `mb canary init`; recurring daily business read → `mb pulse init`; "show me
 the business" → `mb dashboard open`; scripts reading credentials →
-`mb connect exec <id> -- <cmd>` (never echo values). Full map:
+op-exec from the business's 1Password agent vault (never echo values). Full map:
 `references/cli-surfaces.md` — business answer first; triggered surfaces stay triggered.
 
 **Books/finance routing:** When the user mentions bookkeeping, books, finance,
@@ -218,7 +218,7 @@ mb status --json --peek
 Use `git_activity` and `since_last_check` from `mb status` to answer what changed; business repos need no latest or changelog index.
 
 Only run `mb onboard status --json`, `mb doctor`, `mb validate --cross-refs`, or
-`mb connect doctor --json` when status marks that section unavailable, degraded, or needing repair.
+`mb status --json` when status marks that section unavailable, degraded, or needing repair.
 
 ## Step 1: Check Main Branch Updates
 
@@ -312,7 +312,7 @@ mb onboard plan --repo "$REPO_PATH" --team-size solo --success-stage working
 
 ## Step 4: Provider And Tool Pre-Flight (Not Full Research Detection)
 
-Check provider and MCP readiness only for skills the user might invoke ([mcp-preflight.md](references/mcp-preflight.md)). Start from `mb status --json --peek`, `mb connect plan` and `mb connect doctor --json` (run doctor when a provider section is degraded, missing or selected by the operator), and use that JSON before checking runtime tool presence. Quote the CLI's `next_command` / `repair_command`; do not re-probe provider credentials from prose or mutate `.vip/config.yaml`. Operator-facing pattern:
+Check provider and MCP readiness only for skills the user might invoke ([mcp-preflight.md](references/mcp-preflight.md)). Start from `mb status --json --peek`, the op-exec route (docs/connect.md) (run doctor when a provider section is degraded, missing or selected by the operator), and use that JSON before checking runtime tool presence. Quote the CLI's `next_command` / `repair_command`; do not re-probe provider credentials from prose or mutate `.vip/config.yaml`. Operator-facing pattern:
 
 > "This action needs [business capability].
 >
@@ -384,8 +384,8 @@ repair/update/drift, decide/codify/research, bets, launches, sites, ads, organic
 wiki, and help.
 
 Generic "set up" is not enough to route. Use the noun: repo setup routes to
-`/mb-setup`, bookkeeping setup runs `mb books check` then `/mb-books`, monthly close also routes to `/mb-books`, provider setup reads
-`mb connect`, and decision/tool setup routes to `/mb-think`.
+`/mb-setup`, bookkeeping setup runs `mb books check` then `/mb-books`, monthly close also routes to `/mb-books`, provider setup follows
+the op-exec route in docs/connect.md, and decision/tool setup routes to `/mb-think`.
 
 ---
 

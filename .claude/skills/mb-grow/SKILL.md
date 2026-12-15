@@ -14,7 +14,7 @@ Support status: **draft**. Prove it with two businesses for two weeks before
 calling it supported.
 
 **CLI facts first:** Run `mb status --json --peek` from the business repo before
-the loop. Run `mb connect doctor --json` before any provider read. Do not invent
+the loop. Run `mb status --json` before any provider read. Do not invent
 an `mb grow` command; none exists.
 
 ## The files
@@ -152,4 +152,4 @@ gap, in the weekly review, and do not ask again until something changes.
 - Never widen your own limits. Only the owner edits `autonomy.md`.
 - Stop the loop and tell the owner if the number falls two weeks in a row and
   the moves cannot explain it.
-- Keep secrets out of every file. Use `mb connect` for keys.
+- Keep secrets out of every file. Read keys with op-exec from the 1Password agent vault.

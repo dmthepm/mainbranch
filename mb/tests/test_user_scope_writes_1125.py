@@ -16,6 +16,7 @@ from pathlib import Path
 from typing import Any
 
 import pytest
+import pytest as _pytest_retired
 
 from mb import connect as connect_mod
 from mb import durable
@@ -95,6 +96,7 @@ def _test_cloudflare(repo: Path, as_json: bool) -> Any:
     ],
 )
 @pytest.mark.parametrize("as_json", [False, True])
+@_pytest_retired.mark.skip(reason="mb connect retired; removed with the code in PR 2")
 def test_a_check_that_cannot_be_written_to_the_user_scope_file_is_not_recorded(
     repo: Path, monkeypatch: pytest.MonkeyPatch, how: str, code: int, as_json: bool
 ) -> None:
@@ -126,6 +128,7 @@ def test_a_check_that_cannot_be_written_to_the_user_scope_file_is_not_recorded(
     assert expected in result.output
 
 
+@_pytest_retired.mark.skip(reason="mb connect retired; removed with the code in PR 2")
 def test_a_failed_restore_of_the_user_scope_file_says_it_may_have_changed(
     repo: Path, monkeypatch: pytest.MonkeyPatch
 ) -> None:
@@ -163,6 +166,7 @@ def test_a_failed_restore_of_the_user_scope_file_says_it_may_have_changed(
     assert "may have changed" in payload["not_recorded_detail"]
 
 
+@_pytest_retired.mark.skip(reason="mb connect retired; removed with the code in PR 2")
 def test_a_read_only_user_scope_file_keeps_its_own_reason(repo: Path) -> None:
     _user_scope_cloudflare(repo)
     frozen = _freeze_user_scope()
@@ -205,6 +209,7 @@ def _secrets_equal(before: dict[str, str]) -> bool:
     ],
 )
 @pytest.mark.parametrize("as_json", [False, True])
+@_pytest_retired.mark.skip(reason="mb connect retired; removed with the code in PR 2")
 def test_a_first_google_sign_in_that_cannot_be_recorded_stores_nothing(
     repo: Path,
     client_file: Path,
@@ -243,6 +248,7 @@ def test_a_first_google_sign_in_that_cannot_be_recorded_stores_nothing(
 
 
 @pytest.mark.parametrize("as_json", [False, True])
+@_pytest_retired.mark.skip(reason="mb connect retired; removed with the code in PR 2")
 def test_a_google_reauth_that_cannot_be_recorded_puts_the_old_sign_in_back(
     repo: Path,
     client_file: Path,
@@ -271,6 +277,7 @@ def test_a_google_reauth_that_cannot_be_recorded_puts_the_old_sign_in_back(
 
 
 @pytest.mark.parametrize("as_json", [False, True])
+@_pytest_retired.mark.skip(reason="mb connect retired; removed with the code in PR 2")
 def test_a_google_sign_in_whose_restore_also_fails_gives_a_home_relative_recovery(
     repo: Path,
     client_file: Path,
@@ -310,6 +317,7 @@ def test_a_google_sign_in_whose_restore_also_fails_gives_a_home_relative_recover
     assert str(tmp_path) not in text
 
 
+@_pytest_retired.mark.skip(reason="mb connect retired; removed with the code in PR 2")
 def test_a_google_sign_in_over_a_read_only_user_scope_file_is_unchanged(
     repo: Path, client_file: Path, google: Any
 ) -> None:
@@ -328,6 +336,7 @@ def test_a_google_sign_in_over_a_read_only_user_scope_file_is_unchanged(
 
 
 @pytest.mark.parametrize("how", ["write", "rename"])
+@_pytest_retired.mark.skip(reason="mb connect retired; removed with the code in PR 2")
 def test_a_read_that_cannot_record_reauth_required_leaves_the_files_and_says_so(
     repo: Path,
     client_file: Path,
@@ -354,6 +363,7 @@ def test_a_read_that_cannot_record_reauth_required_leaves_the_files_and_says_so(
     assert _status(repo)[1]["state"] != "reauth_required"
 
 
+@_pytest_retired.mark.skip(reason="mb connect retired; removed with the code in PR 2")
 def test_mb_connect_test_google_reports_the_unwritten_state(
     repo: Path,
     client_file: Path,
@@ -377,6 +387,7 @@ def test_mb_connect_test_google_reports_the_unwritten_state(
     assert path.read_bytes() == user_before
 
 
+@_pytest_retired.mark.skip(reason="mb connect retired; removed with the code in PR 2")
 def test_a_successful_read_write_back_has_no_note(
     repo: Path, client_file: Path, google: Any, monkeypatch: pytest.MonkeyPatch
 ) -> None:
@@ -392,6 +403,7 @@ def test_a_successful_read_write_back_has_no_note(
 # --- EACCES, home-relative paths, and a restore that fails for only one slot -------------
 
 
+@_pytest_retired.mark.skip(reason="mb connect retired; removed with the code in PR 2")
 def test_a_check_names_the_user_scope_file_with_a_home_relative_path(
     repo: Path, monkeypatch: pytest.MonkeyPatch, tmp_path: Path
 ) -> None:
@@ -411,6 +423,7 @@ def test_a_check_names_the_user_scope_file_with_a_home_relative_path(
 
 @pytest.mark.parametrize("how", ["write", "rename"])
 @pytest.mark.parametrize("as_json", [False, True])
+@_pytest_retired.mark.skip(reason="mb connect retired; removed with the code in PR 2")
 def test_eacces_over_an_existing_file_is_still_read_only_for_a_check(
     repo: Path, monkeypatch: pytest.MonkeyPatch, how: str, as_json: bool
 ) -> None:
@@ -433,6 +446,7 @@ def test_eacces_over_an_existing_file_is_still_read_only_for_a_check(
 
 @pytest.mark.parametrize("how", ["write", "rename"])
 @pytest.mark.parametrize("as_json", [False, True])
+@_pytest_retired.mark.skip(reason="mb connect retired; removed with the code in PR 2")
 def test_eacces_with_no_user_scope_file_yet_blocks_a_first_google_sign_in(
     repo: Path,
     client_file: Path,
@@ -462,6 +476,7 @@ def test_eacces_with_no_user_scope_file_yet_blocks_a_first_google_sign_in(
 
 
 @pytest.mark.parametrize("how", ["write", "rename"])
+@_pytest_retired.mark.skip(reason="mb connect retired; removed with the code in PR 2")
 def test_eacces_over_an_existing_file_keeps_the_google_read_only_message(
     repo: Path,
     client_file: Path,
@@ -483,6 +498,7 @@ def test_eacces_over_an_existing_file_keeps_the_google_read_only_message(
     assert "could not be restored" not in summary
 
 
+@_pytest_retired.mark.skip(reason="mb connect retired; removed with the code in PR 2")
 def test_one_failed_restore_does_not_skip_the_other_slot(
     repo: Path, client_file: Path, google: Any, monkeypatch: pytest.MonkeyPatch
 ) -> None:

@@ -12,7 +12,7 @@ Say so when the owner considers setup. OpenSEO is optional: a business that skip
 it loses nothing else in Main Branch.
 
 **CLI facts first:** Run `mb status --json --peek` from the business repo before
-advice. Run `mb connect doctor --json` before OpenSEO setup or research. No
+advice. Run `mb status --json` before OpenSEO setup or research. No
 `mb seo` command exists; do not invent one.
 
 ## First response
@@ -123,7 +123,7 @@ the installer or updates third-party skills for the owner.
 - Deploy only a reviewed release SHA. Never run `alchemy destroy`.
 - Owner-run steps stay with the owner: account creation, payment, token creation,
   and browser approvals.
-- Keep keys and tokens in `mb connect`. Never print a secret, `.env.selfhost`, or raw
+- Read keys and tokens with op-exec from the 1Password agent vault. Never print a secret, `.env.selfhost`, or raw
   bootstrap or deploy output.
 - Never run a paid call as a setup test.
 - Report the guard, the app, and each data connection separately. One passing

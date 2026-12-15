@@ -529,8 +529,8 @@ def _entry(target: Path) -> tuple[dict[str, Any] | None, str]:
     except ValueError as exc:
         raise ReadRefusal(
             "connect_config_refused",
-            "the repo's .mb/connect.yaml could not be used; run `mb connect status google` "
-            "for the reason.",
+            "the repo's .mb/connect.yaml could not be used; see docs/connect.md; "
+            "the Google sign-in now comes from the environment.",
         ) from exc
     entry = config["providers"].get(gc.PROVIDER_ID)
     if isinstance(entry, dict):
@@ -573,7 +573,7 @@ def connect(
             "env_grant_incomplete",
             "the Google sign-in in the environment is incomplete; set "
             + ", ".join(missing_env)
-            + " as well, or unset the others to use the mb connect sign-in.",
+            + " as well, or unset them all.",
         )
     note = ""
     try:
@@ -591,9 +591,8 @@ def connect(
     elif not isinstance(entry, dict) or not connect_mod._entry_records_slot(entry, gc.GRANT_SLOT):
         raise ReadFailure(
             "not_connected",
-            "this repo has no Google sign-in (mb connect google --oauth); a person signs in "
-            "once in a terminal.",
-            repair_command="mb connect google --oauth --client-file <Desktop client JSON>",
+            "no Google sign-in is available; read it with op-exec from the business's "
+            "1Password agent vault (docs/connect.md).",
         )
     raw_metadata = entry.get("metadata") if isinstance(entry, dict) else None
     metadata = raw_metadata if isinstance(raw_metadata, dict) else {}
@@ -623,7 +622,7 @@ def connect(
                 "site_not_recorded",
                 "no search_console_site is recorded for this repo's Google sign-in."
                 + (f" Or set {ENV_SITE}." if use_env else ""),
-                repair_command="mb connect google --metadata search_console_site=<site>",
+                repair_command="",
             )
     else:
         property_id = _recorded(metadata, gc.METADATA_PROPERTY, gc.normalize_ga4_property_id)
@@ -638,7 +637,7 @@ def connect(
                 "property_not_recorded",
                 "no ga4_property_id is recorded for this repo's Google sign-in."
                 + (f" Or set {ENV_PROPERTY}." if use_env else ""),
-                repair_command="mb connect google --metadata ga4_property_id=<property-id>",
+                repair_command="",
             )
     if before_mint is not None:
         before_mint(site)
@@ -772,7 +771,6 @@ def _failure(
             f"{prefix}_api_disabled",
             f"the {api} is not enabled in the Google Cloud project that owns the OAuth client; "
             "enable it there (APIs & Services > Library).",
-            repair_command="mb connect test google",
             http_status=status,
         )
     if status in {403, 404}:
@@ -781,7 +779,6 @@ def _failure(
             f"{name} refused the recorded "
             + ("site" if product == SEARCH_CONSOLE else "property")
             + ": the signed-in Google account cannot read it, or it does not exist.",
-            repair_command="mb connect test google",
             http_status=status,
         )
     return ReadFailure(

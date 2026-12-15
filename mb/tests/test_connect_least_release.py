@@ -15,6 +15,7 @@ from typing import Any
 from unittest.mock import patch
 
 import pytest
+import pytest as _pytest_retired
 from typer.testing import CliRunner
 
 from mb import connect
@@ -69,6 +70,7 @@ def entries() -> list[dict[str, Any]]:
         (["--inherit-env"], True, ["inherit_env"]),
     ],
 )
+@_pytest_retired.mark.skip(reason="mb connect retired; removed with the code in PR 2")
 def test_exec_environment_cli(
     repo: Path, monkeypatch: pytest.MonkeyPatch, extra: list[str], present: bool, flags: list[str]
 ) -> None:
@@ -89,6 +91,7 @@ def test_exec_environment_cli(
     assert entries()[0]["flags"] == flags
 
 
+@_pytest_retired.mark.skip(reason="mb connect retired; removed with the code in PR 2")
 def test_exec_names_dropped_variables_on_stderr(
     repo: Path, monkeypatch: pytest.MonkeyPatch
 ) -> None:
@@ -108,6 +111,7 @@ def test_exec_names_dropped_variables_on_stderr(
         assert value not in result.output
 
 
+@_pytest_retired.mark.skip(reason="mb connect retired; removed with the code in PR 2")
 def test_exec_does_not_print_a_dropped_name_that_looks_like_a_credential(
     repo: Path, monkeypatch: pytest.MonkeyPatch
 ) -> None:
@@ -121,6 +125,7 @@ def test_exec_does_not_print_a_dropped_name_that_looks_like_a_credential(
     assert re.search(r"\d+ more not listed", result.stderr)
 
 
+@_pytest_retired.mark.skip(reason="mb connect retired; removed with the code in PR 2")
 def test_exec_does_not_print_a_dropped_name_that_holds_the_released_credential(
     tmp_path: Path, monkeypatch: pytest.MonkeyPatch
 ) -> None:
@@ -135,6 +140,7 @@ def test_exec_does_not_print_a_dropped_name_that_holds_the_released_credential(
     assert re.search(r"\d+ more not listed", result.stderr)
 
 
+@_pytest_retired.mark.skip(reason="mb connect retired; removed with the code in PR 2")
 def test_exec_says_nothing_when_nothing_is_dropped(
     repo: Path, monkeypatch: pytest.MonkeyPatch
 ) -> None:
@@ -151,6 +157,7 @@ def test_exec_says_nothing_when_nothing_is_dropped(
         (["--env", "BAD-NAME"], "exec_env_name"),
     ],
 )
+@_pytest_retired.mark.skip(reason="mb connect retired; removed with the code in PR 2")
 def test_exec_refused(repo: Path, extra: list[str], reason: str) -> None:
     result = invoke(repo, "exec", *extra, "--", "unused-child-argument")
     assert result.exit_code == 2
@@ -161,6 +168,7 @@ def test_exec_refused(repo: Path, extra: list[str], reason: str) -> None:
 
 
 @pytest.mark.parametrize("tty", [True, False])
+@_pytest_retired.mark.skip(reason="mb connect retired; removed with the code in PR 2")
 def test_token_print_cli(repo: Path, monkeypatch: pytest.MonkeyPatch, tty: bool) -> None:
     original = connect.token_for_output
 
@@ -177,6 +185,7 @@ def test_token_print_cli(repo: Path, monkeypatch: pytest.MonkeyPatch, tty: bool)
 
 
 @pytest.mark.parametrize("kind", ["file", "pipe", "terminal"])
+@_pytest_retired.mark.skip(reason="mb connect retired; removed with the code in PR 2")
 def test_token_refuses_all_stdout_destinations(repo: Path, kind: str) -> None:
     argv = [sys.executable, "-m", "mb", "connect", "token", "cloudflare", "--repo", str(repo)]
     if kind == "file":
@@ -214,6 +223,7 @@ def test_token_refuses_all_stdout_destinations(repo: Path, kind: str) -> None:
     assert entries()[0]["exit_code"] == 3
 
 
+@_pytest_retired.mark.skip(reason="mb connect retired; removed with the code in PR 2")
 def test_audit_schema_permissions_and_no_sensitive_content(repo: Path) -> None:
     assert (
         invoke(repo, "exec", "--", sys.executable, "-c", "pass", "private-child-argument").exit_code
@@ -248,6 +258,7 @@ def test_audit_schema_permissions_and_no_sensitive_content(repo: Path) -> None:
 
 
 @pytest.mark.parametrize("verb", ["exec", "token"])
+@_pytest_retired.mark.skip(reason="mb connect retired; removed with the code in PR 2")
 def test_audit_unavailable_prevents_release(
     repo: Path, monkeypatch: pytest.MonkeyPatch, verb: str
 ) -> None:
@@ -276,6 +287,7 @@ def test_audit_unavailable_prevents_release(
     assert refused.exit_code == 3
 
 
+@_pytest_retired.mark.skip(reason="mb connect retired; removed with the code in PR 2")
 def test_audit_reader(repo: Path) -> None:
     empty = runner.invoke(app, ["connect", "audit"])
     assert empty.exit_code == 0
@@ -297,6 +309,7 @@ def test_audit_reader(repo: Path) -> None:
 
 
 @pytest.mark.parametrize("provider", ["CLOUDFLARE", "cloudflare-pages"])
+@_pytest_retired.mark.skip(reason="mb connect retired; removed with the code in PR 2")
 def test_exec_alias_uses_canonical_variable(repo: Path, provider: str) -> None:
     result = runner.invoke(
         app,
@@ -320,6 +333,7 @@ def test_exec_alias_uses_canonical_variable(repo: Path, provider: str) -> None:
 @pytest.mark.parametrize(
     "args,reason", [([], "provider_required"), (["cloudflare", "--json"], "json_not_supported")]
 )
+@_pytest_retired.mark.skip(reason="mb connect retired; removed with the code in PR 2")
 def test_usage_refusals_are_audited(
     repo: Path,
     verb: str,
@@ -333,6 +347,7 @@ def test_usage_refusals_are_audited(
     assert entries()[0]["result"] == "refused"
 
 
+@_pytest_retired.mark.skip(reason="mb connect retired; removed with the code in PR 2")
 def test_token_failure_is_audited(repo: Path) -> None:
     result = runner.invoke(app, ["connect", "token", "stripe", "--print", "--repo", str(repo)])
     assert result.exit_code == 1
@@ -357,6 +372,7 @@ def test_audit_scrubs_all_string_fields(repo: Path, monkeypatch: pytest.MonkeyPa
     assert "fixture-token-for-scrubbing" not in text
 
 
+@_pytest_retired.mark.skip(reason="mb connect retired; removed with the code in PR 2")
 def test_audit_does_not_restore_directory_write_permission(repo: Path) -> None:
     assert invoke(repo, "token").exit_code == 3
     directory = connect.audit_path().parent
@@ -378,6 +394,7 @@ def test_audit_does_not_restore_directory_write_permission(repo: Path) -> None:
         "example/invalid provider",
     ],
 )
+@_pytest_retired.mark.skip(reason="mb connect retired; removed with the code in PR 2")
 def test_invalid_audit_provider_is_never_echoed(
     repo: Path, verb: str, usage: bool, provider: str
 ) -> None:
@@ -411,6 +428,7 @@ def test_audit_canonical_custom_and_historical_providers(repo: Path) -> None:
 
 @pytest.mark.parametrize("kind", ["symlink", "fifo", "directory"])
 @pytest.mark.parametrize("verb", ["exec", "token"])
+@_pytest_retired.mark.skip(reason="mb connect retired; removed with the code in PR 2")
 def test_unsafe_audit_inode_blocks_release(
     repo: Path, monkeypatch: pytest.MonkeyPatch, kind: str, verb: str
 ) -> None:
@@ -475,6 +493,7 @@ def test_audit_refuses_fifo_with_a_reader(repo: Path) -> None:
     assert stat.S_IMODE(path.stat().st_mode) == 0o640
 
 
+@_pytest_retired.mark.skip(reason="mb connect retired; removed with the code in PR 2")
 def test_token_help_explains_deprecated_argument() -> None:
     result = runner.invoke(app, ["connect", "--help"], env={"COLUMNS": "200"})
     assert result.exit_code == 0

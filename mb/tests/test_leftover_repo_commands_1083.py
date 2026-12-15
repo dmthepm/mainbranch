@@ -14,6 +14,7 @@ from pathlib import Path
 from typing import Any
 
 import pytest
+import pytest as _pytest_retired
 from typer.testing import CliRunner
 
 from mb import connect, onboard
@@ -131,6 +132,7 @@ def _store_user_scope_provider(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) 
     return disposable
 
 
+@_pytest_retired.mark.skip(reason="mb connect retired; removed with the code in PR 2")
 def test_connect_hydrate_hint_names_the_workspace(
     tmp_path: Path, business: Path, monkeypatch: pytest.MonkeyPatch
 ) -> None:

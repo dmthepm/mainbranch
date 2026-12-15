@@ -25,6 +25,7 @@ from pathlib import Path
 from typing import Any
 
 import pytest
+import pytest as _pytest_retired
 
 from mb import connect as connect_mod
 from mb import google_connect as gc
@@ -202,6 +203,7 @@ def _assert_never_shown(text: str) -> None:
 # --- Passing -----------------------------------------------------------------
 
 
+@_pytest_retired.mark.skip(reason="mb connect retired; removed with the code in PR 2")
 def test_both_products_pass(
     repo: Path, client_file: Path, google: Any, monkeypatch: pytest.MonkeyPatch
 ) -> None:
@@ -235,6 +237,7 @@ def test_both_products_pass(
     }
 
 
+@_pytest_retired.mark.skip(reason="mb connect retired; removed with the code in PR 2")
 def test_request_bodies_match_the_plan(
     repo: Path, client_file: Path, google: Any, monkeypatch: pytest.MonkeyPatch
 ) -> None:
@@ -267,6 +270,7 @@ def test_url_prefix_site_is_percent_encoded() -> None:
     )
 
 
+@_pytest_retired.mark.skip(reason="mb connect retired; removed with the code in PR 2")
 def test_sign_in_last_step_checks_with_the_exchanged_token(
     repo: Path, client_file: Path, google: Any, monkeypatch: pytest.MonkeyPatch
 ) -> None:
@@ -296,6 +300,7 @@ def test_sign_in_last_step_checks_with_the_exchanged_token(
     _assert_never_shown(result.output)
 
 
+@_pytest_retired.mark.skip(reason="mb connect retired; removed with the code in PR 2")
 def test_sign_in_human_output_shows_the_check(
     repo: Path, client_file: Path, google: Any, monkeypatch: pytest.MonkeyPatch
 ) -> None:
@@ -322,6 +327,7 @@ def test_sign_in_human_output_shows_the_check(
     _assert_never_shown(result.output)
 
 
+@_pytest_retired.mark.skip(reason="mb connect retired; removed with the code in PR 2")
 def test_a_check_that_crashes_never_fails_the_sign_in(
     repo: Path, client_file: Path, google: Any, monkeypatch: pytest.MonkeyPatch
 ) -> None:
@@ -343,6 +349,7 @@ def test_a_check_that_crashes_never_fails_the_sign_in(
 # --- Partial: missing metadata, not granted -----------------------------------
 
 
+@_pytest_retired.mark.skip(reason="mb connect retired; removed with the code in PR 2")
 def test_one_passes_and_one_is_missing_metadata(
     repo: Path, client_file: Path, google: Any, monkeypatch: pytest.MonkeyPatch
 ) -> None:
@@ -379,6 +386,7 @@ def test_one_passes_and_one_is_missing_metadata(
     assert _test_json(repo)[0] == 0
 
 
+@_pytest_retired.mark.skip(reason="mb connect retired; removed with the code in PR 2")
 def test_missing_site_names_its_own_repair(
     repo: Path, client_file: Path, google: Any, monkeypatch: pytest.MonkeyPatch
 ) -> None:
@@ -394,6 +402,7 @@ def test_missing_site_names_its_own_repair(
     assert "next: mb connect google --metadata search_console_site=<site>" in result.stdout
 
 
+@_pytest_retired.mark.skip(reason="mb connect retired; removed with the code in PR 2")
 def test_hand_edited_bad_site_reads_as_not_recorded(
     repo: Path, client_file: Path, google: Any, monkeypatch: pytest.MonkeyPatch
 ) -> None:
@@ -410,6 +419,7 @@ def test_hand_edited_bad_site_reads_as_not_recorded(
     assert api.products() == ["ga4"]
 
 
+@_pytest_retired.mark.skip(reason="mb connect retired; removed with the code in PR 2")
 def test_a_product_not_granted_is_skipped(
     repo: Path, client_file: Path, google: Any, monkeypatch: pytest.MonkeyPatch
 ) -> None:
@@ -430,6 +440,7 @@ def test_a_product_not_granted_is_skipped(
     assert "--oauth --reauth" in human.stdout
 
 
+@_pytest_retired.mark.skip(reason="mb connect retired; removed with the code in PR 2")
 def test_nothing_granted_reads_as_grant_missing(
     repo: Path, client_file: Path, google: Any, monkeypatch: pytest.MonkeyPatch
 ) -> None:
@@ -475,6 +486,7 @@ REFUSALS = {
 
 
 @pytest.mark.parametrize("case", sorted(REFUSALS))
+@_pytest_retired.mark.skip(reason="mb connect retired; removed with the code in PR 2")
 def test_refusals_are_recorded_with_their_own_rule(
     case: str,
     repo: Path,
@@ -508,6 +520,7 @@ def test_refusals_are_recorded_with_their_own_rule(
         _assert_never_shown(text)
 
 
+@_pytest_retired.mark.skip(reason="mb connect retired; removed with the code in PR 2")
 def test_a_later_pass_records_ready_and_keeps_verified_at(
     repo: Path, client_file: Path, google: Any, monkeypatch: pytest.MonkeyPatch
 ) -> None:
@@ -532,6 +545,7 @@ def test_a_later_pass_records_ready_and_keeps_verified_at(
 # --- The token -----------------------------------------------------------------
 
 
+@_pytest_retired.mark.skip(reason="mb connect retired; removed with the code in PR 2")
 def test_invalid_grant_records_reauth_required(
     repo: Path, client_file: Path, google: Any, monkeypatch: pytest.MonkeyPatch
 ) -> None:
@@ -562,6 +576,7 @@ def test_invalid_grant_records_reauth_required(
     _assert_never_shown(json.dumps(result) + human.output + _yaml(repo))
 
 
+@_pytest_retired.mark.skip(reason="mb connect retired; removed with the code in PR 2")
 def test_a_pass_clears_a_recorded_reauth_required(
     repo: Path, client_file: Path, google: Any, monkeypatch: pytest.MonkeyPatch
 ) -> None:
@@ -584,6 +599,7 @@ TOKEN_REFUSALS = {
 
 
 @pytest.mark.parametrize("error_code", sorted(TOKEN_REFUSALS))
+@_pytest_retired.mark.skip(reason="mb connect retired; removed with the code in PR 2")
 def test_token_refusals_have_accurate_rules_and_are_recorded(
     error_code: str,
     repo: Path,
@@ -608,6 +624,7 @@ def test_token_refusals_have_accurate_rules_and_are_recorded(
     assert _status(repo)[1]["state"] == "invalid"
 
 
+@_pytest_retired.mark.skip(reason="mb connect retired; removed with the code in PR 2")
 def test_a_sentinel_in_the_error_code_is_never_shown_or_recorded(
     repo: Path, client_file: Path, google: Any, monkeypatch: pytest.MonkeyPatch
 ) -> None:
@@ -658,6 +675,7 @@ TRANSIENT = {
 
 
 @pytest.mark.parametrize("case", sorted(TRANSIENT))
+@_pytest_retired.mark.skip(reason="mb connect retired; removed with the code in PR 2")
 def test_network_and_server_trouble_leave_the_state_unchanged(
     case: str,
     repo: Path,
@@ -697,6 +715,7 @@ def test_network_and_server_trouble_leave_the_state_unchanged(
         ({"raw": b"[" * 200000}, "token_response_malformed"),
     ],
 )
+@_pytest_retired.mark.skip(reason="mb connect retired; removed with the code in PR 2")
 def test_token_trouble_leaves_the_state_unchanged(
     endpoint: dict[str, Any],
     rule: str,
@@ -720,6 +739,7 @@ def test_token_trouble_leaves_the_state_unchanged(
     assert _status(repo)[1]["state"] == "ready"
 
 
+@_pytest_retired.mark.skip(reason="mb connect retired; removed with the code in PR 2")
 def test_deeply_nested_token_answer_names_the_token_command(
     repo: Path, client_file: Path, google: Any, monkeypatch: pytest.MonkeyPatch
 ) -> None:
@@ -737,6 +757,7 @@ def test_deeply_nested_token_answer_names_the_token_command(
 # --- User scope -------------------------------------------------------------------
 
 
+@_pytest_retired.mark.skip(reason="mb connect retired; removed with the code in PR 2")
 def test_user_scope_entry_records_in_user_scope_too(
     repo: Path, client_file: Path, google: Any, monkeypatch: pytest.MonkeyPatch
 ) -> None:
@@ -756,6 +777,7 @@ def test_user_scope_entry_records_in_user_scope_too(
 # --- The conditional probe ----------------------------------------------------------
 
 
+@_pytest_retired.mark.skip(reason="mb connect retired; removed with the code in PR 2")
 def test_status_and_doctor_never_call_google(
     repo: Path, client_file: Path, google: Any, monkeypatch: pytest.MonkeyPatch
 ) -> None:
@@ -775,6 +797,7 @@ def test_status_and_doctor_never_call_google(
         assert result.exit_code in {0, 1}, args
 
 
+@_pytest_retired.mark.skip(reason="mb connect retired; removed with the code in PR 2")
 def test_oauth_entry_has_a_probe_and_leaves_the_probe_gap(
     repo: Path, client_file: Path, google: Any, monkeypatch: pytest.MonkeyPatch
 ) -> None:
@@ -801,6 +824,7 @@ def test_oauth_entry_has_a_probe_and_leaves_the_probe_gap(
     assert report["probe_gap"]["providers"] == []
 
 
+@_pytest_retired.mark.skip(reason="mb connect retired; removed with the code in PR 2")
 def test_unhydrated_user_scope_sign_in_has_a_probe(
     repo: Path, client_file: Path, google: Any, monkeypatch: pytest.MonkeyPatch
 ) -> None:
@@ -817,6 +841,7 @@ def test_unhydrated_user_scope_sign_in_has_a_probe(
     assert connect_mod._probe_gap({"providers": [item]})["providers"] == []
 
 
+@_pytest_retired.mark.skip(reason="mb connect retired; removed with the code in PR 2")
 def test_legacy_google_stays_probe_less_and_unchanged(
     repo: Path, monkeypatch: pytest.MonkeyPatch
 ) -> None:
@@ -847,6 +872,7 @@ def test_legacy_google_stays_probe_less_and_unchanged(
     assert connect_mod.read_token("google", repo)["token"] == LEGACY_TOKEN
 
 
+@_pytest_retired.mark.skip(reason="mb connect retired; removed with the code in PR 2")
 def test_ga4_provider_is_unchanged(repo: Path, monkeypatch: pytest.MonkeyPatch) -> None:
     connect_mod.connect_provider(
         "ga4", repo=repo, token="SYNTH-GA4-0001", metadata_pairs=["property_id=123"]
@@ -955,6 +981,7 @@ TRANSIENT_TOKEN = {
 
 
 @pytest.mark.parametrize("case", sorted(TRANSIENT_TOKEN))
+@_pytest_retired.mark.skip(reason="mb connect retired; removed with the code in PR 2")
 def test_transient_token_answers_are_never_recorded(
     case: str,
     repo: Path,
@@ -1016,6 +1043,7 @@ def test_transient_token_answers_are_never_recorded(
     assert status["state"] == "ready"
 
 
+@_pytest_retired.mark.skip(reason="mb connect retired; removed with the code in PR 2")
 def test_api_redirect_is_not_followed_or_recorded(
     repo: Path, client_file: Path, google: Any, monkeypatch: pytest.MonkeyPatch
 ) -> None:
@@ -1117,6 +1145,7 @@ def test_a_property_id_that_is_not_only_ascii_digits_is_refused(value: str) -> N
     assert caught.value.rule == "ga4_property_id_format"
 
 
+@_pytest_retired.mark.skip(reason="mb connect retired; removed with the code in PR 2")
 def test_a_hand_edited_value_with_a_newline_reads_as_not_recorded(
     repo: Path, client_file: Path, google: Any, monkeypatch: pytest.MonkeyPatch
 ) -> None:

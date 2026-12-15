@@ -17,6 +17,7 @@ from pathlib import Path
 from typing import Any
 
 import pytest
+import pytest as _pytest_retired
 
 from mb import google_oauth as go
 from mb import google_reads as gr
@@ -125,6 +126,7 @@ def _record_site(repo: Path, site: str) -> None:
 # --- The request and the result --------------------------------------------------------
 
 
+@_pytest_retired.mark.skip(reason="mb connect retired; removed with the code in PR 2")
 def test_inspect_reads_the_recorded_site(
     repo: Path, client_file: Path, google: Any, monkeypatch: pytest.MonkeyPatch
 ) -> None:
@@ -186,6 +188,7 @@ def test_inspect_reads_the_recorded_site(
     assert UNDOCUMENTED not in json.dumps(payload)
 
 
+@_pytest_retired.mark.skip(reason="mb connect retired; removed with the code in PR 2")
 def test_inspect_human_summary(
     repo: Path, client_file: Path, google: Any, monkeypatch: pytest.MonkeyPatch
 ) -> None:
@@ -210,6 +213,7 @@ def test_inspect_human_summary(
     ]
 
 
+@_pytest_retired.mark.skip(reason="mb connect retired; removed with the code in PR 2")
 def test_inspect_of_a_page_google_never_crawled(
     repo: Path, client_file: Path, google: Any, monkeypatch: pytest.MonkeyPatch
 ) -> None:
@@ -262,6 +266,7 @@ def test_inspect_of_a_page_google_never_crawled(
         42,
     ],
 )
+@_pytest_retired.mark.skip(reason="mb connect retired; removed with the code in PR 2")
 def test_inspection_link_only_into_search_console(
     repo: Path, client_file: Path, google: Any, monkeypatch: pytest.MonkeyPatch, link: Any
 ) -> None:
@@ -276,6 +281,7 @@ def test_inspection_link_only_into_search_console(
     assert "inspectionResultLink" not in payload["inspection_result"]
 
 
+@_pytest_retired.mark.skip(reason="mb connect retired; removed with the code in PR 2")
 def test_inspect_cuts_long_strings_and_caps_lists(
     repo: Path, client_file: Path, google: Any, monkeypatch: pytest.MonkeyPatch
 ) -> None:
@@ -330,6 +336,7 @@ URL_FORMAT = [
 
 
 @pytest.mark.parametrize("url", URL_FORMAT)
+@_pytest_retired.mark.skip(reason="mb connect retired; removed with the code in PR 2")
 def test_malformed_url_is_refused_before_anything(
     repo: Path, client_file: Path, google: Any, monkeypatch: pytest.MonkeyPatch, url: str
 ) -> None:
@@ -363,6 +370,7 @@ DOMAIN_INSIDE = [
 
 
 @pytest.mark.parametrize("url", DOMAIN_OUTSIDE)
+@_pytest_retired.mark.skip(reason="mb connect retired; removed with the code in PR 2")
 def test_url_outside_a_domain_site_is_refused(
     repo: Path, client_file: Path, google: Any, monkeypatch: pytest.MonkeyPatch, url: str
 ) -> None:
@@ -380,6 +388,7 @@ def test_url_outside_a_domain_site_is_refused(
 
 
 @pytest.mark.parametrize("url", DOMAIN_INSIDE)
+@_pytest_retired.mark.skip(reason="mb connect retired; removed with the code in PR 2")
 def test_url_inside_a_domain_site_is_inspected(
     repo: Path, client_file: Path, google: Any, monkeypatch: pytest.MonkeyPatch, url: str
 ) -> None:
@@ -413,6 +422,7 @@ PREFIX_CASES = [
 
 
 @pytest.mark.parametrize(("url", "inside"), PREFIX_CASES)
+@_pytest_retired.mark.skip(reason="mb connect retired; removed with the code in PR 2")
 def test_url_prefix_site_matches_on_the_normalised_prefix(
     repo: Path,
     client_file: Path,
@@ -446,6 +456,7 @@ def test_url_prefix_site_matches_on_the_normalised_prefix(
         "https://www.example.com/blog/./x",
     ],
 )
+@_pytest_retired.mark.skip(reason="mb connect retired; removed with the code in PR 2")
 def test_dot_segments_cannot_leave_the_prefix(
     repo: Path, client_file: Path, google: Any, monkeypatch: pytest.MonkeyPatch, url: str
 ) -> None:
@@ -460,6 +471,7 @@ def test_dot_segments_cannot_leave_the_prefix(
     assert mint.calls == [] and api.calls == []
 
 
+@_pytest_retired.mark.skip(reason="mb connect retired; removed with the code in PR 2")
 def test_no_recorded_site_refuses_before_minting(
     repo: Path, client_file: Path, google: Any, monkeypatch: pytest.MonkeyPatch
 ) -> None:
@@ -490,6 +502,7 @@ def test_no_sign_in_is_not_connected(repo: Path, monkeypatch: pytest.MonkeyPatch
     assert api.calls == []
 
 
+@_pytest_retired.mark.skip(reason="mb connect retired; removed with the code in PR 2")
 def test_search_console_not_granted_is_never_read(
     repo: Path, client_file: Path, google: Any, monkeypatch: pytest.MonkeyPatch
 ) -> None:
@@ -504,6 +517,7 @@ def test_search_console_not_granted_is_never_read(
     assert mint.calls == [] and api.calls == []
 
 
+@_pytest_retired.mark.skip(reason="mb connect retired; removed with the code in PR 2")
 def test_invalid_grant_is_reauth_required_and_recorded(
     repo: Path, client_file: Path, google: Any, monkeypatch: pytest.MonkeyPatch
 ) -> None:
@@ -544,6 +558,7 @@ INSPECT_FAILURES = [
 
 
 @pytest.mark.parametrize(("answer", "rule", "quota", "calls"), INSPECT_FAILURES)
+@_pytest_retired.mark.skip(reason="mb connect retired; removed with the code in PR 2")
 def test_provider_failures_exit_1_with_a_stable_rule(
     repo: Path,
     client_file: Path,
@@ -575,6 +590,7 @@ def test_provider_failures_exit_1_with_a_stable_rule(
         assert "could not be reached, or did not answer" in payload["summary"]
 
 
+@_pytest_retired.mark.skip(reason="mb connect retired; removed with the code in PR 2")
 def test_one_retry_when_no_answer_came_back(
     repo: Path, client_file: Path, google: Any, monkeypatch: pytest.MonkeyPatch
 ) -> None:
@@ -587,6 +603,7 @@ def test_one_retry_when_no_answer_came_back(
     assert len(api.calls) == 2
 
 
+@_pytest_retired.mark.skip(reason="mb connect retired; removed with the code in PR 2")
 def test_inspect_goes_through_the_shared_google_sender(
     repo: Path, client_file: Path, google: Any, monkeypatch: pytest.MonkeyPatch
 ) -> None:
@@ -617,6 +634,7 @@ def test_inspect_goes_through_the_shared_google_sender(
 # --- Leaks, terminal safety and help -----------------------------------------------------------
 
 
+@_pytest_retired.mark.skip(reason="mb connect retired; removed with the code in PR 2")
 def test_nothing_secret_or_from_google_leaks(
     repo: Path, client_file: Path, google: Any, monkeypatch: pytest.MonkeyPatch
 ) -> None:
@@ -650,6 +668,7 @@ def test_nothing_secret_or_from_google_leaks(
             _assert_never_shown(path.read_text(encoding="utf-8", errors="replace"))
 
 
+@_pytest_retired.mark.skip(reason="mb connect retired; removed with the code in PR 2")
 def test_terminal_escapes_are_stripped_from_the_summary_only(
     repo: Path, client_file: Path, google: Any, monkeypatch: pytest.MonkeyPatch
 ) -> None:

@@ -63,9 +63,8 @@ def test_mb_site_skill_hard_gates_cloudflare_dependent_work() -> None:
         REPO_ROOT / ".claude" / "skills" / "mb-site" / "references" / "cloudflare-pages-link.md"
     ).read_text(encoding="utf-8")
 
-    assert "mb connect doctor --json" in skill
+    assert "1Password agent vault" in skill and "op-exec" in skill
     assert "continue read-only" in skill
-    assert "--metadata token_type=account --metadata account_id=..." in skill
     assert "`cfat_` account tokens route automatically" in skill
     assert "mb connect doctor --json" in pages_link
     assert "`cfat_` account tokens route automatically" in pages_link

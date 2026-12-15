@@ -24,6 +24,7 @@ from pathlib import Path
 from typing import Any
 
 import pytest
+import pytest as _pytest_retired
 
 from mb import connect as connect_mod
 from mb import google_connect as gc
@@ -89,6 +90,7 @@ def _metadata(repo: Path) -> dict[str, Any]:
 # --- 1. Removing a recorded site or property id ------------------------------------------
 
 
+@_pytest_retired.mark.skip(reason="mb connect retired; removed with the code in PR 2")
 def test_an_empty_value_removes_the_recorded_site_and_keeps_the_rest(
     repo: Path, client_file: Path, google: Any, monkeypatch: pytest.MonkeyPatch
 ) -> None:
@@ -111,6 +113,7 @@ def test_an_empty_value_removes_the_recorded_site_and_keeps_the_rest(
     assert payload["rule"] == "site_not_recorded"
 
 
+@_pytest_retired.mark.skip(reason="mb connect retired; removed with the code in PR 2")
 def test_an_empty_value_removes_the_recorded_property(
     repo: Path, client_file: Path, google: Any, monkeypatch: pytest.MonkeyPatch
 ) -> None:
@@ -167,6 +170,7 @@ def _git_status(repo: Path) -> str:
     ).stdout
 
 
+@_pytest_retired.mark.skip(reason="mb connect retired; removed with the code in PR 2")
 def test_a_read_never_writes_reauth_required_into_a_tracked_config(
     repo: Path, client_file: Path, google: Any, monkeypatch: pytest.MonkeyPatch
 ) -> None:
@@ -185,6 +189,7 @@ def test_a_read_never_writes_reauth_required_into_a_tracked_config(
     assert _git_status(repo) == ""
 
 
+@_pytest_retired.mark.skip(reason="mb connect retired; removed with the code in PR 2")
 def test_a_check_is_not_recorded_into_a_tracked_config(
     repo: Path, client_file: Path, google: Any, monkeypatch: pytest.MonkeyPatch
 ) -> None:
@@ -206,6 +211,7 @@ def test_a_check_is_not_recorded_into_a_tracked_config(
     assert _git_status(repo) == ""
 
 
+@_pytest_retired.mark.skip(reason="mb connect retired; removed with the code in PR 2")
 def test_an_untracked_config_still_records_the_check(
     repo: Path, client_file: Path, google: Any, monkeypatch: pytest.MonkeyPatch
 ) -> None:
@@ -221,6 +227,7 @@ def test_an_untracked_config_still_records_the_check(
     assert _status(repo)[1]["state"] == "reauth_required"
 
 
+@_pytest_retired.mark.skip(reason="mb connect retired; removed with the code in PR 2")
 def test_the_sign_in_itself_records_into_a_tracked_config(
     repo: Path, client_file: Path, google: Any, monkeypatch: pytest.MonkeyPatch
 ) -> None:
@@ -242,6 +249,7 @@ def test_the_sign_in_itself_records_into_a_tracked_config(
 # --- 3. Per-product lines in human status ------------------------------------------------
 
 
+@_pytest_retired.mark.skip(reason="mb connect retired; removed with the code in PR 2")
 def test_status_shows_one_line_per_product(
     repo: Path, client_file: Path, google: Any, monkeypatch: pytest.MonkeyPatch
 ) -> None:
@@ -266,6 +274,7 @@ def test_status_shows_one_line_per_product(
     assert "refresh_token_expires_on" in payload["oauth"]
 
 
+@_pytest_retired.mark.skip(reason="mb connect retired; removed with the code in PR 2")
 def test_status_says_not_granted_and_not_checked(
     repo: Path, client_file: Path, google: Any, monkeypatch: pytest.MonkeyPatch
 ) -> None:
@@ -280,6 +289,7 @@ def test_status_says_not_granted_and_not_checked(
     assert "  ga4: not granted" in lines
 
 
+@_pytest_retired.mark.skip(reason="mb connect retired; removed with the code in PR 2")
 def test_status_product_lines_ignore_a_hand_edited_rule(
     repo: Path, client_file: Path, google: Any, monkeypatch: pytest.MonkeyPatch
 ) -> None:
@@ -302,6 +312,7 @@ def test_status_product_lines_ignore_a_hand_edited_rule(
     assert "drive" not in human.stdout
 
 
+@_pytest_retired.mark.skip(reason="mb connect retired; removed with the code in PR 2")
 def test_a_plain_access_token_status_has_no_product_lines(repo: Path) -> None:
     connected = runner.invoke(
         app,
@@ -320,6 +331,7 @@ def test_a_plain_access_token_status_has_no_product_lines(repo: Path) -> None:
 
 
 @pytest.mark.parametrize("value", ["300", "60"])
+@_pytest_retired.mark.skip(reason="mb connect retired; removed with the code in PR 2")
 def test_timeout_without_oauth_is_refused(repo: Path, value: str) -> None:
     result = runner.invoke(
         app, ["connect", "status", "google", "--repo", str(repo), "--timeout", value, "--json"]
@@ -331,6 +343,7 @@ def test_timeout_without_oauth_is_refused(repo: Path, value: str) -> None:
     assert "--timeout needs --oauth" in payload["summary"]
 
 
+@_pytest_retired.mark.skip(reason="mb connect retired; removed with the code in PR 2")
 def test_timeout_help_names_its_default() -> None:
     result = runner.invoke(app, ["connect", "--help"], env={"FORCE_COLOR": "1", "COLUMNS": "200"})
 
@@ -338,6 +351,7 @@ def test_timeout_help_names_its_default() -> None:
     assert "seconds to wait for the browser sign-in (default 300)" in _plain(result.output)
 
 
+@_pytest_retired.mark.skip(reason="mb connect retired; removed with the code in PR 2")
 def test_an_explicit_scope_on_an_existing_sign_in_is_refused(
     repo: Path, client_file: Path, google: Any, monkeypatch: pytest.MonkeyPatch
 ) -> None:
@@ -355,6 +369,7 @@ def test_an_explicit_scope_on_an_existing_sign_in_is_refused(
     assert _yaml(repo) == before
 
 
+@_pytest_retired.mark.skip(reason="mb connect retired; removed with the code in PR 2")
 def test_the_recorded_scope_given_again_is_fine(
     repo: Path, client_file: Path, google: Any, monkeypatch: pytest.MonkeyPatch
 ) -> None:
@@ -367,6 +382,7 @@ def test_the_recorded_scope_given_again_is_fine(
     assert result.exit_code == 0, result.output
 
 
+@_pytest_retired.mark.skip(reason="mb connect retired; removed with the code in PR 2")
 def test_another_backend_on_an_existing_sign_in_is_refused(
     repo: Path, client_file: Path, google: Any, monkeypatch: pytest.MonkeyPatch
 ) -> None:
@@ -422,6 +438,7 @@ EXCHANGE_REFUSALS = {
 
 
 @pytest.mark.parametrize("error", sorted(EXCHANGE_REFUSALS))
+@_pytest_retired.mark.skip(reason="mb connect retired; removed with the code in PR 2")
 def test_sign_in_exchange_refusals_are_worded_by_class(
     error: str, repo: Path, client_file: Path, monkeypatch: pytest.MonkeyPatch
 ) -> None:
@@ -442,6 +459,7 @@ def test_sign_in_exchange_refusals_are_worded_by_class(
     assert _local_secrets() == {}
 
 
+@_pytest_retired.mark.skip(reason="mb connect retired; removed with the code in PR 2")
 def test_a_transient_exchange_refusal_keeps_the_generic_rule(
     repo: Path, client_file: Path, monkeypatch: pytest.MonkeyPatch
 ) -> None:
@@ -467,6 +485,7 @@ def test_refresh_rules_are_unchanged() -> None:
     assert caught.value.upstream["error_code"] == "invalid_client"
 
 
+@_pytest_retired.mark.skip(reason="mb connect retired; removed with the code in PR 2")
 def test_a_sentinel_error_code_from_the_exchange_never_leaks(
     repo: Path, client_file: Path, monkeypatch: pytest.MonkeyPatch
 ) -> None:
@@ -500,6 +519,7 @@ class ErrorBrowser(Browser):
         return True
 
 
+@_pytest_retired.mark.skip(reason="mb connect retired; removed with the code in PR 2")
 def test_a_sentinel_error_code_in_the_redirect_never_leaks(
     repo: Path, client_file: Path, monkeypatch: pytest.MonkeyPatch
 ) -> None:
@@ -524,6 +544,7 @@ def test_a_sentinel_error_code_in_the_redirect_never_leaks(
 # --- 9. The crash label ------------------------------------------------------------------
 
 
+@_pytest_retired.mark.skip(reason="mb connect retired; removed with the code in PR 2")
 def test_a_crash_in_connect_token_names_the_subcommand(
     repo: Path, client_file: Path, google: Any, monkeypatch: pytest.MonkeyPatch
 ) -> None:
@@ -561,6 +582,7 @@ def test_an_inspection_link_is_one_plain_token(link: str) -> None:
     )
 
 
+@_pytest_retired.mark.skip(reason="mb connect retired; removed with the code in PR 2")
 def test_a_non_object_inspection_result_is_malformed(
     repo: Path, client_file: Path, google: Any, monkeypatch: pytest.MonkeyPatch
 ) -> None:
@@ -636,6 +658,7 @@ def test_google_calls_use_the_shared_no_redirect_opener(monkeypatch: pytest.Monk
     assert seen == ["https://oauth2.googleapis.com/token"]
 
 
+@_pytest_retired.mark.skip(reason="mb connect retired; removed with the code in PR 2")
 def test_nothing_secret_reaches_the_new_outputs(
     repo: Path, client_file: Path, google: Any, monkeypatch: pytest.MonkeyPatch
 ) -> None:

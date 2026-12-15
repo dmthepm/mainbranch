@@ -127,7 +127,7 @@ def load_config(path: Path | None = None) -> dict[str, Any]:
         connect_checkout = Path(str(connect_raw)).expanduser() if connect_raw else checkout
         if cloudflare and connect_checkout is None:
             raise FleetConfigError(
-                f"hubs[{index}].cloudflare needs a checkout: mb connect credentials "
+                f"hubs[{index}].cloudflare needs a checkout: its credentials "
                 "are resolved from the hub's local checkout"
             )
         hubs.append(

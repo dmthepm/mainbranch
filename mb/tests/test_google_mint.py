@@ -21,6 +21,7 @@ from pathlib import Path
 from typing import Any
 
 import pytest
+import pytest as _pytest_retired
 
 from mb import connect as connect_mod
 from mb import credential_store as credential_store_mod
@@ -168,6 +169,7 @@ def _exec(repo: Path, report: Path, *extra: str) -> Any:
 # --- Minting -----------------------------------------------------------------
 
 
+@_pytest_retired.mark.skip(reason="mb connect retired; removed with the code in PR 2")
 def test_read_token_mints_from_the_grant(
     repo: Path, client_file: Path, google: Any, monkeypatch: pytest.MonkeyPatch
 ) -> None:
@@ -189,6 +191,7 @@ def test_read_token_mints_from_the_grant(
     assert MINTED not in json.dumps(_local_secrets())
 
 
+@_pytest_retired.mark.skip(reason="mb connect retired; removed with the code in PR 2")
 def test_read_token_mints_from_a_user_scope_entry(
     repo: Path, client_file: Path, google: Any, monkeypatch: pytest.MonkeyPatch
 ) -> None:
@@ -203,6 +206,7 @@ def test_read_token_mints_from_a_user_scope_entry(
     assert result["token"] == MINTED
 
 
+@_pytest_retired.mark.skip(reason="mb connect retired; removed with the code in PR 2")
 def test_grant_without_client_secret_sends_none(
     repo: Path, client_file: Path, google: Any, monkeypatch: pytest.MonkeyPatch
 ) -> None:
@@ -217,6 +221,7 @@ def test_grant_without_client_secret_sends_none(
     assert "client_secret" not in endpoint.calls[0]
 
 
+@_pytest_retired.mark.skip(reason="mb connect retired; removed with the code in PR 2")
 def test_token_command_prints_only_the_minted_token(
     repo: Path, client_file: Path, google: Any, monkeypatch: pytest.MonkeyPatch
 ) -> None:
@@ -230,6 +235,7 @@ def test_token_command_prints_only_the_minted_token(
     assert "--print without an interactive terminal is deprecated" in result.stderr
 
 
+@_pytest_retired.mark.skip(reason="mb connect retired; removed with the code in PR 2")
 def test_token_command_still_refuses_a_terminal_without_print(
     repo: Path, client_file: Path, google: Any, monkeypatch: pytest.MonkeyPatch
 ) -> None:
@@ -243,6 +249,7 @@ def test_token_command_still_refuses_a_terminal_without_print(
     assert MINTED not in result.output
 
 
+@_pytest_retired.mark.skip(reason="mb connect retired; removed with the code in PR 2")
 def test_exec_child_gets_only_the_minted_token(
     repo: Path, client_file: Path, google: Any, monkeypatch: pytest.MonkeyPatch, tmp_path: Path
 ) -> None:
@@ -259,6 +266,7 @@ def test_exec_child_gets_only_the_minted_token(
     assert report["argv_leak"] is False
 
 
+@_pytest_retired.mark.skip(reason="mb connect retired; removed with the code in PR 2")
 def test_one_mint_per_process(
     repo: Path, client_file: Path, google: Any, monkeypatch: pytest.MonkeyPatch, tmp_path: Path
 ) -> None:
@@ -274,6 +282,7 @@ def test_one_mint_per_process(
     assert len(endpoint.calls) == 1
 
 
+@_pytest_retired.mark.skip(reason="mb connect retired; removed with the code in PR 2")
 def test_minted_token_is_reminted_near_expiry(
     repo: Path, client_file: Path, google: Any, monkeypatch: pytest.MonkeyPatch
 ) -> None:
@@ -290,6 +299,7 @@ def test_minted_token_is_reminted_near_expiry(
     assert len(endpoint.calls) == 2
 
 
+@_pytest_retired.mark.skip(reason="mb connect retired; removed with the code in PR 2")
 def test_reauth_with_a_client_file_replaces_a_mismatched_grant(
     repo: Path, client_file: Path, google: Any, monkeypatch: pytest.MonkeyPatch
 ) -> None:
@@ -312,6 +322,7 @@ def test_reauth_with_a_client_file_replaces_a_mismatched_grant(
     assert connect_mod.status_provider("google", repo)["state"] != "credential_ref_mismatch"
 
 
+@_pytest_retired.mark.skip(reason="mb connect retired; removed with the code in PR 2")
 def test_reauth_drops_a_token_minted_from_the_old_grant(
     repo: Path, client_file: Path, google: Any, monkeypatch: pytest.MonkeyPatch
 ) -> None:
@@ -403,6 +414,7 @@ FAILURES: dict[str, dict[str, Any]] = {
 
 
 @pytest.mark.parametrize("case", sorted(FAILURES))
+@_pytest_retired.mark.skip(reason="mb connect retired; removed with the code in PR 2")
 def test_mint_failures(
     case: str,
     repo: Path,
@@ -456,6 +468,7 @@ def test_mint_failures(
         assert after["validation"] == before["validation"]
 
 
+@_pytest_retired.mark.skip(reason="mb connect retired; removed with the code in PR 2")
 def test_reauth_required_is_recorded_once_and_cleared_by_reauth(
     repo: Path, client_file: Path, google: Any, monkeypatch: pytest.MonkeyPatch
 ) -> None:
@@ -472,6 +485,7 @@ def test_reauth_required_is_recorded_once_and_cleared_by_reauth(
     assert item["repair_command"] == "mb connect test google"
 
 
+@_pytest_retired.mark.skip(reason="mb connect retired; removed with the code in PR 2")
 def test_a_later_successful_mint_clears_a_recorded_reauth_required(
     repo: Path, client_file: Path, google: Any, monkeypatch: pytest.MonkeyPatch
 ) -> None:
@@ -486,6 +500,7 @@ def test_a_later_successful_mint_clears_a_recorded_reauth_required(
     assert _status(repo)[1]["state"] == "unvalidated"
 
 
+@_pytest_retired.mark.skip(reason="mb connect retired; removed with the code in PR 2")
 def test_reauth_required_recorded_in_user_scope(
     repo: Path, client_file: Path, google: Any, monkeypatch: pytest.MonkeyPatch
 ) -> None:
@@ -499,6 +514,7 @@ def test_reauth_required_recorded_in_user_scope(
     assert user_entry["validation"]["state"] == "reauth_required"
 
 
+@_pytest_retired.mark.skip(reason="mb connect retired; removed with the code in PR 2")
 def test_recording_failure_does_not_change_the_read_result(
     repo: Path, client_file: Path, google: Any, monkeypatch: pytest.MonkeyPatch
 ) -> None:
@@ -524,6 +540,7 @@ def test_recording_failure_does_not_change_the_read_result(
         json.dumps({"client_id": CLIENT_ID, "refresh_token": REFRESH, "client_secret": 7}),
     ],
 )
+@_pytest_retired.mark.skip(reason="mb connect retired; removed with the code in PR 2")
 def test_corrupt_grant(
     stored: str,
     repo: Path,
@@ -555,6 +572,7 @@ def test_corrupt_grant(
     assert _status(repo)[1]["state"] == before["state"]
 
 
+@_pytest_retired.mark.skip(reason="mb connect retired; removed with the code in PR 2")
 def test_missing_grant(
     repo: Path, client_file: Path, google: Any, monkeypatch: pytest.MonkeyPatch
 ) -> None:
@@ -571,6 +589,7 @@ def test_missing_grant(
     assert result["repair_command"] == gc.REAUTH_WITH_CLIENT_COMMAND
 
 
+@_pytest_retired.mark.skip(reason="mb connect retired; removed with the code in PR 2")
 def test_locked_store_reads_as_backend_failure(
     repo: Path, client_file: Path, google: Any, monkeypatch: pytest.MonkeyPatch
 ) -> None:
@@ -591,6 +610,7 @@ def test_locked_store_reads_as_backend_failure(
 # --- Legacy and other providers are unchanged --------------------------------
 
 
+@_pytest_retired.mark.skip(reason="mb connect retired; removed with the code in PR 2")
 def test_legacy_access_token_google_never_mints(
     repo: Path, monkeypatch: pytest.MonkeyPatch, tmp_path: Path
 ) -> None:
@@ -638,6 +658,7 @@ def test_not_connected_google_is_unchanged(repo: Path, monkeypatch: pytest.Monke
 # --- exec exit codes ---------------------------------------------------------
 
 
+@_pytest_retired.mark.skip(reason="mb connect retired; removed with the code in PR 2")
 def test_exec_exit_codes_unchanged_in_oauth_mode(
     repo: Path, client_file: Path, google: Any, monkeypatch: pytest.MonkeyPatch, tmp_path: Path
 ) -> None:
@@ -658,6 +679,7 @@ def test_exec_exit_codes_unchanged_in_oauth_mode(
 # --- Status ------------------------------------------------------------------
 
 
+@_pytest_retired.mark.skip(reason="mb connect retired; removed with the code in PR 2")
 def test_status_shows_a_coarse_refresh_token_expiry(
     repo: Path, client_file: Path, google: Any, monkeypatch: pytest.MonkeyPatch
 ) -> None:
@@ -677,6 +699,7 @@ def test_status_shows_a_coarse_refresh_token_expiry(
     assert _google_entry(repo)["oauth"] == {"refresh_token_expires_on": expires_on}
 
 
+@_pytest_retired.mark.skip(reason="mb connect retired; removed with the code in PR 2")
 def test_status_expiry_is_empty_without_a_time_limit_or_when_hand_edited(
     repo: Path, client_file: Path, google: Any
 ) -> None:
@@ -713,6 +736,7 @@ class InterruptingSet:
         monkeypatch.setattr(credential_store_mod.SecretStore, "set", fake_set)
 
 
+@_pytest_retired.mark.skip(reason="mb connect retired; removed with the code in PR 2")
 def test_ctrl_c_before_any_write_says_nothing_was_stored(
     repo: Path, client_file: Path, google: Any, monkeypatch: pytest.MonkeyPatch
 ) -> None:
@@ -730,6 +754,7 @@ def test_ctrl_c_before_any_write_says_nothing_was_stored(
     assert _local_secrets() == {}
 
 
+@_pytest_retired.mark.skip(reason="mb connect retired; removed with the code in PR 2")
 def test_ctrl_c_during_the_grant_write_says_it_may_have_been_stored(
     repo: Path, client_file: Path, google: Any, monkeypatch: pytest.MonkeyPatch
 ) -> None:
@@ -748,6 +773,7 @@ def test_ctrl_c_during_the_grant_write_says_it_may_have_been_stored(
     assert_no_sentinel(result.output)
 
 
+@_pytest_retired.mark.skip(reason="mb connect retired; removed with the code in PR 2")
 def test_ctrl_c_during_the_grant_write_on_reauth(
     repo: Path, client_file: Path, google: Any, monkeypatch: pytest.MonkeyPatch
 ) -> None:
@@ -765,6 +791,7 @@ def test_ctrl_c_during_the_grant_write_on_reauth(
     assert_no_sentinel(result.output)
 
 
+@_pytest_retired.mark.skip(reason="mb connect retired; removed with the code in PR 2")
 def test_ctrl_c_after_grant_write_on_first_sign_in(
     repo: Path, client_file: Path, google: Any, monkeypatch: pytest.MonkeyPatch
 ) -> None:
@@ -785,6 +812,7 @@ def test_ctrl_c_after_grant_write_on_first_sign_in(
     assert_no_sentinel(result.output)
 
 
+@_pytest_retired.mark.skip(reason="mb connect retired; removed with the code in PR 2")
 def test_ctrl_c_after_grant_write_on_reauth(
     repo: Path, client_file: Path, google: Any, monkeypatch: pytest.MonkeyPatch
 ) -> None:
@@ -802,6 +830,7 @@ def test_ctrl_c_after_grant_write_on_reauth(
     assert_no_sentinel(result.output)
 
 
+@_pytest_retired.mark.skip(reason="mb connect retired; removed with the code in PR 2")
 def test_ctrl_c_during_metadata_write(
     repo: Path, client_file: Path, google: Any, monkeypatch: pytest.MonkeyPatch
 ) -> None:
@@ -819,6 +848,7 @@ def test_ctrl_c_during_metadata_write(
     assert "the connection is not set up" in summary
 
 
+@_pytest_retired.mark.skip(reason="mb connect retired; removed with the code in PR 2")
 def test_ctrl_c_after_the_sign_in_finished(
     repo: Path, client_file: Path, google: Any, monkeypatch: pytest.MonkeyPatch
 ) -> None:
@@ -835,6 +865,7 @@ def test_ctrl_c_after_the_sign_in_finished(
     assert "after it finished: the new sign-in is stored and recorded" in summary
 
 
+@_pytest_retired.mark.skip(reason="mb connect retired; removed with the code in PR 2")
 def test_crash_after_grant_write_says_what_is_stored(
     repo: Path, client_file: Path, google: Any, monkeypatch: pytest.MonkeyPatch
 ) -> None:
@@ -852,6 +883,7 @@ def test_crash_after_grant_write_says_what_is_stored(
     assert_no_sentinel(result.output)
 
 
+@_pytest_retired.mark.skip(reason="mb connect retired; removed with the code in PR 2")
 def test_crash_before_any_write_still_goes_to_the_generic_handler(
     repo: Path, client_file: Path, google: Any
 ) -> None:
@@ -866,6 +898,7 @@ def test_crash_before_any_write_still_goes_to_the_generic_handler(
     assert_no_sentinel(result.output)
 
 
+@_pytest_retired.mark.skip(reason="mb connect retired; removed with the code in PR 2")
 def test_user_scope_metadata_failure_points_at_commands_that_work(
     repo: Path, client_file: Path, google: Any, monkeypatch: pytest.MonkeyPatch
 ) -> None:
@@ -896,6 +929,7 @@ def test_user_scope_metadata_failure_points_at_commands_that_work(
     assert renewed.exit_code == 0, renewed.output
 
 
+@_pytest_retired.mark.skip(reason="mb connect retired; removed with the code in PR 2")
 def test_user_scope_metadata_failure_reauth_without_hydrate(
     repo: Path, client_file: Path, google: Any, monkeypatch: pytest.MonkeyPatch
 ) -> None:
@@ -918,6 +952,7 @@ def test_user_scope_metadata_failure_reauth_without_hydrate(
 # --- Leaks -------------------------------------------------------------------
 
 
+@_pytest_retired.mark.skip(reason="mb connect retired; removed with the code in PR 2")
 def test_no_grant_or_minted_token_leaks(
     repo: Path, client_file: Path, google: Any, monkeypatch: pytest.MonkeyPatch, tmp_path: Path
 ) -> None:
@@ -967,6 +1002,7 @@ def test_no_grant_or_minted_token_leaks(
     assert MINTED not in json.dumps(_local_secrets())
 
 
+@_pytest_retired.mark.skip(reason="mb connect retired; removed with the code in PR 2")
 def test_failing_reads_leak_nothing_in_json_errors(
     repo: Path, client_file: Path, google: Any, monkeypatch: pytest.MonkeyPatch
 ) -> None:
