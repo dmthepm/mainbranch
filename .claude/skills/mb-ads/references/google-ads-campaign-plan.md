@@ -41,7 +41,7 @@ Read or ask for:
   national, or multi-location;
 - conversion path: call/booking, Stripe/deposit, lead form, trial, or another
   concrete action;
-- provider readiness from `mb status --json --peek` and `mb connect doctor --json`;
+- provider readiness from `mb status --json --peek`;
 - site readiness from `mb site check "$SITE_REPO" --business-repo "$BUSINESS_REPO" --json`
   when a site repo exists;
 - market-intent research: buyer/search-intent clusters, competitor offers,
@@ -97,13 +97,13 @@ control, label it as playbook opinion and record any fork in the run record.
 Before planning from live account facts, identify which access path actually
 exists:
 
-1. Run `mb status --json --peek` and `mb connect plan` from the business repo.
+1. Run `mb status --json --peek` from the business repo.
 2. If a site repo exists, run `mb site check "$SITE_REPO" --business-repo "$BUSINESS_REPO" --json`.
-3. Treat `mb connect` as the Main Branch readiness and repair surface, not as
-   proof that Google Ads campaign creation is supported from the terminal.
+3. A key in the agent vault is not proof that Google Ads campaign creation is
+   supported from the terminal.
 4. Treat the current Google/Workspace connection as a docs/sheets/drive bridge
-   unless this release's `mb connect list` or `mb connect doctor --json`
-   explicitly reports a Google Ads provider adapter.
+   unless this release's `mb status --json --peek` explicitly reports a Google
+   Ads provider adapter.
 5. Use live Google Ads reads only when an approved runtime tool, MCP server,
    sidecar, or future `mb` adapter is already configured and the operator
    approves read-only account inspection for this business.
@@ -123,8 +123,8 @@ For a first-time or new-offer setup, prerequisite facts are:
 - account history either unavailable, intentionally ignored, or read through
   a sanctioned source.
 
-If `mb connect` reports Google Ads as missing, planned, unsupported, or absent
-from the provider list, do not block copy/plan work. Continue in plan-only mode
+If `mb status --json --peek` reports Google Ads as missing, planned,
+unsupported, or absent from the provider list, do not block copy/plan work. Continue in plan-only mode
 using repo facts, `mb site check`, sanitized exports, and manual Google Ads UI
 steps.
 

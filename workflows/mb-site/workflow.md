@@ -15,7 +15,6 @@ required_mb_commands:
   - mb status --json --peek
   - mb start --json
   - mb doctor repair --plan
-  - mb connect doctor --json
   - mb launch check "$SITE_REPO" --business-repo "$BUSINESS_REPO" --json
   - mb site check "$SITE_REPO" --business-repo "$BUSINESS_REPO" --json
   - mb validate --cross-refs --json
@@ -128,7 +127,6 @@ Supported modes:
 - `mb status --json --peek`
 - `mb start --json`
 - `mb doctor repair --plan`
-- `mb connect doctor --json`
 - `mb launch check "$SITE_REPO" --business-repo "$BUSINESS_REPO" --json`
 - `mb site check "$SITE_REPO" --business-repo "$BUSINESS_REPO" --json`
 - `mb validate --cross-refs --json`
@@ -137,8 +135,10 @@ Supported modes:
 Read `mb status --json --peek` before direct markdown reads in business repo
 mode. Use `mb start --json` when runtime readiness, repo boundary, or handoff
 facts matter. Use `mb doctor repair --plan` when status facts name repair or
-migration blockers. Use `mb connect doctor --json` before any Cloudflare,
-domain, DNS, Pages, custom-domain, deploy, provider, or account-change plan.
+migration blockers. Before any Cloudflare, domain, DNS, Pages, custom-domain,
+deploy, provider, or account-change plan, confirm the Cloudflare token works with
+a read-only check run through `op-exec run`; the token lives in the business's
+1Password agent vault (see docs/connect.md).
 Use `mb launch check "$SITE_REPO" --business-repo "$BUSINESS_REPO" --json` for
 broad local launch truth: app stack, deploy rail, commerce rail, email rail,
 measurement summary, and one recommended smoke. Use `mb site check

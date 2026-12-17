@@ -28,7 +28,7 @@ can read the token file.
   Ads account, never as the owner.
   - Use an **Internal** OAuth consent screen when the business has Workspace.
     External apps in Testing lose refresh tokens after 7 days.
-  - Store the refresh token with `mb connect`, never in a repo or `.mcp.json`.
+  - Store the refresh token in the business's agent vault, never in a repo or `.mcp.json`.
   - Leave `quota_project_id` out of the ADC file; with it set, calls can fail
     with a `serviceusage.serviceUsageConsumer` 403.
 - Prove the credential is read only with one `validateOnly` mutate (for example

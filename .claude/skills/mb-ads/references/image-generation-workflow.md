@@ -49,7 +49,6 @@ Use CLI facts first:
 ```bash
 mb status --json --peek
 mb start --json
-mb connect doctor --json
 mb ads meta summary --json   # only if ready and operator approved
 ```
 
@@ -373,7 +372,7 @@ checked against current primary docs and pinned per run.
 
 ## Detection
 
-At triage use `mb status --json --peek` / `mb connect doctor --json` for provider readiness; those may not prove a media API key exists, so check environment variables only when the selected mode needs generation. If a provider is available, show provider/model, estimated cost, output path and required approval before generating. If not, output text prompts only: "Image prompts saved. Paste them into your chosen image tool, or configure an approved provider before asking Main Branch to generate files directly."
+At triage use `mb status --json --peek` for provider readiness; it may not prove a media API key exists, so check environment variables only when the selected mode needs generation. If a provider is available, show provider/model, estimated cost, output path and required approval before generating. If not, output text prompts only: "Image prompts saved. Paste them into your chosen image tool, or configure an approved provider before asking Main Branch to generate files directly."
 
 ---
 

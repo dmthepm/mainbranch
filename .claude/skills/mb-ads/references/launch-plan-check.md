@@ -25,7 +25,6 @@ From the business repo:
   MCP server, or future `mb` adapter proves read-only access for this business;
 - `docs/google-ads-gtm-conversion-rubric.md`;
 - `mb status --json --peek`;
-- `mb connect plan` or `mb connect doctor --json`;
 - when a site repo exists:
 
 ```bash

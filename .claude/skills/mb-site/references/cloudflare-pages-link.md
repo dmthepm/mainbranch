@@ -14,21 +14,13 @@ Before Cloudflare Pages, DNS, custom-domain, deploy, or domain-purchase work,
 run this from the business repo:
 
 ```bash
-mb connect doctor --json
+op-exec run --env CLOUDFLARE_API_TOKEN=op://<BIZ>-AGENTS/<item>/credential -- \
+  env CF_ACCOUNT_ID=<account id> python3 .claude/skills/mb-site/scripts/verify_live.py cloudflare
 ```
 
-If `provider:cloudflare` is not `ready`, connect the account token before
-continuing. Credential entry happens in the owner's own terminal, because the hidden prompt needs a real terminal; the agent hands off, then resumes its readiness check.
-
-```bash
-mb connect cloudflare --metadata token_type=account --metadata account_id=...
-mb connect test cloudflare
-```
-
-`cfat_` account tokens route automatically when `account_id` metadata is
-present; `token_type=account` stays in the command because it is explicit and
-works on older `mb` versions. User API tokens remain supported as a fallback by
-omitting `token_type=account`.
+If the check fails, connect the account token before continuing. The owner saves the token in the business's agent vault themselves; the agent hands off, then resumes its readiness check.
+Then rerun the check above. Account-scoped (`cfat_`) tokens are preferred; a
+user API token still works as a fallback.
 
 ---
 

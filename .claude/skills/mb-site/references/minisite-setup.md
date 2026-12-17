@@ -19,20 +19,20 @@ Use an empty repo. Do not merge a template into the minisite shape.
 Hard-gate Cloudflare-dependent setup before tool dispatch:
 
 ```bash
-mb connect doctor --json
+op-exec run --env CLOUDFLARE_API_TOKEN=op://<BIZ>-AGENTS/<item>/credential -- \
+  env CF_ACCOUNT_ID=<account id> python3 .claude/skills/mb-site/scripts/verify_live.py cloudflare
 ```
 
-If `provider:cloudflare` is not `ready`, stop and offer three choices:
+If the check fails, stop and offer three choices:
 
-- **connect now (in your own terminal; the token prompt is hidden):** `mb connect cloudflare --metadata token_type=account --metadata account_id=... && mb connect test cloudflare`. Credential entry happens in the owner's own terminal, because the hidden prompt needs a real terminal; the agent hands off, then resumes its readiness check.
+- **connect now:** the owner saves a Cloudflare account token in the business's agent vault themselves (never in chat or a file), then reruns the check above.
 - **continue read-only:** domain availability, naming, brief, and research only; no buy, DNS, Pages, custom-domain, or deploy calls.
 - **skip for now:** record the Cloudflare blocker in the push/site notes and stage a follow-up.
 
 Prefer Cloudflare account-scoped tokens for multi-business operators. User API
 tokens remain supported as a fallback by omitting `token_type=account`.
 
-After `mb connect` reports Cloudflare ready, `verify_live.py` can be used as a
-deeper manual smoke for Cloudflare scopes, zone lookup, and domain-check CLI.
+Once that check passes, `verify_live.py` is also the deeper manual smoke for Cloudflare scopes, zone lookup, and domain-check CLI.
 
 ## 5c. Domain: Existing Or New
 

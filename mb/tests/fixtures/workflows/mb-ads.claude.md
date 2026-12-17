@@ -19,8 +19,6 @@ This snapshot does not replace shipped `.claude/skills/mb-ads/SKILL.md`.
 - `mb status --json --peek`
 - `mb start --json`
 - `mb doctor repair --plan`
-- `mb connect doctor --json`
-- `mb connect plan`
 - `mb launch check "$SITE_REPO" --business-repo "$BUSINESS_REPO" --json`
 - `mb site check "$SITE_REPO" --business-repo "$BUSINESS_REPO" --json`
 - `mb validate --cross-refs --json`

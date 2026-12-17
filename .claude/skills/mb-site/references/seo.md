@@ -101,10 +101,9 @@ plus reputation signals already surface:
 ## The Data Layer (API-first, buy nothing)
 
 Keyword and rank data come from APIs the operator can wire once and automate,
-not from consumer-tool subscriptions. Frame each of these as a future
-`mb connect` provider (like `provider:cloudflare`): planned rail, not yet
-wired — until `mb connect` supports them, the operator holds credentials in
-the environment or keychain. Never ask the operator to paste API keys into
+not from consumer-tool subscriptions. Frame each of these as a planned rail,
+not yet wired: the operator keeps the key in the business's agent vault and
+an agent reads it with `op-exec run`. Never ask the operator to paste API keys into
 chat or public issue text.
 
 **Wire first, in order:**
