@@ -17,7 +17,7 @@ Each business keeps its keys in its own 1Password agent vault. A command gets
 a key only for one run, as an environment variable, through `op-exec run`:
 
 ```bash
-op-exec run --env 'CLOUDFLARE_API_TOKEN=op://<BIZ>-AGENTS/<item>/credential' -- <command>
+op-exec run --env 'CLOUDFLARE_API_TOKEN=op://<BIZ>-AGENTS/<item>/credential' -- COMMAND
 ```
 
 - Repeat `--env 'VAR=op://<vault>/<item>/<field>'` for each key the command needs.

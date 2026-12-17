@@ -81,7 +81,7 @@ shell profile, and never asks you to paste a key into a file or a shell line.
 
 The owner saves a key in the agent vault themselves; the agent hands off, then
 resumes its readiness check. Run a command that needs one with
-`op-exec run --env '<NAME>=op://<BIZ>-AGENTS/<item>/<field>' -- <command>`. See
+`op-exec run --env '<NAME>=op://<BIZ>-AGENTS/<item>/<field>' -- COMMAND`. See
 `mb-think/references/gemini-setup.md` and `mb-think/references/grok-setup.md`.
 
 **Older installs:** an existing `~/.config/vip/env.sh` is left alone and keeps

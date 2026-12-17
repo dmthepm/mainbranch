@@ -556,7 +556,7 @@ def create_payment_link(
             error=StripeError(
                 code="missing_api_key",
                 message="STRIPE_API_KEY is not set in the environment.",
-                suggestion="Keep the Stripe key in the business's agent vault and run this through `op-exec run --env 'STRIPE_API_KEY=op://<BIZ>-AGENTS/<stripe-item>/credential' -- <command>`. " + OWNER_HANDOFF,
+                suggestion="Keep the Stripe key in the business's agent vault and run this through `op-exec run --env 'STRIPE_API_KEY=op://<BIZ>-AGENTS/<stripe-item>/credential' -- COMMAND`. " + OWNER_HANDOFF,
             ),
         )
         sys.exit(emit(env))
@@ -753,7 +753,7 @@ def list_products(offer_slug: str | None, limit: int) -> None:
             error=StripeError(
                 code="missing_api_key",
                 message="STRIPE_API_KEY is not set in the environment.",
-                suggestion="Keep the Stripe key in the business's agent vault and run this through `op-exec run --env 'STRIPE_API_KEY=op://<BIZ>-AGENTS/<stripe-item>/credential' -- <command>`. " + OWNER_HANDOFF,
+                suggestion="Keep the Stripe key in the business's agent vault and run this through `op-exec run --env 'STRIPE_API_KEY=op://<BIZ>-AGENTS/<stripe-item>/credential' -- COMMAND`. " + OWNER_HANDOFF,
             ),
         )
         sys.exit(emit(env))
@@ -839,7 +839,7 @@ def archive_product(product_id: str) -> None:
             error=StripeError(
                 code="missing_api_key",
                 message="STRIPE_API_KEY is not set in the environment.",
-                suggestion="Keep the Stripe key in the business's agent vault and run this through `op-exec run --env 'STRIPE_API_KEY=op://<BIZ>-AGENTS/<stripe-item>/credential' -- <command>`. " + OWNER_HANDOFF,
+                suggestion="Keep the Stripe key in the business's agent vault and run this through `op-exec run --env 'STRIPE_API_KEY=op://<BIZ>-AGENTS/<stripe-item>/credential' -- COMMAND`. " + OWNER_HANDOFF,
             ),
         )
         sys.exit(emit(env))

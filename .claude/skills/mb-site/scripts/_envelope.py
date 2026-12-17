@@ -43,6 +43,8 @@ SCRIPTS_DIR = ".claude/skills/mb-site/scripts"
 def porkbun_command(script_args: str, *, with_cloudflare: bool = False) -> str:
     """The one runnable command that gives `script_args` the Porkbun credential.
 
+    `script_args` is bare, space-separated tokens; each is shell-quoted here.
+
     `with_cloudflare` is for dns.py, which needs the Cloudflare token and account
     id as well; one `op-exec run` resolves both keys, and the non-secret account
     id is set plainly in front of it.
