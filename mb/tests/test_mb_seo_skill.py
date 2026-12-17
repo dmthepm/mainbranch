@@ -95,9 +95,9 @@ def test_setup_pins_and_writes_access_as_requirements() -> None:
     assert "NOT VERIFIED" in text
     flat = _flat(SETUP)
     assert "| 304 |" in flat
-    assert "mb connect openseo-<AGENT> --custom --token-stdin --scope repo" in flat
+    assert "1Password agent vault, one item per agent" in flat
     assert "Claude Code refuses an agent writing its own MCP config" in flat
-    assert '`mb connect test` says "stored, unverified"' in flat
+    assert "a stored key is not a pass on its own" in flat
     assert "A password reset does not revoke keys." in flat
     assert "Self-hosting has no meter or cap." in flat
     assert "Do not run keyword, rank, prompt, or AI checks as tests." in flat
@@ -111,7 +111,7 @@ def test_hardening_covers_password_mode_lessons() -> None:
         "`MCP_RATE_LIMIT`",
         "its own `oseo_` key",
         "The minimum is one day",
-        "`mb connect test` cannot check a custom provider",
+        "A stored key is not a pass on its own.",
         "A redeploy does not remove a Worker secret.",
         "has no sign-out-all control",
         "Self-hosting has no meter and no cap.",
@@ -138,8 +138,9 @@ def test_playbooks_are_linked_from_the_skill_and_handoffs() -> None:
 
 def test_setup_uses_connect_and_keeps_logs_private() -> None:
     flat = _flat(SETUP)
-    assert "mb connect cloudflare-openseo --custom --scope repo" in flat
-    assert "mb connect exec cloudflare-openseo" in flat
+    assert "op-exec run --env CLOUDFLARE_API_TOKEN=" in flat
+    assert 'env -i "${KEEP[@]}" op-exec run' in flat
+    assert "mb connect" not in flat
     assert '--profile "$PROFILE" >"<PRIVATE_LOGS>/deploy.log" 2>&1' in flat
     assert "ALCHEMY_PROFILE=" not in flat
     assert "--print" not in flat
@@ -284,7 +285,7 @@ def test_no_command_puts_a_literal_key_in_a_header() -> None:
         flat = _flat(path)
         assert "unset OPENSEO_MCP_KEY" in flat, path.name
         assert "`claude mcp get" in flat and "literal `${OPENSEO_MCP_KEY}`" in flat, path.name
-        assert "--env OPENSEO_MCP_KEY -- claude" in flat, path.name
+        assert "<openseo-agent-item>/credential' -- claude" in flat, path.name
         assert "missing, empty, invalid and revoked" in flat.lower(), path.name
     flat = _flat(SETUP)
     for text in (
@@ -296,7 +297,7 @@ def test_no_command_puts_a_literal_key_in_a_header() -> None:
         assert text in flat, text
     assert flat.index("unset OPENSEO_MCP_KEY") < flat.index("claude mcp add --transport http")
     assert flat.index("claude mcp add --transport http") < flat.index("claude mcp get")
-    assert flat.index("claude mcp get") < flat.index("--env OPENSEO_MCP_KEY -- claude")
+    assert flat.index("claude mcp get") < flat.index("<openseo-agent-item>/credential' -- claude")
 
 
 def test_first_owner_is_created_behind_protection_in_order() -> None:

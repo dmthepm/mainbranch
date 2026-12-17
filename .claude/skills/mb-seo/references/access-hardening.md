@@ -36,10 +36,10 @@ skipped or reordered:
 3. **The intended owner signs in once through Access.** That inserts the user row
    (`src/middleware/ensure-user/delegated.ts:22-45`).
 4. **Verify the owner's identity.** Owner-run, token from the environment, output
-   to the owner's terminal only. Keys come from environment variables. Fill them with your secret manager (for example 1Password's `op run`) or with `mb connect exec ...`. The examples below use `mb connect exec`; a secret manager that sets the same variables works the same way:
+   to the owner's terminal only. The token comes from the business's 1Password agent vault through `op-exec run`:
 
    ```bash
-   mb connect exec cloudflare-openseo --repo "<BUSINESS_REPO>" --env CLOUDFLARE_API_TOKEN -- \
+   op-exec run --env CLOUDFLARE_API_TOKEN='op://<BIZ>-AGENTS/<cloudflare-item>/credential' -- \
      pnpm exec wrangler d1 execute open-seo-db-selfhost --remote \
      --command 'SELECT id, email FROM user'
    ```
@@ -114,28 +114,15 @@ Credential entry happens in the owner's own terminal, because the hidden prompt 
    one day (86400) and the library maximum is 365 days, so a one-hour test key is
    refused with `EXPIRES_IN_IS_TOO_SMALL`. Read back only the key id and expiry,
    never the key. Record the renewal date and its owner.
-6. **Keys live in `mb connect`.** This is the same owner-terminal route: the
-   owner may pipe the key in from a password manager there instead of typing it,
-   so it never sits in argv, scrollback or shell history:
+6. **Keys live in the business's agent vault.** The owner saves each key there,
+   one item per agent, so it never sits in argv, scrollback or shell history.
+   Never pass a key on a command line or from an expanded variable into argv.
+7. **Test with an MCP `initialize` canary.** A stored key is not a pass on its
+   own. Run the canary through `op-exec run`, with the key on the request's
+   stdin, not in its arguments:
 
    ```bash
-   op read '<KEY_ITEM_REF>' | mb connect openseo-<AGENT> --custom --token-stdin --scope repo
-   ```
-
-   Never type or paste a key into `--token-stdin` at a terminal: stdin is echoed.
-
-   `mb` warns when a shell-expanded credential reaches a child's argv. That
-   warning is correct; read the key from stdin or a file, not from an expanded
-   variable. On Linux the default backend is the Secret Service; without a D-Bus
-   session the store exits 1 and nothing is saved, so set
-   `MB_CONNECT_SECRET_BACKEND` on purpose or run it in a real login session. A
-   nested `mb connect exec` hides the session bus the same way.
-7. **Test with an MCP `initialize` canary.** `mb connect test` cannot check a
-   custom provider; it reports "stored, unverified". Run the canary through
-   `mb connect exec`, with the key on the request's stdin, not in its arguments:
-
-   ```bash
-   mb connect exec openseo-<AGENT> --env OPENSEO_MCP_KEY -- \
+   op-exec run --env OPENSEO_MCP_KEY='op://<BIZ>-AGENTS/<openseo-agent-item>/credential' -- \
      sh -c 'printf "header = \"Authorization: Bearer %s\"\n" "$OPENSEO_MCP_KEY" \
        | curl -sS -o /dev/null -w "%{http_code}\n" -K - \
          -H "Content-Type: application/json" \
@@ -144,8 +131,7 @@ Credential entry happens in the owner's own terminal, because the hidden prompt 
          "<URL>/mcp"'
    ```
 
-   The canary's "a shell expands the credential variable" warning is expected
-   here: `printf` is a shell builtin, so the key never reaches argv.
+   `printf` is a shell builtin, so the key never reaches argv.
 
    **Expected:** 200 with the key. A missing, empty, invalid or revoked key gets
    401. The key gives no app session. Then run `list_projects` once, which costs
@@ -154,7 +140,7 @@ Credential entry happens in the owner's own terminal, because the hidden prompt 
    read from stdin, and returned 200 for two keys.
 8. **The owner adds the MCP entry, with no key in the command.** Claude Code
    refuses an agent writing its own MCP config. The header holds an environment
-   reference, and `mb connect` supplies the value at run time. Required steps, from
+   reference, and `op-exec run` supplies the value at run time. Required steps, from
    the business repo, in this order:
    1. `unset OPENSEO_MCP_KEY`, then `test -z "${OPENSEO_MCP_KEY+x}"` must pass.
    2. Single-quote the header, so argv and shell history hold only the reference:
@@ -170,12 +156,12 @@ Credential entry happens in the owner's own terminal, because the hidden prompt 
       by name for local scope; they do not state it for `--header` on `claude mcp
       add`, so this read-back is the proof.
    4. At run time:
-      `mb connect exec openseo-<AGENT> --repo "<BUSINESS_REPO>" --env OPENSEO_MCP_KEY -- claude`.
+      `op-exec run --env OPENSEO_MCP_KEY='op://<BIZ>-AGENTS/<openseo-agent-item>/credential' -- claude`.
    5. Check missing, empty, invalid and revoked separately (setup step 9, item 5):
       each is not connected and each canary gives 401.
 
-   Custody and rotation are in setup step 9. The key lives in `mb connect` and the
-   password manager, never in the Claude config; same-uid processes can read it
+   Custody and rotation are in setup step 9. The key lives in the agent vault, never
+   in the Claude config; same-uid processes can read it
    while Claude runs, and that boundary is accepted. `headersHelper` is a documented
    alternative only, not the route here.
 9. **The operator secret is gone.** A first deploy or a claim step may need
@@ -257,9 +243,9 @@ unauthorised access: a token needs a signed-in user's consent. Owner requirement
    never values, and read the id from the account first:
 
    ```bash
-   mb connect exec cloudflare-openseo --repo "<BUSINESS_REPO>" --env CLOUDFLARE_API_TOKEN -- \
+   op-exec run --env CLOUDFLARE_API_TOKEN='op://<BIZ>-AGENTS/<cloudflare-item>/credential' -- \
      pnpm exec wrangler kv namespace list
-   mb connect exec cloudflare-openseo --repo "<BUSINESS_REPO>" --env CLOUDFLARE_API_TOKEN -- \
+   op-exec run --env CLOUDFLARE_API_TOKEN='op://<BIZ>-AGENTS/<cloudflare-item>/credential' -- \
      pnpm exec wrangler kv key list --namespace-id <OAUTH_KV_ID> --remote
    ```
 
@@ -277,10 +263,10 @@ unauthorised access: a token needs a signed-in user's consent. Owner requirement
    3. Rerun both lists and confirm nothing is left for that grant.
 
    ```bash
-   mb connect exec cloudflare-openseo --repo "<BUSINESS_REPO>" --env CLOUDFLARE_API_TOKEN -- \
+   op-exec run --env CLOUDFLARE_API_TOKEN='op://<BIZ>-AGENTS/<cloudflare-item>/credential' -- \
      pnpm exec wrangler kv key list --namespace-id <OAUTH_KV_ID> --remote \
      --prefix 'token:<USER_ID>:<GRANT_ID>:'
-   mb connect exec cloudflare-openseo --repo "<BUSINESS_REPO>" --env CLOUDFLARE_API_TOKEN -- \
+   op-exec run --env CLOUDFLARE_API_TOKEN='op://<BIZ>-AGENTS/<cloudflare-item>/credential' -- \
      pnpm exec wrangler kv key delete --namespace-id <OAUTH_KV_ID> --remote '<KEY>'
    ```
 

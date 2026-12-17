@@ -71,9 +71,9 @@ an agent's `oseo_` key. An agent does not depend on a browser login.
 REQUIRED: record the next expiry action and its owner for every key. Renew before
 expiry. Never give a research agent authority to mint its own keys.
 
-REQUIRED: keep keys in `mb connect`, and test them with the MCP `initialize`
-canary in [access-hardening.md](access-hardening.md). `mb connect test` cannot
-verify a custom provider.
+REQUIRED: keep keys in the business's agent vault, and test them with the MCP
+`initialize` canary in [access-hardening.md](access-hardening.md). A stored key
+is not a pass on its own.
 
 SOURCE REVIEW: a missing or changed `Authorization` header, a changed host, or a
 client that caches nothing can interrupt MCP access before expiry. A restart with
