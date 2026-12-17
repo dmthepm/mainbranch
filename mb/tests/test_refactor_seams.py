@@ -76,13 +76,3 @@ def test_extracted_calls_use_connect_bindings(module_name: str) -> None:
         and call.func.id in function_names
     ]
     assert direct_calls == [], "Calls bypass mb.connect bindings: " + ", ".join(direct_calls)
-
-
-def test_provider_status_uses_connect_state_label(
-    monkeypatch: pytest.MonkeyPatch, capsys: pytest.CaptureFixture[str]
-) -> None:
-    monkeypatch.setattr(connect, "state_label", lambda state: "patched label")
-    connect.render_provider_status(
-        {"ok": True, "provider": "github", "account_label": "", "state": "ready"}
-    )
-    assert capsys.readouterr().out == "mb connect status github: ok (patched label)\n"

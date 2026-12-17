@@ -14,7 +14,6 @@ from pathlib import Path
 from typing import Any
 
 import pytest
-import pytest as _pytest_retired
 from typer.testing import CliRunner
 
 from mb import connect, onboard
@@ -130,25 +129,6 @@ def _store_user_scope_provider(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) 
     )
     assert result["ok"] is True
     return disposable
-
-
-@_pytest_retired.mark.skip(reason="mb connect retired; removed with the code in PR 2")
-def test_connect_hydrate_hint_names_the_workspace(
-    tmp_path: Path, business: Path, monkeypatch: pytest.MonkeyPatch
-) -> None:
-    workspace = _store_user_scope_provider(tmp_path, monkeypatch).resolve()
-    before = connect.status_provider("cloudflare", workspace)
-    assert before["state"] == "needs_hydration"
-    command = f"mb connect hydrate --repo {shlex.quote(str(workspace))}"
-    assert before["repair_command"] == command
-    assert before["repair"] == f"Run `{command}` from this workspace."
-    doctor = connect.doctor(workspace)
-    check = next(item for item in doctor["checks"] if item["name"] == "provider:cloudflare")
-    assert check["repair_command"] == command
-    cli = runner.invoke(
-        app, ["connect", "status", "cloudflare", "--repo", str(workspace), "--json"]
-    )
-    assert command in json.dumps(json.loads(cli.stdout))
 
 
 def test_connect_hydrate_hint_inside_the_workspace_keeps_the_bare_command(

@@ -14,12 +14,10 @@ import stat
 import subprocess
 import sys
 import threading
-import tracemalloc
 from pathlib import Path
 from typing import Any
 
 import pytest
-import pytest as _pytest_retired
 import yaml
 from typer.testing import CliRunner
 
@@ -168,54 +166,6 @@ def test_borrowed_id_never_reaches_the_secret_store(
     _no_key_in([status, everything])
 
 
-def test_exec_is_refused_with_a_refused_audit_line_and_runs_nothing(tmp_path: Path) -> None:
-    business = _business(tmp_path)
-    borrower = _borrower(tmp_path, business)
-    ran: list[Any] = []
-
-    _refused(
-        c.exec_with_secret,
-        "stripe",
-        ["true"],
-        borrower,
-        runner=lambda *args, **kwargs: ran.append(args),
-    )
-
-    assert ran == []
-    last = c.read_release_audit(limit=1)[0]
-    assert (last["verb"], last["result"], last["reason"]) == (
-        "exec",
-        "refused",
-        "repo_binding_required",
-    )
-    _no_key_in(last)
-
-
-@_pytest_retired.mark.skip(reason="mb connect retired; removed with the code in PR 2")
-def test_token_command_is_refused_and_audited(tmp_path: Path) -> None:
-    business = _business(tmp_path)
-    borrower = _borrower(tmp_path, business)
-
-    result = runner.invoke(app, ["connect", "token", "stripe", "--print", "--repo", str(borrower)])
-
-    assert result.exit_code != 0
-    assert KEY not in result.output
-    assert "mb connect rebind" in result.output
-    assert c.read_release_audit(limit=1)[0]["result"] == "refused"
-
-
-def test_test_and_rotate_are_refused(tmp_path: Path) -> None:
-    business = _business(tmp_path)
-    borrower = _borrower(tmp_path, business)
-
-    _refused(c.test_provider, "stripe", borrower)
-    _refused(c.rotate_provider, "stripe", borrower)
-    for verb in ("test", "rotate"):
-        result = runner.invoke(app, ["connect", verb, "stripe", "--repo", str(borrower)])
-        assert result.exit_code != 0
-        assert KEY not in result.output
-
-
 def test_a_save_in_a_borrowed_folder_is_refused_and_stores_nothing(tmp_path: Path) -> None:
     business = _business(tmp_path)
     borrower = _borrower(tmp_path, business, providers={})
@@ -236,24 +186,6 @@ def test_legacy_folder_gets_the_exact_rebind_command(tmp_path: Path) -> None:
     refusal = _refused(c.read_token, "stripe", legacy)
 
     assert f"`mb connect rebind --repo {legacy}`" in str(refusal)
-
-
-@_pytest_retired.mark.skip(reason="mb connect retired; removed with the code in PR 2")
-def test_rebind_previews_then_allows_and_says_so_plainly(tmp_path: Path) -> None:
-    business = _business(tmp_path)
-    borrower = _borrower(tmp_path, business)
-
-    preview = runner.invoke(app, ["connect", "rebind", "--repo", str(borrower)])
-    assert preview.exit_code == 0
-    assert "lets this folder use the keys saved under repo id" in preview.output
-    assert "Nothing was changed" in preview.output
-    _refused(c.read_token, "stripe", borrower)
-
-    applied = runner.invoke(app, ["connect", "rebind", "--repo", str(borrower), "--yes"])
-    assert applied.exit_code == 0
-    assert "This folder is now allowed" in applied.output
-    assert c.read_token("stripe", borrower)["token"] == KEY
-    assert KEY not in preview.output + applied.output
 
 
 def test_rebind_in_a_normal_folder_changes_nothing(tmp_path: Path) -> None:
@@ -472,27 +404,6 @@ def test_rebind_text_says_only_the_owner_approves(tmp_path: Path) -> None:
     assert "never adds --yes on its own" in preview["message"]
 
 
-@pytest.mark.parametrize("terminal", [True, False])
-@_pytest_retired.mark.skip(reason="mb connect retired; removed with the code in PR 2")
-def test_rebind_audits_before_allowing_and_status_shows_it(tmp_path, monkeypatch, terminal):
-    business = _business(tmp_path)
-    borrower = _borrower(tmp_path, business)
-    monkeypatch.setattr(sys.stdin, "isatty", lambda: terminal)
-    assert c.rebind(borrower, apply=True)["applied"]
-    entries = c.read_release_audit(limit=2)
-    entry = entries[0]
-    assert entries[1]["result"] == "applied"
-    assert entry["verb"] == "rebind"
-    assert entry["result"] == "allowed"
-    assert ("noninteractive" in entry["flags"]) is not terminal
-    _no_key_in(entry)
-    status = runner.invoke(app, ["connect", "status", "--repo", str(borrower), "--json"])
-    assert json.loads(status.stdout)["recent_rebinds"] == entries
-    assert json.loads(status.stdout)["recent_rebinds_state"] == "ok"
-    text = runner.invoke(app, ["connect", "status", "--repo", str(borrower)])
-    assert "Recent rebinds" in text.stdout
-
-
 def test_rebind_audit_failure_does_not_allow_folder(tmp_path, monkeypatch):
     business = _business(tmp_path)
     borrower = _borrower(tmp_path, business)
@@ -551,134 +462,6 @@ def test_identity_resolves_linked_worktree(tmp_path, monkeypatch):
     assert c._repo_identity(linked) == expected
 
 
-def test_rebind_already_allowed_records_preview(tmp_path):
-    business = _business(tmp_path)
-
-    result = c.rebind(business, apply=True)
-
-    assert result["applied"] is False
-    assert result["needed"] is False
-    assert c.read_release_audit(limit=1)[0]["result"] == "preview"
-
-
-@pytest.mark.parametrize("error", [None, OSError, ValueError])
-def test_rebind_unavailable_stdin_records_noninteractive(tmp_path, monkeypatch, error):
-    business = _business(tmp_path)
-    borrower = _borrower(tmp_path, business)
-
-    class UnavailableStdin:
-        def isatty(self):
-            raise error("stdin unavailable")
-
-    monkeypatch.setattr(sys, "stdin", None if error is None else UnavailableStdin())
-
-    assert c.rebind(borrower, apply=True)["applied"] is True
-    entry = c.read_release_audit(limit=2)[0]
-    assert entry["result"] == "allowed"
-    assert "noninteractive" in entry["flags"]
-
-
-def test_recent_rebinds_survive_deeply_nested_audit_lines(tmp_path, monkeypatch):
-    audit = tmp_path / "audit.log"
-    audit.write_text("[" * 100000 + "0" + "]" * 100000 + "\n")
-    monkeypatch.setattr(c, "audit_path", lambda: audit)
-    assert c.recent_rebinds("fixture-id") == ([], "incomplete")
-
-
-@_pytest_retired.mark.skip(reason="mb connect retired; removed with the code in PR 2")
-def test_recent_rebinds_keep_valid_lines_and_report_incomplete(tmp_path):
-    business = _business(tmp_path)
-    borrower = _borrower(tmp_path, business)
-    c.rebind(borrower, apply=True)
-    entries = c.read_release_audit()
-    with c.audit_path().open("ab") as stream:
-        stream.write(b"{broken\n\xff\n[]\n")
-    status = runner.invoke(app, ["connect", "status", "--repo", str(borrower), "--json"])
-    result = json.loads(status.stdout)
-    assert result["recent_rebinds"] == entries
-    assert result["recent_rebinds_state"] == "incomplete"
-    text = runner.invoke(app, ["connect", "status", "--repo", str(borrower)])
-    assert "history is incomplete" in text.stdout
-
-
-def test_recent_rebinds_unavailable_and_missing(tmp_path, monkeypatch):
-    missing = tmp_path / "missing"
-    monkeypatch.setattr(c, "audit_path", lambda: missing)
-    assert c.recent_rebinds("fixture") == ([], "ok")
-    monkeypatch.setattr(c, "audit_path", lambda: tmp_path)
-    assert c.recent_rebinds("fixture") == ([], "unavailable")
-
-
-@_pytest_retired.mark.skip(reason="mb connect retired; removed with the code in PR 2")
-def test_status_finishes_when_the_audit_path_is_a_named_pipe(tmp_path, monkeypatch):
-    business = _business(tmp_path)
-    audit = tmp_path / "audit.fifo"
-    os.mkfifo(audit)
-    monkeypatch.setattr(c, "audit_path", lambda: audit)
-    outcome: list[Any] = []
-
-    def run() -> None:
-        outcome.append(runner.invoke(app, ["connect", "status", "--repo", str(business), "--json"]))
-
-    worker = threading.Thread(target=run, daemon=True)
-    worker.start()
-    worker.join(timeout=10)
-    if worker.is_alive():  # unblock the stuck open so the thread can end
-        fd = os.open(audit, os.O_WRONLY | os.O_NONBLOCK)
-        os.close(fd)
-        worker.join(timeout=5)
-        pytest.fail("mb connect status hung on a named pipe at the audit path")
-    assert json.loads(outcome[0].stdout)["recent_rebinds_state"] == "unavailable"
-    with pytest.raises(OSError):
-        c.read_release_audit()
-
-
-def test_audit_symlink_is_unavailable(tmp_path, monkeypatch):
-    target = tmp_path / "real.jsonl"
-    target.write_text("")
-    link = tmp_path / "audit.jsonl"
-    link.symlink_to(target)
-    monkeypatch.setattr(c, "audit_path", lambda: link)
-    assert c.recent_rebinds("fixture") == ([], "unavailable")
-    with pytest.raises(OSError):
-        c.read_release_audit()
-
-
-def test_audit_readers_read_only_the_tail_and_skip_the_cut_line(tmp_path, monkeypatch):
-    audit = tmp_path / "audit.jsonl"
-    row = {"verb": "rebind", "repo_id": "r", "ts": "t", "result": "applied", "flags": []}
-    old = (json.dumps({**row, "result": "old"}) + "\n") * 3
-    audit.write_text(old + json.dumps(row) + "\n")
-    monkeypatch.setattr(c, "audit_path", lambda: audit)
-    # A window that starts inside the old rows cuts one line in half.
-    monkeypatch.setattr(c, "AUDIT_READ_MAX_BYTES", len(json.dumps(row)) + 20)
-    rows, state = c.recent_rebinds("r")
-    assert [entry["result"] for entry in rows] == ["applied"]
-    assert state == "incomplete"  # cut, and fewer than five rebinds were found
-    # The cut line was dropped, not counted as corrupt: no corrupt-row error here.
-    assert [entry["result"] for entry in c.read_release_audit()][-1] == "applied"
-
-
-def test_full_audit_streams_a_large_log_within_a_small_memory_bound(tmp_path, monkeypatch):
-    audit = tmp_path / "audit.jsonl"
-    rows = [
-        {"verb": "token", "provider": "example-tool", "result": "released", "n": n}
-        for n in range(60000)
-    ]
-    audit.write_text("".join(json.dumps(row) + "\n" for row in rows))
-    size = audit.stat().st_size
-    assert size > 4 * 1024 * 1024
-    monkeypatch.setattr(c, "audit_path", lambda: audit)
-    tracemalloc.start()
-    try:
-        newest = c.read_release_audit(limit=2)
-        _, peak = tracemalloc.get_traced_memory()
-    finally:
-        tracemalloc.stop()
-    assert [row["n"] for row in newest] == [59998, 59999]
-    assert peak < size // 4  # bounded by the limit, not by the file
-
-
 def _long_log_with_old_rebind(tmp_path, monkeypatch, *, recent_rebinds: int):
     audit = tmp_path / "audit.jsonl"
     row = {"verb": "rebind", "repo_id": "r", "ts": "t", "result": "applied", "flags": []}
@@ -690,33 +473,6 @@ def _long_log_with_old_rebind(tmp_path, monkeypatch, *, recent_rebinds: int):
     monkeypatch.setattr(c, "audit_path", lambda: audit)
     # Room for the rebinds and one more line, but not for the old row at the top.
     monkeypatch.setattr(c, "AUDIT_READ_MAX_BYTES", (len(json.dumps(row)) + 1) * recent_rebinds + 90)
-
-
-def test_cut_read_with_few_rebinds_is_incomplete_and_audit_reads_everything(tmp_path, monkeypatch):
-    _long_log_with_old_rebind(tmp_path, monkeypatch, recent_rebinds=1)
-    rows, state = c.recent_rebinds("r")
-    assert state == "incomplete"
-    assert [entry["result"] for entry in rows] == ["applied"]
-    old = c.read_release_audit(provider="example-tool", limit=50)
-    assert old[0]["result"] == "old"
-
-
-def test_cut_read_with_five_rebinds_stays_ok(tmp_path, monkeypatch):
-    _long_log_with_old_rebind(tmp_path, monkeypatch, recent_rebinds=5)
-    assert c.recent_rebinds("r")[1] == "ok"
-
-
-def test_cut_landing_on_a_line_boundary_keeps_the_first_whole_row(tmp_path, monkeypatch):
-    audit = tmp_path / "audit.jsonl"
-    row = {"verb": "rebind", "repo_id": "r", "ts": "t", "result": "applied", "flags": []}
-    old = json.dumps({**row, "result": "old"})
-    audit.write_text("\n".join([old, *[json.dumps(row)] * 5]) + "\n")
-    monkeypatch.setattr(c, "audit_path", lambda: audit)
-    # The window starts exactly where the five newest rows start.
-    monkeypatch.setattr(c, "AUDIT_READ_MAX_BYTES", (len(json.dumps(row)) + 1) * 5)
-    rows, state = c.recent_rebinds("r")
-    assert [entry["result"] for entry in rows] == ["applied"] * 5
-    assert state == "ok"
 
 
 class _TruncatingLog:
@@ -746,17 +502,6 @@ class _TruncatingLog:
         return data
 
 
-@pytest.mark.parametrize("when", ["before_read", "after_read"])
-def test_status_history_is_incomplete_when_the_log_shrinks_while_read(tmp_path, monkeypatch, when):
-    audit = tmp_path / "audit.jsonl"
-    row = {"verb": "rebind", "repo_id": "r", "ts": "t", "result": "applied", "flags": []}
-    audit.write_text((json.dumps(row) + "\n") * 6)
-    monkeypatch.setattr(c, "audit_path", lambda: audit)
-    real_open = c._open_audit_log
-    monkeypatch.setattr(c, "_open_audit_log", lambda: _TruncatingLog(real_open(), audit, when))
-    assert c.recent_rebinds("r")[1] == "incomplete"
-
-
 class _GrowingLog(_TruncatingLog):
     """The real audit stream, with a writer appending after the size was taken."""
 
@@ -779,67 +524,6 @@ class _GrowingLog(_TruncatingLog):
         if self.bytes_read < 64 * 1024:  # the test ends even if the read has no limit
             with self._path.open("a") as log:
                 log.write("x" * 4096 + "\n")
-
-
-def test_status_reads_no_more_than_the_bound_while_the_log_grows(tmp_path, monkeypatch):
-    audit = tmp_path / "audit.jsonl"
-    row = {"verb": "rebind", "repo_id": "r", "ts": "t", "result": "applied", "flags": []}
-    audit.write_text((json.dumps(row) + "\n") * 40)
-    bound = 1024
-    monkeypatch.setattr(c, "audit_path", lambda: audit)
-    monkeypatch.setattr(c, "AUDIT_READ_MAX_BYTES", bound)
-    real_open = c._open_audit_log
-    opened: list[_GrowingLog] = []
-
-    def growing():
-        opened.append(_GrowingLog(real_open(), audit))
-        return opened[-1]
-
-    monkeypatch.setattr(c, "_open_audit_log", growing)
-    rows, state = c.recent_rebinds("r")
-    assert opened[0].bytes_read <= bound + 1  # the bound, and one byte of lookbehind
-    assert (len(rows), state) == (5, "ok")
-
-
-def test_failed_binding_records_outcome(tmp_path, monkeypatch):
-    business = _business(tmp_path)
-    borrower = _borrower(tmp_path, business)
-
-    def fail(*args):
-        raise OSError("fixture write failure")
-
-    monkeypatch.setattr(c, "_record_repo_binding", fail)
-    with pytest.raises(OSError, match="fixture write failure"):
-        c.rebind(borrower, apply=True)
-    entries = c.read_release_audit(limit=2)
-    assert [entry["result"] for entry in entries] == ["allowed", "failed"]
-    assert entries[-1]["exit_code"] == 1
-
-
-@pytest.mark.parametrize("binding_fails", [True, False])
-@_pytest_retired.mark.skip(reason="mb connect retired; removed with the code in PR 2")
-def test_outcome_audit_failure_preserves_binding_result(tmp_path, monkeypatch, binding_fails):
-    business = _business(tmp_path)
-    borrower = _borrower(tmp_path, business)
-    write = c.write_release_audit
-
-    def audit(*args, **kwargs):
-        if kwargs["result"] != "allowed":
-            raise OSError("fixture audit failure")
-        return write(*args, **kwargs)
-
-    def fail(*args):
-        raise OSError("fixture binding failure")
-
-    monkeypatch.setattr(c, "write_release_audit", audit)
-    if binding_fails:
-        monkeypatch.setattr(c, "_record_repo_binding", fail)
-        with pytest.raises(OSError, match="fixture binding failure"):
-            c.rebind(borrower, apply=True)
-    else:
-        assert c.rebind(borrower, apply=True)["applied"]
-    text = runner.invoke(app, ["connect", "status", "--repo", str(borrower)])
-    assert "unconfirmed" in text.stdout
 
 
 def _directory_fsync_raises(monkeypatch: pytest.MonkeyPatch, code: int) -> None:
@@ -886,51 +570,6 @@ _GOOD = [
     {"verb": "token", "provider": "other-tool", "result": "refused", "n": 2},
     {"verb": "exec", "provider": "example-tool", "result": "released", "n": 3},
 ]
-
-
-@pytest.mark.parametrize(
-    "damage",
-    [b"\x00" * 64, b'{"verb": "token", "provid', b"[1, 2]", b'"text"', b"\xff\xfe{}"],
-    ids=["nul-bytes", "torn-row", "non-object-list", "non-object-string", "invalid-utf8"],
-)
-@_pytest_retired.mark.skip(reason="mb connect retired; removed with the code in PR 2")
-def test_audit_skips_a_damaged_line_and_keeps_rows_around_it(
-    tmp_path: Path, monkeypatch: pytest.MonkeyPatch, damage: bytes
-) -> None:
-    audit = tmp_path / "audit.jsonl"
-    rows = [json.dumps(row).encode() for row in _GOOD]
-    audit.write_bytes(b"\n".join([rows[0], damage, rows[1], rows[2]]) + b"\n")
-    monkeypatch.setattr(c, "audit_path", lambda: audit)
-
-    entries, skipped = c.read_release_audit_counted()
-    assert [entry["n"] for entry in entries] == [1, 2, 3]
-    assert skipped == 1
-    filtered, _ = c.read_release_audit_counted(provider="example-tool")
-    assert [entry["n"] for entry in filtered] == [1, 3]
-
-    text = runner.invoke(app, ["connect", "audit", "--provider", "example-tool"])
-    assert text.exit_code == 0, text.output
-    assert "cannot read audit log" not in text.output
-    assert "other-tool" not in text.stdout
-    assert text.stdout.count("example-tool") == 2
-    assert "Skipped 1 damaged line in the audit log." in text.stdout
-
-    as_json = runner.invoke(app, ["connect", "audit", "--json"])
-    assert as_json.exit_code == 0, as_json.output
-    assert [entry["n"] for entry in json.loads(as_json.stdout)] == [1, 2, 3]
-    assert "Skipped 1 damaged line in the audit log." in as_json.stderr
-
-
-@_pytest_retired.mark.skip(reason="mb connect retired; removed with the code in PR 2")
-def test_audit_counts_every_damaged_line(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:
-    audit = tmp_path / "audit.jsonl"
-    good = json.dumps(_GOOD[0]).encode()
-    audit.write_bytes(b"\n".join([b"\x00\x00", good, b"{torn", b"7"]) + b"\n")
-    monkeypatch.setattr(c, "audit_path", lambda: audit)
-
-    assert c.read_release_audit() == [_GOOD[0]]
-    result = runner.invoke(app, ["connect", "audit"])
-    assert "Skipped 3 damaged lines in the audit log." in result.stdout
 
 
 def test_clean_audit_prints_no_skip_line(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:

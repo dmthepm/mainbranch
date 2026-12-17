@@ -12,7 +12,6 @@ import json
 import os
 import sys
 from collections.abc import Callable
-from contextlib import suppress
 from pathlib import Path
 from typing import Any, NoReturn, TypeVar, cast
 
@@ -26,7 +25,6 @@ from mb import agent_smoke as agent_smoke_mod
 from mb import agent_up as agent_up_mod
 from mb import connect as connect_mod
 from mb import doctor as doctor_mod
-from mb import feedback as feedback_mod
 from mb import init as init_mod
 from mb import issue as issue_mod
 from mb import machine_doctor as machine_doctor_mod
@@ -126,7 +124,7 @@ def _hide_credential_input(exc: Exception, argv: list[str]) -> None:
 
     Click repeats what it could not parse ("No such option: --<text>", an
     unexpected extra argument, an invalid value). Input that could be a
-    credential is replaced with the same marker `mb connect` failures use; an
+    credential is replaced with the same hidden-input marker the credential reads use; an
     ordinary typo such as ``--jsno`` still shows so it can be fixed.
     """
     message = getattr(exc, "message", None)
@@ -147,7 +145,7 @@ class _UsageErrorRedactingGroup(TyperGroup):
     """The `mb` root group: Click usage errors never repeat credential-shaped input.
 
     Every subcommand is parsed inside the root's ``invoke``, so catching here
-    covers `mb`, `mb connect` and their subcommands. Exit code 2 and the
+    covers `mb` and its subcommands. Exit code 2 and the
     usage line are Click's own.
     """
 
@@ -180,7 +178,7 @@ app = typer.Typer(
     invoke_without_command=True,
     add_completion=False,
     # Some supported Typer versions print every frame's local variables in a
-    # crash traceback, which for `mb connect` includes stored credentials.
+    # crash traceback, which for credential-bearing commands includes secrets.
     pretty_exceptions_show_locals=False,
 )
 
@@ -433,24 +431,6 @@ workflow_app = typer.Typer(
 )
 app.add_typer(workflow_app, name="workflow")
 
-CONNECT_EXEC_COMMAND_ARGUMENT = typer.Argument(
-    None,
-    help="With `mb connect exec <provider> --`, the command to run and its arguments.",
-    show_default=False,
-)
-CONNECT_KEEP_ENV_OPTION = typer.Option(
-    None,
-    "--keep-env",
-    help="With exec, retain a named parent variable. Repeatable.",
-)
-
-CONNECT_METADATA_OPTION = typer.Option(
-    [],
-    "--metadata",
-    "-m",
-    help="Non-sensitive provider metadata as key=value. Repeat as needed.",
-)
-
 
 def _version_callback(value: bool) -> None:
     if value:
@@ -463,9 +443,6 @@ def _is_interactive_terminal() -> bool:
 
 
 CONNECT_JSON_SCHEMA = "mainbranch.connect"
-# `mb connect google --oauth --timeout`; kept here so the CLI does not import
-# the OAuth modules until --oauth is used. Matches google_connect.
-GOOGLE_OAUTH_TIMEOUT_DEFAULT = 300
 
 
 def _connect_failure(
@@ -481,7 +458,7 @@ def _connect_failure(
     repair_command: str = "",
     secrets: tuple[str, ...] = (),
 ) -> NoReturn:
-    """Report one `mb connect` failure and exit with ``exit_code``.
+    """Report one credential-command failure and exit with ``exit_code``.
 
     The human text always goes to stderr. With ``--json`` the same failure is
     also written to stdout as one envelope (#973), so a script never reads an
@@ -508,140 +485,6 @@ def _connect_failure(
             payload["backend_state"] = backend_state
         typer.echo(_json_payload(payload, command=command, schema_name=CONNECT_JSON_SCHEMA))
     raise typer.Exit(exit_code)
-
-
-# Verbs that read a business repo's connections. Without --repo they start from
-# the git top level of the current folder. Audit reads a machine-wide log.
-_CONNECT_REPO_ROOT_VERBS = frozenset(
-    {
-        "",
-        "list",
-        "plan",
-        "status",
-        "doctor",
-        "hygiene",
-        "identity",
-        "test",
-        "exec",
-        "rotate",
-        "token",
-        "fingerprint",
-        "policy",
-        "hydrate",
-        "rebind",
-        "remove",
-        "repair",
-    }
-)
-
-
-def _connect_default_repo(target: str, provider: str, *, json_out: bool, flags: list[str]) -> str:
-    """Pick the repo for a connect verb run without --repo."""
-    if target not in _CONNECT_REPO_ROOT_VERBS:
-        return "."
-    try:
-        return str(connect_mod.find_business_repo("."))
-    except connect_mod.ConnectRefusal as exc:
-        if target in {"exec", "token", "fingerprint"}:
-            # Same audit line any other refusal leaves, before anything is read.
-            with suppress(connect_mod.ConnectRefusal):
-                connect_mod.write_release_audit(
-                    target,
-                    provider,
-                    ".",
-                    result="refused",
-                    reason=exc.rule,
-                    exit_code=2,
-                    flags=flags,
-                )
-        _connect_failure(
-            f"mb connect {target}",
-            str(exc),
-            json_out=json_out,
-            exit_code=2,
-            state=exc.rule,
-            rule=exc.rule,
-        )
-
-
-def _connect_usage_exit(command: str, message: str, *, json_out: bool) -> NoReturn:
-    """Exit 2 for a usage error, with a JSON envelope under ``--json``."""
-    _connect_failure(command, message, json_out=json_out, exit_code=2, state="usage_error")
-
-
-def _connect_error_exit(
-    command: str,
-    exc: ValueError,
-    *,
-    code: int = 2,
-    json_out: bool = False,
-    secrets: tuple[str, ...] = (),
-) -> NoReturn:
-    """Exit ``code`` (2 unless a refusal has its own) for a connect error.
-
-    The one place connect refusals are logged. A ``ConnectRefusal`` or a
-    config-boundary error records one refusal line (rule and command only);
-    any other ``ValueError`` records nothing. Library callers that catch
-    refusals themselves never log.
-    """
-    rule = ""
-    if isinstance(exc, connect_mod.ConnectRefusal):
-        feedback_mod.record_refusal(f"connect.{exc.rule}", command)
-        state, rule = "refused", exc.rule
-    elif isinstance(exc, connect_mod.ConfigBoundaryError):
-        feedback_mod.record_refusal("connect.config_boundary", command)
-        state = "config_boundary"
-    elif isinstance(exc, connect_mod.ConfigCorruptError):
-        state = "config_corrupt"
-    else:
-        state = "invalid_request"
-    try:
-        _connect_failure(
-            command,
-            str(exc),
-            json_out=json_out,
-            exit_code=code,
-            state=state,
-            rule=rule,
-            secrets=secrets,
-        )
-    except typer.Exit as exit_exc:
-        raise exit_exc from exc
-
-
-def _connect_runtime_exit(
-    command: str,
-    exc: RuntimeError,
-    *,
-    json_out: bool,
-    secrets: tuple[str, ...] = (),
-) -> NoReturn:
-    """Exit 1 for a credential-backend or other runtime failure."""
-    if isinstance(exc, connect_mod.KeychainError):
-        detail = connect_mod._backend_repair(exc.reason)
-        state = connect_mod.BACKEND_FAILURE_STATE
-        backend_state = exc.reason
-        repair, repair_command = detail["repair"], detail["repair_command"]
-    elif isinstance(exc, connect_mod.MetadataWriteError):
-        state, backend_state, repair, repair_command = "metadata_write_failed", "", "", ""
-    elif isinstance(exc, connect_mod.CredentialBusyError):
-        state, backend_state, repair, repair_command = exc.state, "", "", ""
-    else:
-        state, backend_state, repair, repair_command = "connect_failed", "", "", ""
-    try:
-        _connect_failure(
-            command,
-            str(exc),
-            json_out=json_out,
-            exit_code=1,
-            state=state,
-            backend_state=backend_state,
-            repair=repair,
-            repair_command=repair_command,
-            secrets=secrets,
-        )
-    except typer.Exit as exit_exc:
-        raise exit_exc from exc
 
 
 def _render_launch_screen() -> None:
@@ -1077,27 +920,6 @@ def _stdin_is_tty() -> bool:
     return sys.stdin.isatty()
 
 
-_CONNECT_SUBCOMMANDS = frozenset(
-    {
-        "list",
-        "plan",
-        "status",
-        "doctor",
-        "hygiene",
-        "identity",
-        "test",
-        "exec",
-        "rotate",
-        "token",
-        "fingerprint",
-        "hydrate",
-        "rebind",
-        "remove",
-        "repair",
-    }
-)
-
-
 def _no_secret_traceback(func: _F) -> _F:
     """Turn an unexpected error into a one-line message with no traceback.
 
@@ -1114,10 +936,6 @@ def _no_secret_traceback(func: _F) -> _F:
             raise
         except Exception as exc:
             label = f"mb {func.__name__.removesuffix('_cmd').replace('_', ' ')}"
-            # `mb connect token` (and the other subcommands) name themselves;
-            # only a fixed subcommand name is used, never other input.
-            if kwargs.get("target") in _CONNECT_SUBCOMMANDS:
-                label = f"{label} {kwargs['target']}"
             try:
                 _connect_failure(
                     label,
@@ -1133,141 +951,24 @@ def _no_secret_traceback(func: _F) -> _F:
     return wrapper  # type: ignore[return-value]
 
 
-def _connect_google_oauth(
-    *,
-    target: str,
-    provider: str,
-    repo: str,
-    account_label: str,
-    scope: str,
-    metadata: list[str],
-    client_file: str,
-    client_stdin: bool,
-    reauth: bool,
-    paste: bool,
-    no_browser: bool,
-    port: int,
-    timeout: int,
-    replace_access_token: bool,
-    conflicts: list[str],
-    json_out: bool,
-) -> NoReturn:
-    """`mb connect google --oauth`: the one-time Google sign-in (#1004).
-
-    Runs inside `connect_cmd`, so `_no_secret_traceback` covers it; Ctrl-C
-    gets a fixed line here too, naming what the sign-in had already stored.
-    Every message below is fixed text.
-    """
-    from mb import google_connect as google_connect_mod
-    from mb import google_oauth as google_oauth_mod
-
-    command = "mb connect google"
-    if target != "google" or provider:
-        _connect_usage_exit(
-            "mb connect", "--oauth is only for `mb connect google`", json_out=json_out
-        )
-    if conflicts:
-        _connect_usage_exit(
-            command, f"--oauth cannot be combined with {', '.join(conflicts)}", json_out=json_out
-        )
-    if client_file and client_stdin:
-        _connect_usage_exit(
-            command, "choose one of --client-file and --client-stdin", json_out=json_out
-        )
-    if paste and client_stdin:
-        _connect_usage_exit(
-            command,
-            "--paste reads the redirect from the terminal; pass the client with --client-file",
-            json_out=json_out,
-        )
-    progress = google_connect_mod.Progress()
-    try:
-        if client_file:
-            client_json: str | None = google_connect_mod.read_client_file(client_file)
-        elif client_stdin:
-            client_json = sys.stdin.read(google_connect_mod.CLIENT_JSON_MAX_BYTES + 1)
-        else:
-            client_json = None
-        result = google_connect_mod.bootstrap(
-            repo,
-            client_json=client_json,
-            metadata_pairs=metadata,
-            reauth=reauth,
-            paste=paste,
-            no_browser=no_browser,
-            port=port,
-            timeout=float(timeout),
-            replace_access_token=replace_access_token,
-            account_label=account_label,
-            scope=scope,
-            emit=lambda line: typer.echo(line, err=True),
-            progress=progress,
-        )
-    except KeyboardInterrupt:
-        _connect_failure(
-            command,
-            google_connect_mod.cancelled_message(progress),
-            json_out=json_out,
-            exit_code=130,
-            state="cancelled",
-        )
-    except google_oauth_mod.GoogleOAuthError as exc:
-        _connect_failure(
-            command,
-            f"{exc} Nothing was stored.",
-            json_out=json_out,
-            exit_code=2 if exc.rule == "paste_needs_tty" else 1,
-            state=exc.state,
-            rule=exc.rule,
-            repair=exc.repair,
-            repair_command=exc.repair if exc.repair.startswith("mb ") else "",
-        )
-    except google_connect_mod.GoogleConnectError as exc:
-        _connect_failure(
-            command,
-            str(exc),
-            json_out=json_out,
-            exit_code=1,
-            state=exc.state,
-            rule=exc.rule,
-            backend_state=exc.backend_state,
-        )
-    except (
-        connect_mod.ConnectRefusal,
-        connect_mod.ConfigBoundaryError,
-        connect_mod.ConfigCorruptError,
-    ) as exc:
-        _connect_error_exit(command, exc, json_out=json_out)
-    except connect_mod.KeychainError as exc:
-        _connect_runtime_exit(command, exc, json_out=json_out)
-    except Exception as exc:
-        # Before the first write, `_no_secret_traceback` reports it. After
-        # it, say what is stored; the exception's text is never shown.
-        if not google_connect_mod.wrote_anything(progress):
-            raise
-        _connect_failure(
-            command,
-            google_connect_mod.cancelled_message(
-                progress,
-                lead=f"Google sign-in stopped on an unexpected error ({type(exc).__name__}; "
-                "details are hidden because they may hold a secret)",
-            ),
-            json_out=json_out,
-            exit_code=1,
-            state="unexpected_error",
-        )
-    if json_out:
-        typer.echo(json.dumps(result, indent=2))
-    else:
-        google_connect_mod.render_result(result)
-    raise typer.Exit(0 if result["ok"] else 1)
-
-
 CONNECT_RETIRED_NOTICE = (
     "mb connect is retired. Credentials now live in your business's 1Password agent "
     "vault and are read per account with op-exec: no plaintext files, and no secrets "
     "on the command line. See docs/connect.md."
 )
+
+
+_TRUTHY = frozenset({"1", "true", "yes", "on"})
+
+
+def _retired_json_requested(args: list[str]) -> bool:
+    """``--json`` or ``--json=<truthy>`` anywhere in the retired command's arguments."""
+    for arg in args:
+        if arg == "--json":
+            return True
+        if arg.startswith("--json=") and arg.split("=", 1)[1].strip().lower() in _TRUTHY:
+            return True
+    return False
 
 
 @app.command(
@@ -1283,7 +984,7 @@ def connect_cmd(ctx: typer.Context) -> None:
 
     Touches no vault, keychain, credential file or `.mb/connect.yaml`.
     """
-    json_out = "--json" in ctx.args
+    json_out = _retired_json_requested(ctx.args)
     if json_out:
         typer.echo(json.dumps({"ok": False, "state": "retired", "message": CONNECT_RETIRED_NOTICE}))
     else:

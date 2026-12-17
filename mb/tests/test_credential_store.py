@@ -12,14 +12,12 @@ from types import SimpleNamespace
 from typing import Any
 
 import pytest
-import pytest as _pytest_retired
 import yaml
 from typer.testing import CliRunner
 
 from mb import _credential_helper as helper_mod
 from mb import connect as connect_mod
 from mb import credential_store as store_mod
-from mb.cli import app
 
 runner = CliRunner()
 
@@ -399,28 +397,6 @@ def test_legacy_keyring_metadata_maps_to_native_adapter(
     assert store_mod.SecretStore("keyring").backend == expected
 
 
-@_pytest_retired.mark.skip(reason="mb connect retired; removed with the code in PR 2")
-def test_cli_rejects_unknown_backend_before_writing_metadata(
-    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
-) -> None:
-    monkeypatch.setenv("MAINBRANCH_HOME", str(tmp_path / "home"))
-    monkeypatch.setenv("MB_CONNECT_SECRET_BACKEND", "typo-store")
-    repo = tmp_path / "business"
-    repo.mkdir()
-    secret = "fixture-secret-not-printed"
-
-    result = runner.invoke(
-        app,
-        ["connect", "cloudflare", "--repo", str(repo), "--token-stdin"],
-        input=secret + "\n",
-    )
-
-    assert result.exit_code == 2
-    assert "unknown credential backend" in result.stderr
-    assert secret not in result.stderr
-    assert not (repo / ".mb" / "connect.yaml").exists()
-
-
 def test_foreign_backend_metadata_fails_closed_in_status(
     tmp_path: Path, monkeypatch: pytest.MonkeyPatch
 ) -> None:
@@ -600,7 +576,6 @@ def test_supplied_repo_token_ignores_corrupt_user_scope(
     assert user_scope_path.read_text(encoding="utf-8") == "{not-yaml\n"
 
 
-@_pytest_retired.mark.skip(reason="mb connect retired; removed with the code in PR 2")
 def test_repo_backend_outage_never_falls_back_to_user_scope(
     tmp_path: Path, monkeypatch: pytest.MonkeyPatch
 ) -> None:
@@ -626,31 +601,7 @@ def test_repo_backend_outage_never_falls_back_to_user_scope(
     assert result["state"] == "backend_unavailable"
     assert result["backend_state"] == "keychain_locked"
     assert "user-token" not in json.dumps(result)
-
-    cli = runner.invoke(app, ["connect", "token", "cloudflare", "--print", "--repo", str(repo)])
-    assert cli.exit_code == 1
-    assert cli.stdout == ""
-    assert "login Keychain is locked" in cli.stderr
-    assert "user-token" not in cli.stderr
-
-
-def test_doctor_checks_the_recorded_backend_instead_of_auto(
-    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
-) -> None:
-    monkeypatch.setenv("MAINBRANCH_HOME", str(tmp_path / "home"))
-    monkeypatch.delenv("MB_CONNECT_SECRET_BACKEND", raising=False)
-    monkeypatch.setattr(store_mod.platform, "system", lambda: "Darwin")  # type: ignore[attr-defined]
-    repo = tmp_path / "business"
-    repo.mkdir()
-    connect_mod.connect_provider(
-        "cloudflare", repo, token="fixture-token", secret_backend="local-file"
-    )
-
-    report = connect_mod.doctor(repo)
-    checks = {check["name"]: check for check in report["checks"]}
-
-    assert checks["credential-backend"]["ok"] is True
-    assert "local-file" in checks["credential-backend"]["summary"]
+    assert "login Keychain is locked" in json.dumps(result)
 
 
 def test_provider_test_reuses_first_failed_credential_probe(
@@ -717,7 +668,6 @@ def test_status_all_shares_one_aggregate_credential_deadline(
     assert states == {"keychain_unavailable", "not_checked"}
 
 
-@_pytest_retired.mark.skip(reason="mb connect retired; removed with the code in PR 2")
 def test_token_stdin_and_stdout_preserve_whitespace(
     tmp_path: Path, monkeypatch: pytest.MonkeyPatch
 ) -> None:
@@ -726,19 +676,14 @@ def test_token_stdin_and_stdout_preserve_whitespace(
     repo.mkdir()
     value = "  first line\nsecond line  "
 
-    connected = runner.invoke(
-        app,
-        ["connect", "mercury", "--custom", "--repo", str(repo), "--token-stdin"],
-        input=value + "\n",
-    )
-    read = runner.invoke(app, ["connect", "token", "mercury", "--print", "--repo", str(repo)])
+    connected = connect_mod.connect_provider("mercury", repo, token=value, custom=True)
+    read = connect_mod.read_token("mercury", repo)
 
-    assert connected.exit_code == 0
-    assert read.exit_code == 0
-    assert read.stdout == value
+    assert connected["ok"] is True
+    assert read["ok"] is True
+    assert read["token"] == value
 
 
-@_pytest_retired.mark.skip(reason="mb connect retired; removed with the code in PR 2")
 def test_environment_credential_preserves_whitespace(
     tmp_path: Path, monkeypatch: pytest.MonkeyPatch
 ) -> None:
@@ -746,16 +691,11 @@ def test_environment_credential_preserves_whitespace(
     repo = tmp_path / "business"
     repo.mkdir()
     value = "  fixture-token  "
-    monkeypatch.setenv("CLOUDFLARE_API_TOKEN", value)
+    connected = connect_mod.connect_provider("cloudflare", repo, token=value, source="env")
+    read = connect_mod.read_token("cloudflare", repo)
 
-    connected = runner.invoke(
-        app,
-        ["connect", "cloudflare", "--repo", str(repo), "--from-env"],
-    )
-    read = runner.invoke(app, ["connect", "token", "cloudflare", "--print", "--repo", str(repo)])
-
-    assert connected.exit_code == 0
-    assert read.stdout == value
+    assert connected["ok"] is True
+    assert read["token"] == value
 
 
 class _FakeCollection:

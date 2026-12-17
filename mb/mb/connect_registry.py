@@ -45,12 +45,6 @@ PROBE_PROVIDERS: frozenset[str] = frozenset(
 CONDITIONAL_PROBE_PROVIDERS: frozenset[str] = frozenset({"google"})
 
 
-# `mb connect token` without `--print`, caller policy and env-dump refusals.
-# Distinct from 1 (credential missing or unreadable, store failure) and 2
-# (usage error or other refusals), so a script can tell "refused by design"
-# from "no credential". Stable: documented in docs/connect.md.
-TOKEN_REFUSED_EXIT_CODE = 3
-
 # Optional `google` slot holding one OAuth grant (client and refresh token) as
 # a single credential-store item. Its presence makes the connection OAuth mode.
 GOOGLE_OAUTH_GRANT_SLOT = "oauth_grant"
@@ -229,77 +223,6 @@ PROVIDERS: tuple[Provider, ...] = (
     ),
 )
 
-PROVIDER_GUIDANCE: dict[str, dict[str, Any]] = {
-    "github": {
-        "priority": 1,
-        "why": (
-            "GitHub is the task, proposal, review, and shipped-work layer for the business repo."
-        ),
-        "use_when": (
-            "Use for daily task tracking, public issue drafts, pull requests, reviews, "
-            "and team visibility."
-        ),
-        "defer_when": (
-            "You can start solo local setup without it, but issue, proposal, and team "
-            "loops will be limited."
-        ),
-        "status_command": "mb connect doctor --json",
-    },
-    "cloudflare": {
-        "priority": 2,
-        "why": (
-            "Cloudflare is the default low-lock-in rail for sites, DNS, Pages, and future Workers."
-        ),
-        "use_when": (
-            "Use when the business needs a landing page, custom domain, deploy, or DNS check."
-        ),
-        "defer_when": "Defer until you are ready to publish or connect a domain.",
-        "status_command": "mb connect doctor --json",
-    },
-    "google": {
-        "priority": 3,
-        "why": (
-            "Google/Workspace is the bridge for existing Docs, Sheets, Drive, and workspace assets."
-        ),
-        "use_when": (
-            "Use when the business has source material in Google Drive or needs "
-            "spreadsheet/docs context."
-        ),
-        "defer_when": (
-            "Do not connect it just because a Google account exists; connect it when "
-            "a workflow needs it."
-        ),
-        "status_command": "mb connect doctor --json",
-    },
-    "meta": {
-        "priority": 4,
-        "why": (
-            "Meta Ads readiness lets ad workflows use account, campaign, insights, "
-            "creative, and pixel context through Meta's official Ads CLI."
-        ),
-        "use_when": (
-            "Use when the business is generating, reviewing, or learning from Meta/Facebook ads. "
-            "Main Branch stores the token outside the repo and only treats live account "
-            "access as ready after read-only CLI smoke passes."
-        ),
-        "defer_when": (
-            "Defer for organic, research, or site work that does not need ad-account facts."
-        ),
-        "status_command": "mb connect doctor --json",
-    },
-    "apify": {
-        "priority": 5,
-        "why": (
-            "Apify is the optional research sidecar for scraping, YouTube, Instagram, "
-            "and web mining."
-        ),
-        "use_when": (
-            "Use when research or organic workflows need structured external data collection."
-        ),
-        "defer_when": "Defer for first-pass reference setup or local-only thinking.",
-        "status_command": "mb connect doctor --json",
-    },
-}
 
 META_SETUP_REQUIREMENTS = (
     "Meta Business Portfolio / Business Manager access",

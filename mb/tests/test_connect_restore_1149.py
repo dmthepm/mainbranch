@@ -6,7 +6,6 @@ import json
 from pathlib import Path
 from typing import Any
 
-import pytest as _pytest_retired
 import yaml
 from typer.testing import CliRunner
 
@@ -62,81 +61,6 @@ def _first(repo: Path, provider: str, *, custom: bool = False) -> dict[str, Any]
     )
 
 
-@_pytest_retired.mark.skip(reason="mb connect retired; removed with the code in PR 2")
-def test_custom_restore_without_flags_keeps_label_and_metadata(tmp_path, monkeypatch) -> None:
-    repo = _env(monkeypatch, tmp_path)
-    first = _first(repo, "examplehook", custom=True)
-    assert "reconnect" not in first
-    second = _store(repo, "examplehook")
-    entry = _entry(repo, "examplehook")
-    assert entry["account_label"] == "Example Co"
-    assert entry["metadata"] == {"account_id": "acct-1", "api_user": "svc"}
-    assert second["status"]["account_label"] == "Example Co"
-    assert second["reconnect"] == {
-        "account_label": "kept",
-        "metadata": {"kept": ["account_id", "api_user"], "set": [], "removed": []},
-    }
-
-
-@_pytest_retired.mark.skip(reason="mb connect retired; removed with the code in PR 2")
-def test_custom_restore_with_account_replaces_label_only(tmp_path, monkeypatch) -> None:
-    repo = _env(monkeypatch, tmp_path)
-    _first(repo, "examplehook", custom=True)
-    second = _store(repo, "examplehook", "--account", "Other Co", custom=True)
-    entry = _entry(repo, "examplehook")
-    assert entry["account_label"] == "Other Co"
-    assert entry["metadata"] == {"account_id": "acct-1", "api_user": "svc"}
-    assert second["reconnect"]["account_label"] == "replaced"
-
-
-@_pytest_retired.mark.skip(reason="mb connect retired; removed with the code in PR 2")
-def test_account_empty_clears_label(tmp_path, monkeypatch) -> None:
-    repo = _env(monkeypatch, tmp_path)
-    _first(repo, "examplehook", custom=True)
-    second = _store(repo, "examplehook", "--account", "")
-    assert _entry(repo, "examplehook")["account_label"] == ""
-    assert _entry(repo, "examplehook")["metadata"] == {"account_id": "acct-1", "api_user": "svc"}
-    assert second["reconnect"]["account_label"] == "cleared"
-
-
-@_pytest_retired.mark.skip(reason="mb connect retired; removed with the code in PR 2")
-def test_registry_provider_restore_keeps_label_and_metadata(tmp_path, monkeypatch) -> None:
-    repo = _env(monkeypatch, tmp_path)
-    _first(repo, "cloudflare")
-    _store(repo, "cloudflare")
-    entry = _entry(repo, "cloudflare")
-    assert entry["account_label"] == "Example Co"
-    assert entry["metadata"] == {"account_id": "acct-1", "api_user": "svc"}
-    replaced = _store(repo, "cloudflare", "--account", "Other Co")
-    assert _entry(repo, "cloudflare")["account_label"] == "Other Co"
-    assert _entry(repo, "cloudflare")["metadata"]["account_id"] == "acct-1"
-    assert replaced["reconnect"]["account_label"] == "replaced"
-
-
-@_pytest_retired.mark.skip(reason="mb connect retired; removed with the code in PR 2")
-def test_metadata_update_and_removal_on_restore(tmp_path, monkeypatch) -> None:
-    repo = _env(monkeypatch, tmp_path)
-    _first(repo, "examplehook", custom=True)
-    result = _store(
-        repo,
-        "examplehook",
-        "--metadata",
-        "account_id=acct-2",
-        "--metadata",
-        "api_user=",
-        "--metadata",
-        "region=eu",
-    )
-    entry = _entry(repo, "examplehook")
-    assert entry["metadata"] == {"account_id": "acct-2", "region": "eu"}
-    assert entry["account_label"] == "Example Co"
-    assert result["reconnect"]["metadata"] == {
-        "kept": [],
-        "set": ["account_id", "region"],
-        "removed": ["api_user"],
-    }
-
-
 def test_user_scope_restore_keeps_record_from_another_workspace(tmp_path, monkeypatch) -> None:
     repo = _env(monkeypatch, tmp_path)
     other = tmp_path / "workspace"
@@ -178,58 +102,6 @@ def _edit(repo: Path, *args: str, ok: bool = True) -> dict[str, Any]:
     return payload
 
 
-@_pytest_retired.mark.skip(reason="mb connect retired; removed with the code in PR 2")
-def test_first_tokenless_connect_unchanged(tmp_path, monkeypatch) -> None:
-    repo = _env(monkeypatch, tmp_path)
-    first = _store(repo, "examplehook", "--metadata", "gone=", custom=True)
-    assert "reconnect" not in first
-    assert _entry(repo, "examplehook")["metadata"] == {"gone": ""}
-    fresh = tmp_path / "fresh"
-    fresh.mkdir()
-    out = _edit(
-        fresh, "--custom", "--account", "Only", "--metadata", "k=v", "--metadata", "z=", ok=False
-    )
-    assert "reconnect" not in out
-    assert _entry(fresh, "examplehook")["account_label"] == "Only"
-    assert _entry(fresh, "examplehook")["metadata"] == {"k": "v", "z": ""}
-
-
-@_pytest_retired.mark.skip(reason="mb connect retired; removed with the code in PR 2")
-def test_tokenless_metadata_edit_keeps_label_and_other_keys(tmp_path, monkeypatch) -> None:
-    repo = _env(monkeypatch, tmp_path)
-    _first(repo, "examplehook", custom=True)
-    out = _edit(repo, "--custom", "--metadata", "region=eu", "--metadata", "api_user=")
-    entry = _entry(repo, "examplehook")
-    assert entry["metadata"] == {"account_id": "acct-1", "region": "eu"}
-    assert entry["account_label"] == "Example Co"
-    assert entry["connected"] is True
-    assert entry["secrets"]
-    assert out["reconnect"]["metadata"]["removed"] == ["api_user"]
-
-
-@_pytest_retired.mark.skip(reason="mb connect retired; removed with the code in PR 2")
-def test_tokenless_account_alone_keeps_metadata_and_clear_works(tmp_path, monkeypatch) -> None:
-    repo = _env(monkeypatch, tmp_path)
-    _first(repo, "examplehook", custom=True)
-    _edit(repo, "--account", "Other Co")
-    assert _entry(repo, "examplehook")["account_label"] == "Other Co"
-    assert _entry(repo, "examplehook")["metadata"] == {"account_id": "acct-1", "api_user": "svc"}
-    _edit(repo, "--account", "")
-    assert _entry(repo, "examplehook")["account_label"] == ""
-    assert _entry(repo, "examplehook")["metadata"] == {"account_id": "acct-1", "api_user": "svc"}
-
-
-@_pytest_retired.mark.skip(reason="mb connect retired; removed with the code in PR 2")
-def test_tokenless_scope_change_keeps_label_and_metadata(tmp_path, monkeypatch) -> None:
-    repo = _env(monkeypatch, tmp_path)
-    _first(repo, "examplehook", custom=True)
-    _edit(repo, "--scope", "user")
-    entry = _entry(repo, "examplehook")
-    assert entry["scope"] == "user"
-    assert entry["account_label"] == "Example Co"
-    assert entry["metadata"] == {"account_id": "acct-1", "api_user": "svc"}
-
-
 def _restore_refusal(repo: Path, kept_mode: str, key_prefix: str) -> dict[str, Any]:
     other = "test" if kept_mode == "live" else "live"
     _store(repo, "stripe", "--metadata", f"mode={kept_mode}", token=f"sk_{kept_mode}_" + "a" * 24)
@@ -242,53 +114,6 @@ def _restore_refusal(repo: Path, kept_mode: str, key_prefix: str) -> dict[str, A
     assert f"sk_{other}_" + "a" * 24 not in result.output
     payload: dict[str, Any] = json.loads(result.stdout)
     return payload
-
-
-@_pytest_retired.mark.skip(reason="mb connect retired; removed with the code in PR 2")
-def test_restore_kept_live_refuses_test_key_names_fix(tmp_path, monkeypatch) -> None:
-    repo = _env(monkeypatch, tmp_path)
-    payload = _restore_refusal(repo, "live", "sk_test_")
-    assert payload["rule"] == "stripe_mode_mismatch"
-    assert "`--metadata mode=test`" in payload["summary"]
-
-
-@_pytest_retired.mark.skip(reason="mb connect retired; removed with the code in PR 2")
-def test_restore_kept_test_refuses_live_key_names_fix(tmp_path, monkeypatch) -> None:
-    repo = _env(monkeypatch, tmp_path)
-    payload = _restore_refusal(repo, "test", "sk_live_")
-    assert payload["rule"] == "stripe_mode_mismatch"
-    assert "`--metadata mode=live`" in payload["summary"]
-
-
-@_pytest_retired.mark.skip(reason="mb connect retired; removed with the code in PR 2")
-def test_secret_like_key_names_stay_out_of_reconnect(tmp_path, monkeypatch) -> None:
-    repo = _env(monkeypatch, tmp_path)
-    _store(repo, "examplehook", custom=True, token="first-token")
-    path = repo / ".mb" / "connect.yaml"
-    data = yaml.safe_load(path.read_text(encoding="utf-8"))
-    data["providers"]["examplehook"]["metadata"] = {"api_secret_x": "v", "account_id": "a"}
-    path.write_text(yaml.safe_dump(data), encoding="utf-8")
-    result = _store(repo, "examplehook")
-    assert result["reconnect"]["metadata"]["kept"] == ["account_id"]
-
-
-@_pytest_retired.mark.skip(reason="mb connect retired; removed with the code in PR 2")
-def test_secret_shaped_key_names_stay_out_of_reconnect(tmp_path, monkeypatch) -> None:
-    # Built at run time so no secret-shaped literal sits in the source.
-    sentinel = "ghp_" + "A" * 36
-    assert connect_mod.metadata_value_rule(sentinel)
-    repo = _env(monkeypatch, tmp_path)
-    _store(repo, "examplehook", custom=True, token="first-token")
-    path = repo / ".mb" / "connect.yaml"
-    data = yaml.safe_load(path.read_text(encoding="utf-8"))
-    data["providers"]["examplehook"]["metadata"] = {sentinel: "legacy", "account_id": "a"}
-    path.write_text(yaml.safe_dump(data), encoding="utf-8")
-    result = runner.invoke(
-        app, ["connect", "examplehook", "--repo", str(repo), "--token", "t2", "--json"]
-    )
-    assert result.exit_code == 0, result.output
-    assert sentinel not in result.output
-    assert json.loads(result.stdout)["reconnect"]["metadata"]["kept"] == ["account_id"]
 
 
 def test_reconnect_lists_drop_secret_shaped_keys_in_every_list() -> None:
