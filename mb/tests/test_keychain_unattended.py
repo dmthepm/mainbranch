@@ -129,6 +129,39 @@ class _RecordingHelper:
         monkeypatch.setattr(store_mod, "subprocess", _fake_subprocess(self.run))
 
 
+def test_every_unattended_caller_reads_with_interaction_off(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    repo = _keychain_repo(tmp_path, monkeypatch)
+    helper = _RecordingHelper()
+    helper.install(monkeypatch)
+    monkeypatch.setattr(
+        connect_mod,
+        "_validate_with_provider",
+        lambda provider, secret, metadata=None, **kwargs: {
+            "ok": True,
+            "state": "ready",
+            "checked_at": "2026-01-01T00:00:00Z",
+            "provider_verified": True,
+            "summary": "fixture",
+        },
+    )
+
+    connect_mod.connect_provider("resend", repo, token="re_rotated")
+    connect_mod.status_provider("cloudflare", repo)
+    connect_mod.status_all(repo)
+    connect_mod.test_provider("cloudflare", repo)
+    connect_mod.read_token("cloudflare", repo)
+    token, account_id, error = fleet_mod._cloudflare_credentials("cloudflare", repo, "hub-a")
+
+    assert (token, account_id, error) == ("fixture", "acct-1", "")
+    actions = {call["action"] for call in helper.calls}
+    assert {"get", "set"} <= actions
+    for call in helper.calls:
+        assert call["payload"]["interactive"] is False, call["action"]
+        assert call["timeout"] <= store_mod.CREDENTIAL_HELPER_TIMEOUT_SECONDS
+
+
 # Calls that carry `interactive` into the keychain helper.
 CREDENTIAL_CALLS = {
     "_run_helper",
