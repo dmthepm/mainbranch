@@ -17,10 +17,10 @@ Each business keeps its keys in its own 1Password agent vault. A command gets
 a key only for one run, as an environment variable, through `op-exec run`:
 
 ```bash
-op-exec run --env CLOUDFLARE_API_TOKEN=op://<BIZ>-AGENTS/<item>/credential -- <command>
+op-exec run --env 'CLOUDFLARE_API_TOKEN=op://<BIZ>-AGENTS/<item>/credential' -- <command>
 ```
 
-- Repeat `--env VAR=op://<vault>/<item>/<field>` for each key the command needs.
+- Repeat `--env 'VAR=op://<vault>/<item>/<field>'` for each key the command needs.
 - The value is resolved for that run. It never reaches the command line, a
   file, stdout, or chat. Only variable names and `op://` references appear in
   files and messages, and public text uses placeholders such as `<BIZ>-AGENTS`.
@@ -53,9 +53,9 @@ and from non-secret facts: `MB_GOOGLE_GRANTED` (comma-separated, for example
 
 ```bash
 MB_GOOGLE_GRANTED=search_console,ga4 MB_GOOGLE_SEARCH_CONSOLE_SITE=sc-domain:example.com \
-  op-exec run --env MB_GOOGLE_CLIENT_ID=op://<BIZ>-AGENTS/<item>/client_id \
-  --env MB_GOOGLE_CLIENT_SECRET=op://<BIZ>-AGENTS/<item>/client_secret \
-  --env MB_GOOGLE_REFRESH_TOKEN=op://<BIZ>-AGENTS/<item>/refresh_token \
+  op-exec run --env 'MB_GOOGLE_CLIENT_ID=op://<BIZ>-AGENTS/<item>/client_id' \
+  --env 'MB_GOOGLE_CLIENT_SECRET=op://<BIZ>-AGENTS/<item>/client_secret' \
+  --env 'MB_GOOGLE_REFRESH_TOKEN=op://<BIZ>-AGENTS/<item>/refresh_token' \
   -- mb google sc sitemaps list --json
 ```
 

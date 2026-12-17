@@ -32,8 +32,8 @@ See [`cloudflare-pages-link.md`](cloudflare-pages-link.md) for the full walkthro
 Run it through `op-exec run` so the token comes from the business's agent vault:
 
 ```bash
-op-exec run --env CLOUDFLARE_API_TOKEN=op://<BIZ>-AGENTS/<item>/credential -- \
-  env CF_ACCOUNT_ID=<account id> python3 .claude/skills/mb-site/scripts/verify_live.py cloudflare
+op-exec run --env 'CLOUDFLARE_API_TOKEN=op://<BIZ>-AGENTS/<item>/credential' -- \
+  env CF_ACCOUNT_ID='<account id>' python3 .claude/skills/mb-site/scripts/verify_live.py cloudflare
 ```
 
 If it reports `CLOUDFLARE_API_TOKEN not set` or an auth failure, the vault item

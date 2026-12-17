@@ -104,7 +104,7 @@ file, or a shell line. The agent hands off, then resumes its readiness check.
 Run anything that needs it through `op-exec run`:
 
 ```bash
-op-exec run --env XAI_API_KEY=op://<BIZ>-AGENTS/<item>/credential -- python3 test_grok.py
+op-exec run --env 'XAI_API_KEY=op://<BIZ>-AGENTS/<item>/credential' -- python3 test_grok.py
 ```
 
 ### 4. Test X Search
@@ -132,7 +132,7 @@ print(response.content)
 Run it:
 
 ```bash
-op-exec run --env XAI_API_KEY=op://<BIZ>-AGENTS/<item>/credential -- python3 test_grok.py
+op-exec run --env 'XAI_API_KEY=op://<BIZ>-AGENTS/<item>/credential' -- python3 test_grok.py
 ```
 
 If you see actual X posts with handles and timestamps, X search is working.
@@ -178,7 +178,7 @@ belongs to one business, so register the server from that business repo with
 
 ```bash
 cd path/to/my-business
-claude mcp add grok-x-insights --scope project -- op-exec run --env GROK_API_KEY=op://<BIZ>-AGENTS/<item>/credential -- node ~/grok-x-insights-mcp/dist/index.js
+claude mcp add grok-x-insights --scope project -- op-exec run --env 'GROK_API_KEY=op://<BIZ>-AGENTS/<item>/credential' -- node ~/grok-x-insights-mcp/dist/index.js
 ```
 
 ### 5. Verify

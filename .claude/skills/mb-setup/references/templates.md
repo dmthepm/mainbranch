@@ -631,7 +631,7 @@ secret values, ids, or item names.
 2. **The business's 1Password agent vault + `op-exec run` = THE agent path**
    (reliable, unattended). One-time move from the password manager into the
    agent vault — never printed. Scripts use the key through
-   `op-exec run --env <VAR>=op://<vault>/<item>/<field> -- <command>`; the value
+   `op-exec run --env '<VAR>=op://<vault>/<item>/<field>' -- <command>`; the value
    is resolved per run and never reaches stdout or disk.
 3. **Platform runtime secrets** (e.g. Workers/Pages bindings) are
    write-only — verify by behavior, not read-back.

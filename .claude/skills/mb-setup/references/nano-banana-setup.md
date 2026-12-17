@@ -39,7 +39,7 @@ repo and make it executable:
 
 ```bash
 #!/bin/sh
-exec op-exec run --env GOOGLE_API_KEY=op://<BIZ>-AGENTS/<item>/credential -- npx nano-banana-mcp
+exec op-exec run --env 'GOOGLE_API_KEY=op://<BIZ>-AGENTS/<item>/credential' -- npx nano-banana-mcp
 ```
 
 Then register it from the business repo:

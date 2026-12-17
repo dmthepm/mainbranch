@@ -14,8 +14,8 @@ Before Cloudflare Pages, DNS, custom-domain, deploy, or domain-purchase work,
 run this from the business repo:
 
 ```bash
-op-exec run --env CLOUDFLARE_API_TOKEN=op://<BIZ>-AGENTS/<item>/credential -- \
-  env CF_ACCOUNT_ID=<account id> python3 .claude/skills/mb-site/scripts/verify_live.py cloudflare
+op-exec run --env 'CLOUDFLARE_API_TOKEN=op://<BIZ>-AGENTS/<item>/credential' -- \
+  env CF_ACCOUNT_ID='<account id>' python3 .claude/skills/mb-site/scripts/verify_live.py cloudflare
 ```
 
 If the check fails, connect the account token before continuing. The owner saves the token in the business's agent vault themselves; the agent hands off, then resumes its readiness check.

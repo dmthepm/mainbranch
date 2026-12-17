@@ -54,7 +54,7 @@ The setup path follows Meta's CLI docs:
    agent hands off, then resumes its readiness check. Never take the token in
    chat or write it to a file.
 4. Verify with a read-only call that gets the token as `ACCESS_TOKEN`:
-   `op-exec run --env ACCESS_TOKEN=op://<BIZ>-AGENTS/<item>/credential -- meta auth status`.
+   `op-exec run --env 'ACCESS_TOKEN=op://<BIZ>-AGENTS/<item>/credential' -- meta auth status`.
 
 The CLI uses this precedence: CLI flag, environment variable, project `.env`,
 then user-level `~/.config/meta/`.

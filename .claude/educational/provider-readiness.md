@@ -159,8 +159,8 @@ run. `AD_ACCOUNT_ID` (the `act_` ad account ID) and `BUSINESS_ID` (the Business
 portfolio ID) are not secret and can be set plainly:
 
 ```bash
-AD_ACCOUNT_ID=<act_id> op-exec run \
-  --env ACCESS_TOKEN=op://<BIZ>-AGENTS/<item>/credential -- meta auth status
+AD_ACCOUNT_ID='<act_id>' op-exec run \
+  --env 'ACCESS_TOKEN=op://<BIZ>-AGENTS/<item>/credential' -- meta auth status
 ```
 
 Raw tokens and raw provider responses do not belong in tracked files.

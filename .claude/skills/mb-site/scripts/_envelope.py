@@ -17,6 +17,7 @@ from __future__ import annotations
 
 import json
 import os
+import shlex
 import sys
 from typing import Literal
 
@@ -46,7 +47,8 @@ def porkbun_command(script_args: str, *, with_cloudflare: bool = False) -> str:
     id as well; one `op-exec run` resolves both keys, and the non-secret account
     id is set plainly in front of it.
     """
-    script = f"-- python3 {SCRIPTS_DIR}/{script_args}"
+    quoted = " ".join(shlex.quote(part) for part in f"{SCRIPTS_DIR}/{script_args}".split())
+    script = f"-- python3 {quoted}"
     if not with_cloudflare:
         return f"op-exec run --env 'PORKBUN_CREDENTIALS={PORKBUN_REF}' {script}"
     return (

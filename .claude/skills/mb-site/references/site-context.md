@@ -17,8 +17,8 @@ Deploy target is Cloudflare Pages.
 Hard-gate Cloudflare-dependent work with:
 
 ```bash
-op-exec run --env CLOUDFLARE_API_TOKEN=op://<BIZ>-AGENTS/<item>/credential -- \
-  env CF_ACCOUNT_ID=<account id> python3 .claude/skills/mb-site/scripts/verify_live.py cloudflare
+op-exec run --env 'CLOUDFLARE_API_TOKEN=op://<BIZ>-AGENTS/<item>/credential' -- \
+  env CF_ACCOUNT_ID='<account id>' python3 .claude/skills/mb-site/scripts/verify_live.py cloudflare
 ```
 
 If the check fails, do not run domain buy, DNS, Pages, custom-domain, or

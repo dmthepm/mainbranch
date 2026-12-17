@@ -48,6 +48,8 @@ PRODUCT_NAMES = {SEARCH_CONSOLE: "Search Console", GA4: "Analytics (GA4)"}
 ENV_GRANTED = "MB_GOOGLE_GRANTED"
 ENV_SITE = "MB_GOOGLE_SEARCH_CONSOLE_SITE"
 ENV_PROPERTY = "MB_GOOGLE_GA4_PROPERTY_ID"
+# Where an env sign-in is fixed: the values, never a retired command.
+ENV_VAULT_HINT = "Replace the MB_GOOGLE_* values in the business's agent vault (docs/connect.md)."
 
 SC_QUERY_URL = "https://www.googleapis.com/webmasters/v3/sites/{site}/searchAnalytics/query"
 SC_SITEMAPS_URL = "https://www.googleapis.com/webmasters/v3/sites/{site}/sitemaps"
@@ -842,9 +844,10 @@ def _call(
             http_status=status,
         )
     failure = _failure(conn.product, status, payload, quota_advice=quota_advice)
-    if conn.source == "env" and failure.repair_command == gc.REAUTH_COMMAND:
+    if conn.source == "env" and "mb connect" in failure.repair_command:
         # An env sign-in is replaced in the vault, not with the retired sign-in command.
         failure.repair_command = ""
+        failure.args = (f"{failure.args[0]} {ENV_VAULT_HINT}",)
     raise failure
 
 

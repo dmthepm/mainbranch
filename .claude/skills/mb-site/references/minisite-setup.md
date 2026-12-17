@@ -19,8 +19,8 @@ Use an empty repo. Do not merge a template into the minisite shape.
 Hard-gate Cloudflare-dependent setup before tool dispatch:
 
 ```bash
-op-exec run --env CLOUDFLARE_API_TOKEN=op://<BIZ>-AGENTS/<item>/credential -- \
-  env CF_ACCOUNT_ID=<account id> python3 .claude/skills/mb-site/scripts/verify_live.py cloudflare
+op-exec run --env 'CLOUDFLARE_API_TOKEN=op://<BIZ>-AGENTS/<item>/credential' -- \
+  env CF_ACCOUNT_ID='<account id>' python3 .claude/skills/mb-site/scripts/verify_live.py cloudflare
 ```
 
 If the check fails, stop and offer three choices:

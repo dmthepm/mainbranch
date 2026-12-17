@@ -61,7 +61,7 @@ python3 -c "import xai_sdk" 2>/dev/null && echo "GROK_SDK=true"
 
 Keys live in the business's 1Password agent vault, not the shell environment.
 Run a command that needs one through
-`op-exec run --env <NAME>=op://<BIZ>-AGENTS/<item>/<field> -- <command>`.
+`op-exec run --env '<NAME>=op://<BIZ>-AGENTS/<item>/<field>' -- <command>`.
 
 **whisper:** Check MCP tools (`mcp__whisper__*`) OR CLI (multiple implementations exist):
 ```bash

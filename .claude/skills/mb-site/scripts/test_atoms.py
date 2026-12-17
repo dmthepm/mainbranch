@@ -1581,7 +1581,7 @@ def test_porkbun_dns_command_gets_past_cloudflare_checks(tmp_path: Path) -> None
         "args = sys.argv[1:]\n"
         "assert args[0] == 'run'\n"
         "args = args[1:]\n"
-        "env = dict(os.environ)\n"
+        "env = {k: v for k, v in os.environ.items() if not k.startswith('OP_')}\n"
         "while args[0] == '--env':\n"
         "    name, _, ref = args[1].partition('=')\n"
         "    env[name] = refs[ref]\n"

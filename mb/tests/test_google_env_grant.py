@@ -171,6 +171,7 @@ def test_env_grant_missing_facts_refuse(
     assert code != 0 and result["rule"] == "grant_missing"
     assert gr.ENV_GRANTED in json.dumps(result)
     assert not result.get("repair_command")  # never the retired sign-in command
+    assert "mb connect" not in json.dumps(result)
     monkeypatch.setenv(gr.ENV_GRANTED, "search_console,ga4")
     result, _ = _sc(repo)
     results.append(result)
@@ -342,8 +343,13 @@ def test_env_wins_over_entry_with_stored_sign_in(
     _assert_clean(result, capsys, caplog)
 
 
+@pytest.mark.parametrize("product", ["search_console", "ga4"])
 def test_env_grant_rejected_token_names_no_retired_repair(
-    repo: Path, monkeypatch: pytest.MonkeyPatch
+    repo: Path,
+    monkeypatch: pytest.MonkeyPatch,
+    product: str,
+    capsys: pytest.CaptureFixture[str],
+    caplog: pytest.LogCaptureFixture,
 ) -> None:
     def rejected(
         method: str, url: str, body: bytes | None, headers: Mapping[str, str], t: float
@@ -352,10 +358,19 @@ def test_env_grant_rejected_token_names_no_retired_repair(
 
     _grant(monkeypatch)
     _entry(monkeypatch, None)
-    monkeypatch.setenv(gr.ENV_GRANTED, "search_console")
+    monkeypatch.setenv(gr.ENV_GRANTED, "search_console,ga4")
     monkeypatch.setenv(gr.ENV_SITE, SITE)
+    monkeypatch.setenv(gr.ENV_PROPERTY, PROPERTY)
     monkeypatch.setattr(gr, "api_sender", rejected)
-    result, code = _sc(repo)
-    assert code != 0 and result["rule"] == "search_console_auth_rejected", result
+    with caplog.at_level(logging.DEBUG):
+        if product == "search_console":
+            result, code = _sc(repo)
+        else:
+            result, code = gr.ga4_report(
+                repo, start="2026-09-01", end="2026-09-30", metrics=["sessions"], dimensions=[]
+            )
+    assert code != 0 and result["rule"] == f"{product}_auth_rejected", result
     assert not result.get("repair_command")
     assert "mb connect" not in json.dumps(result)
+    assert "agent vault" in json.dumps(result)
+    _assert_clean(result, capsys, caplog)

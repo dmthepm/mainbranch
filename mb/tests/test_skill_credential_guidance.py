@@ -130,12 +130,14 @@ def test_every_connect_instruction_hands_credential_entry_to_the_owner() -> None
 
 def test_cloudflare_hints_set_the_account_id_in_front_of_op_exec() -> None:
     # `op-exec run` passes the rest of the environment through, so the
-    # non-secret CF_ACCOUNT_ID=<id> set in front of it reaches the script. The
+    # non-secret CF_ACCOUNT_ID='<id>' set in front of it reaches the script. The
     # retired exec's --keep-env flags must not come back.
     scripts = SKILLS / "mb-site" / "scripts"
     for name in ("dns.py", "verify_live.py"):
         text = (scripts / name).read_text(encoding="utf-8")
-        assert "CF_ACCOUNT_ID=<id> op-exec run" in text, name
+        # Quoted, so a pasted line never reads `<id` as a redirect.
+        assert "CF_ACCOUNT_ID='<id>' op-exec run" in text, name
+        assert "CF_ACCOUNT_ID=<id>" not in text, name
     for path in scripts.glob("*.py"):
         assert "--keep-env" not in path.read_text(encoding="utf-8"), path.name
 
@@ -144,12 +146,12 @@ def test_zone_retry_command_carries_account_id_and_zone() -> None:
     # Check the one command, not the whole file: a retry that drops the account
     # id fails check_cf_auth before it ever reaches the zone lookup.
     text = (SKILLS / "mb-site" / "scripts" / "verify_live.py").read_text(encoding="utf-8")
-    retry = [line for line in text.splitlines() if "VERIFY_LIVE_CF_ZONE=<" in line]
+    retry = [line for line in text.splitlines() if "VERIFY_LIVE_CF_ZONE='<" in line]
     assert len(retry) == 1
     for needle in (
-        "CF_ACCOUNT_ID=<",
-        "VERIFY_LIVE_CF_ZONE=<",
-        "op-exec run --env CLOUDFLARE_API_TOKEN",
+        "CF_ACCOUNT_ID='<",
+        "VERIFY_LIVE_CF_ZONE='<",
+        "op-exec run --env 'CLOUDFLARE_API_TOKEN=op://",
     ):
         assert needle in retry[0], needle
 
@@ -176,7 +178,11 @@ def _missing_credential_messages(path: Path) -> list[ast.expr]:
     return [
         expr
         for expr in found
-        if "vault" in ast.unparse(expr) or "credential to this run" in ast.unparse(expr)
+        if "vault" in (text := ast.unparse(expr))
+        or "credential to this run" in text
+        # op-exec hints about the non-secret account id or a zone override
+        # are not credential hand-offs.
+        or ("op-exec" in text and "not a secret" not in text and "Override with" not in text)
     ]
 
 
