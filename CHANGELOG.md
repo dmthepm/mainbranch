@@ -19,7 +19,7 @@ PyPI distribution `mainbranch` tracks the same version sequence.
 ### Changed
 
 - `/mb-ads` now makes every static image in all three Meta ratios by default (1:1 generated at 1440×1440 and exported at 1080×1080, 4:5 at 1440×1800, 9:16 at 1080×1920 inside the safe area); video keeps the 4:5 + 9:16 pair. Routing the 1:1 to square placements through its own rule is proposed and not yet verified on a live build.
-- Site scripts, skill references and error messages now say keys come from environment variables, filled by your secret manager (for example 1Password's `op run`) or by `mb connect exec`; the `mb connect exec` examples stay.
+- Skills, workflows, educational topics, playbooks, docs, the `/mb-site` helper scripts and live `mb` messages now teach where keys live after the retirement: the business's 1Password agent vault, read for one command with `op-exec run`. `docs/connect.md` opens with how that works, including the Google `MB_GOOGLE_*` route and two known gaps (no supported Google sign-in yet; `mb ads meta summary` has no vault route). Google reads on an environment sign-in no longer suggest the retired sign-in command. A test keeps `mb connect` out of the shipped teaching text.
 - `mb google` reads now say "Google sign-in: environment" (and `sign_in` in JSON) when the sign-in came from the environment, note when the repo's `.mb/connect.yaml` could not be used, name the secret manager instead of `mb connect` when Google refuses an environment sign-in, and only suggest `MB_GOOGLE_GRANTED` when it would take effect. The docs say to wrap each command with `op run` and not to export the sign-in in the shell that starts Claude Code.
 
 ### Fixed
