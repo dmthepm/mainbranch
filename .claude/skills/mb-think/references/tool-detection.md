@@ -1,7 +1,6 @@
 # Tool Detection (CLI Facts First, Runtime Probes Second)
 
-Provider readiness belongs to `mb status --json --peek`, `mb connect plan`, and
-`mb connect doctor --json`. Use those facts before probing local runtime tools
+Provider readiness belongs to `mb status --json --peek` and `mb doctor`. Use those facts before probing local runtime tools
 for providers that `mb` owns. Apify research is MCP-first for now, so treat it
 as an agent-side tool surface unless a later CLI contract exposes stable Apify
 readiness facts. The checks below are for runtime-local capabilities that `mb`
@@ -21,7 +20,7 @@ cannot inspect directly inside the current Claude Code session.
 ## Staleness Check
 
 Do not routinely re-probe stale provider entries here. If provider readiness is
-stale or degraded, use `mb connect doctor --json`. Runtime-local entries can be
+stale or degraded, use `mb doctor`. Runtime-local entries can be
 rechecked when a selected workflow needs that tool.
 
 ---
@@ -32,7 +31,7 @@ On first `/mb-think` invocation each session:
 
 ```
 1. Read `mb status --json --peek`.
-2. Run `mb connect doctor --json` if a selected provider is degraded/missing.
+2. Run `mb doctor` if a selected provider is degraded/missing.
 3. If the selected research path needs a runtime-local tool, check only that
    tool.
 4. Cache session knowledge and update local runtime notes only for the tool you
@@ -50,21 +49,19 @@ For full self-healing contract (stale semantics, status-change messaging, and tr
 selected path needs Level 4/5 structured collection, check if `mcp__apify__*`
 tools exist in session, then verify source access, permission, terms/cost,
 actor shape, and no-raw-dump handling before use. Do not require or imply
-`mb connect apify` until a later CLI issue accepts provider-readiness facts.
+built-in Apify support until a later CLI issue accepts provider-readiness facts.
 
-**Gemini:**
-```bash
-mb connect status google-ai --json
-```
+**Gemini:** available when a Google AI Studio key is saved in the business's
+agent vault; check it with a small call through `op-exec run`.
 
 **Grok:** Requires BOTH a stored key AND the Python SDK:
 ```bash
-mb connect status xai --json
 python3 -c "import xai_sdk" 2>/dev/null && echo "GROK_SDK=true"
 ```
 
-Keys live in `mb connect`, not the shell environment. Run a command that needs
-one through `mb connect exec <provider> --env <NAME> -- <command>`.
+Keys live in the business's 1Password agent vault, not the shell environment.
+Run a command that needs one through
+`op-exec run --env <NAME>=op://<BIZ>-AGENTS/<item>/<field> -- <command>`.
 
 **whisper:** Check MCP tools (`mcp__whisper__*`) OR CLI (multiple implementations exist):
 ```bash
@@ -77,7 +74,7 @@ pip3 list 2>/dev/null | grep -i "mlx-whisper" && echo "WHISPER=mlx_whisper"
 
 **Nano Banana** (image generation): Available when Gemini is configured (uses GOOGLE_API_KEY). Detect alongside Gemini.
 
-**Meta Ads account access:** Use `mb connect doctor --json` for provider
+**Meta Ads account access:** Use `mb status --json --peek` for provider
 readiness first. The official path is the Meta Ads CLI (`meta-ads` package,
 `meta` binary). Treat live account context as available only when `mb` reports
 Meta as `ready`.
@@ -118,8 +115,8 @@ tools:
     last_checked: 2026-03-02
 ```
 
-Do not store secrets in repo files. Provider setup and repair language still
-comes from `mb connect`.
+Do not store secrets in repo files. Provider setup and repair language
+comes from `mb status` and docs/connect.md.
 
 ---
 

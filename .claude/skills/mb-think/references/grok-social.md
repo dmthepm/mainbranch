@@ -77,8 +77,8 @@ The official xAI Python SDK uses gRPC and supports X search tools that execute s
 pip install xai-sdk
 ```
 
-Store the key with `mb connect` and run scripts through `mb connect exec`; see
-[grok-setup.md](grok-setup.md).
+Keep the key in the business's agent vault and run scripts through
+`op-exec run`; see [grok-setup.md](grok-setup.md).
 
 ### How X Search Works
 

@@ -212,8 +212,9 @@ calendar, booking.
 Route:
 
 - Read `status.integrations` first.
-- Run `mb connect plan` or `mb connect doctor --json` when status says a
-  provider is missing, degraded, or needed for the stated route.
+- When status says a provider is missing, degraded, or needed for the stated
+  route, quote its `repair_command`; keys live in the business's agent vault
+  and are read with `op-exec run`.
 - Explain the business capability first, then the command.
 - Never ask the user to paste secrets into repo files or chat.
 

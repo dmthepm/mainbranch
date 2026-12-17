@@ -14,7 +14,6 @@ From the business repo:
 
 ```bash
 mb status --json --peek
-mb connect plan
 ```
 
 If status reports relationship-health gaps, legacy `campaigns/` drift, missing
@@ -50,7 +49,7 @@ still belongs in offer sharpening and the downstream skills.
    provider tool exists, check whether an existing campaign should be rescued
    instead of rebuilt, and prepare copy, keyword targets, negatives, policy
    findings, budget notes, manual provider steps, approval gates, and
-   review-window criteria. Use `mb connect` and `mb site check` for readiness
+   review-window criteria. Use `mb status` and `mb site check` for readiness
    facts, but do not treat them as proof that Google Ads campaign creation is
    supported from the terminal. It does not mutate Google Ads/GTM/Meta
    accounts.

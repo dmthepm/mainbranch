@@ -96,9 +96,9 @@ directional signal rather than proof.
 ## Structured Collection Boundary
 
 Apify is an optional research provider rail, preferably through MCP for now.
-Treat MCP as an agent-side tool surface, not automatically as an `mb connect`
-provider. Do not add or imply `mb connect apify` behavior unless a later CLI
-issue accepts stable provider-readiness facts.
+Treat MCP as an agent-side tool surface, not as a Main Branch provider. Do not
+imply built-in Apify support unless a later CLI issue accepts stable
+provider-readiness facts.
 
 Use Apify/MCP or another approved structured collection path only when:
 

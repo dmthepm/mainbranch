@@ -16,7 +16,6 @@ This snapshot does not replace shipped `.claude/skills/mb-think/SKILL.md`.
 - `mb status --json --peek`
 - `mb start --json`
 - `mb doctor repair --plan`
-- `mb connect doctor --json`
 - `mb checkpoint --plan --json`
 
 ## Required JSON Fact Paths

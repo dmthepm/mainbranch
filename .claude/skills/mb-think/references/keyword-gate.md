@@ -33,7 +33,7 @@ write the research so `/mb-start` and `/mb-site` can create one later.
 
 Use progressive enhancement. Never block the workflow on an optional provider.
 
-1. `mb status --json --peek` and `mb connect doctor --json` for provider facts.
+1. `mb status --json --peek` for provider facts.
 2. Apify/search-sidecar SERP and autocomplete data when configured.
 3. Google Keyword Planner CSV when the operator provides a file path.
 4. Web search fallback for SERP inspection and adjacent terms.

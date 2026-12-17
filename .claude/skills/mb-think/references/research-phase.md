@@ -189,8 +189,8 @@ payloads or transcripts.
   profile/post/reply samples when actor metadata, operator-accepted terms,
   access/permission boundaries, and a small smoke run support the source. Treat
   public X actors as sidecar research, not an official X integration. Treat
-  Apify MCP as an agent-side research tool surface, not automatically as an
-  `mb connect` provider.
+  Apify MCP as an agent-side research tool surface, not as a Main Branch
+  provider.
 - Use Grok/xAI or web search for topic-level X/social sentiment when
   configured; otherwise ask for screenshots, public embeds, or manual exports.
 - Treat Postiz as planned scheduling/publishing support only where current docs

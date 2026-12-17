@@ -14,7 +14,6 @@ not need to contain `workflows/mb-think/workflow.md`. Claude Code entrypoints st
 - `mb status --json --peek`
 - `mb start --json`
 - `mb doctor repair --plan`
-- `mb connect doctor --json`
 - `mb checkpoint --plan --json`
 
 ## Required JSON Fact Paths

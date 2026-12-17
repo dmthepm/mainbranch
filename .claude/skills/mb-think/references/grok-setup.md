@@ -6,13 +6,12 @@ Setup guide for real-time X/Twitter data using xAI's Grok API.
 
 ## Auto-Detection
 
-Start with `mb status --json --peek` and `mb connect doctor --json` for
-provider readiness. Treat any old `.vip/config.yaml` tool status as a legacy
+Start with `mb status --json --peek` for provider readiness. Treat any old `.vip/config.yaml` tool status as a legacy
 snapshot, not current truth.
 
 ### Claude Code Env Var Caveat
 
-Claude Code sessions may not inherit env vars from your shell profile (`~/.zshrc`, `~/.bashrc`). Do not rely on one. Keys come from environment variables. Fill them with your secret manager (for example 1Password's `op run`) or with `mb connect exec xai -- <command>`. To use `mb connect`, store the key (step 3) and run Grok commands through `mb connect exec`, which gives the key to that one command.
+Claude Code sessions may not inherit env vars from your shell profile (`~/.zshrc`, `~/.bashrc`). Do not rely on one. Keys come from environment variables. Save the key in the business's 1Password agent vault (step 3) and run Grok commands through `op-exec run`, which gives the key to that one command.
 
 See `mb-start/references/config-system.md` for legacy config cleanup guidance.
 
@@ -99,21 +98,13 @@ pip install xai-sdk
 
 ### 3. Store the Key (1 min)
 
-From the business repo, store the key with `mb connect`. Paste it at the prompt
-your terminal gives, never into chat, a file, or a shell line.
+Save the key in the business's 1Password agent vault yourself, never in chat, a
+file, or a shell line. The agent hands off, then resumes its readiness check.
 
-Credential entry happens in the owner's own terminal, because the hidden prompt needs a real terminal; the agent hands off, then resumes its readiness check.
-
-Then run:
+Run anything that needs it through `op-exec run`:
 
 ```bash
-mb connect xai --custom --account "xAI"
-```
-
-Run anything that needs it through `mb connect exec`:
-
-```bash
-mb connect exec xai --env XAI_API_KEY -- python3 test_grok.py
+op-exec run --env XAI_API_KEY=op://<BIZ>-AGENTS/<item>/credential -- python3 test_grok.py
 ```
 
 ### 4. Test X Search
@@ -141,7 +132,7 @@ print(response.content)
 Run it:
 
 ```bash
-mb connect exec xai --env XAI_API_KEY -- python3 test_grok.py
+op-exec run --env XAI_API_KEY=op://<BIZ>-AGENTS/<item>/credential -- python3 test_grok.py
 ```
 
 If you see actual X posts with handles and timestamps, X search is working.
@@ -176,21 +167,18 @@ npm run build
 
 ### 3. Store the Key
 
-Store it with `mb connect` as in Option 1, step 3. Do not write it into a `.env`
+Save it in the agent vault as in Option 1, step 3. Do not write it into a `.env`
 file.
 
 ### 4. Add to Claude Code
 
-The server reads `GROK_API_KEY`, so start it through `mb connect exec`. The key
-belongs to one business repo, so register the server from that repo with
-`--scope project`. `mb connect exec` finds the key from the working directory
-Claude Code launches the server in, and only inside the business repo that holds
-the `xai` connection; started from anywhere else it fails with "unknown provider
-'xai'". Launch Claude Code from the business repo:
+The server reads `GROK_API_KEY`, so start it through `op-exec run`. The key
+belongs to one business, so register the server from that business repo with
+`--scope project` and launch Claude Code from there:
 
 ```bash
 cd path/to/my-business
-claude mcp add grok-x-insights --scope project -- mb connect exec xai --env GROK_API_KEY -- node ~/grok-x-insights-mcp/dist/index.js
+claude mcp add grok-x-insights --scope project -- op-exec run --env GROK_API_KEY=op://<BIZ>-AGENTS/<item>/credential -- node ~/grok-x-insights-mcp/dist/index.js
 ```
 
 ### 5. Verify
@@ -231,9 +219,8 @@ Still useful for finding popular/viral posts that have been indexed.
 
 **SDK: "ModuleNotFoundError: xai_sdk"** — Run `pip install xai-sdk`
 
-**SDK: "Invalid API key"** — Check it is stored without printing the value:
-`mb connect status xai --json`,
-then verify at [console.x.ai](https://console.x.ai)
+**SDK: "Invalid API key"** — Check the vault item and its `op://` reference
+(never print the value), then verify at [console.x.ai](https://console.x.ai)
 
 **SDK: "num_sources_used: 0"** — You're using REST API, not SDK. Make sure you're using `x_search()` tool.
 

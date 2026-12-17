@@ -14,7 +14,6 @@ required_mb_commands:
   - mb status --json --peek
   - mb start --json
   - mb doctor repair --plan
-  - mb connect doctor --json
   - mb checkpoint --plan --json
 json_facts:
   - money_path
@@ -90,14 +89,13 @@ Run or preserve these deterministic facts before interpreting business files:
 - `mb status --json --peek`
 - `mb start --json`
 - `mb doctor repair --plan`
-- `mb connect doctor --json`
 - `mb checkpoint --plan --json`
 
 `mb status --json --peek` is the normal first read for repo, MoneyPath, content
 strategy, provider, books, drift, readiness, and ranked-action facts.
 `mb start --json` is the compact daily-start handoff when the workflow begins
 from a new session. `mb doctor repair --plan` supplies repair blockers when
-status reports drift or broken wiring. `mb connect doctor --json` supplies
+status reports drift or broken wiring. `mb status --json --peek` supplies
 provider-readiness and repair language when a research path needs a provider.
 `mb checkpoint --plan --json` is read before recommending a saved checkpoint,
 not permission to save one.
@@ -211,7 +209,7 @@ only business files needed for the current research, decision, or codify route:
 - active offer, audience, proof, product ladder, CTA, content strategy, and
   relevant marketing layers;
 - relevant research, decisions, bets, pushes, logs, documents, and safe docs;
-- safe provider-readiness summaries from `mb connect` when a source path needs
+- safe provider-readiness summaries from `mb status` when a source path needs
   provider context.
 
 Do not inspect secrets, raw provider exports, raw finance/legal records,

@@ -1,6 +1,6 @@
 # Research Routing Quick Reference
 
-Routing, tool checks, source suffixes and token limits for /mb-think research. Works with zero external tools (codebase and web search); optional tools unlock more, and a missing tool never blocks. Apify is MCP-first research enrichment, not an `mb connect` provider.
+Routing, tool checks, source suffixes and token limits for /mb-think research. Works with zero external tools (codebase and web search); optional tools unlock more, and a missing tool never blocks. Apify is MCP-first research enrichment, not a Main Branch provider.
 
 ---
 

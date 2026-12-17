@@ -1,8 +1,7 @@
 # Tool Status Self-Healing
 
 Operational contract for runtime-local tool notes. Provider readiness and
-repair belong to `mb status --json --peek`, `mb connect plan`, and
-`mb connect doctor --json`.
+repair belong to `mb status --json --peek` and `mb doctor`.
 
 ---
 
@@ -23,8 +22,7 @@ rechecked when a selected workflow needs that exact tool.
 On first `/mb-think` invocation each session:
 
 1. Read `mb status --json --peek`.
-2. Run `mb connect doctor --json` if the selected provider is missing or
-   degraded.
+2. Run `mb doctor` if the selected provider is missing or degraded.
 3. Build a runtime detection list only for the selected workflow.
 4. Run the relevant runtime probe methods from `SKILL.md`.
 5. Cache session knowledge and optionally update local runtime notes for tools
@@ -42,9 +40,9 @@ Every touched entry must include:
 Do not hide state flips:
 
 - `false → true`:
-  - "Found [tool] installed and working. `mb connect doctor --json` has the current provider repair path if account readiness is still missing."
+  - "Found [tool] installed and working. `mb status --json --peek` has the current provider repair path if account readiness is still missing."
 - `true → false`:
-  - "Warning: [tool] was previously available but is not detected now. Treat old `.vip/config.yaml` tool status as stale and use current `mb connect`/runtime checks."
+  - "Warning: [tool] was previously available but is not detected now. Treat old `.vip/config.yaml` tool status as stale and use current `mb status`/runtime checks."
 
 If status does not change, use normal experience-level reporting.
 
@@ -57,10 +55,10 @@ or missing MCP tool):
 
 1. Re-probe that tool immediately
 2. Warn the user in the same turn
-3. If the failure is provider auth/readiness, report the `mb connect doctor --json` repair command
+3. If the failure is provider auth/readiness, report the `repair_command` from `mb status --json --peek`
 
 Never let a previously-true runtime-local tool fail silently. If the failure is
-provider auth/readiness, report the `mb connect doctor --json` repair command
+provider auth/readiness, report the `repair_command` from `mb status --json --peek`
 instead of inventing one.
 
 ---

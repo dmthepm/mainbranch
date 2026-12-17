@@ -69,23 +69,14 @@ Best for:
 
 ### 2. Store the Key (1 min)
 
-From the business repo, store the key with `mb connect`. Paste it at the prompt
-your terminal gives, never into chat, a file, or a shell line.
+Save the key in the business's 1Password agent vault yourself, never in chat, a
+file, or a shell line. The agent hands off, then resumes its readiness check.
 
-Credential entry happens in the owner's own terminal, because the hidden prompt needs a real terminal; the agent hands off, then resumes its readiness check.
-
-Then run:
-
-```bash
-mb connect google-ai --custom --account "Google AI Studio"
-```
-
-Keys come from environment variables. Fill them with your secret manager (for example
-1Password's `op run`) or with `mb connect exec`, which puts the key in that one
+Keys come from environment variables. `op-exec run` puts the key in one
 command's environment and nowhere else:
 
 ```bash
-mb connect exec google-ai --env GOOGLE_API_KEY -- <command>
+op-exec run --env GOOGLE_API_KEY=op://<BIZ>-AGENTS/<item>/credential -- <command>
 ```
 
 A key an older install already placed in your shell environment keeps working;
@@ -95,9 +86,7 @@ it is not migrated.
 
 ## Verify It's Working
 
-```bash
-mb connect status google-ai --json
-```
+Run a small Gemini call through the same `op-exec run` line.
 
 This confirms the key is stored without printing the value.
 
@@ -120,8 +109,8 @@ Gemini Deep Research is now available in /mb-think.
 ## Troubleshooting
 
 **"Key not found"**
-- Run `mb connect status google-ai --json` from the business repo.
-- If it is not stored, repeat step 2.
+- Check the vault item and its `op://` reference.
+- If the key is not saved yet, repeat step 2.
 
 **"Invalid API key"**
 - Verify key at [aistudio.google.com/apikey](https://aistudio.google.com/apikey)
@@ -169,4 +158,4 @@ Gemini Deep Research is now available in /mb-think.
 - [gemini-deep-research.md](gemini-deep-research.md) — How to use Gemini for research
 - [research-routing-quick-ref.md](research-routing-quick-ref.md) — Routing logic
 - `mb-start/references/config-system.md` — Config file layout (legacy local.yaml, config.yaml)
-- `docs/connect.md` — `mb connect` and `mb connect exec`
+- `docs/connect.md` — the agent vault and `op-exec run`
