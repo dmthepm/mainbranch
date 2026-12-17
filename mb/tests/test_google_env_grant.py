@@ -170,6 +170,7 @@ def test_env_grant_missing_facts_refuse(
     results.append(result)
     assert code != 0 and result["rule"] == "grant_missing"
     assert gr.ENV_GRANTED in json.dumps(result)
+    assert not result.get("repair_command")  # never the retired sign-in command
     monkeypatch.setenv(gr.ENV_GRANTED, "search_console,ga4")
     result, _ = _sc(repo)
     results.append(result)
@@ -339,3 +340,22 @@ def test_env_wins_over_entry_with_stored_sign_in(
     assert token.calls and result["sign_in"] == {"source": "env"}
     assert "Google sign-in: environment" in gr.render_sc_sitemaps(result)
     _assert_clean(result, capsys, caplog)
+
+
+def test_env_grant_rejected_token_names_no_retired_repair(
+    repo: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    def rejected(
+        method: str, url: str, body: bytes | None, headers: Mapping[str, str], t: float
+    ) -> tuple[int, bytes]:
+        return 401, json.dumps({"error": {"status": "UNAUTHENTICATED"}}).encode("utf-8")
+
+    _grant(monkeypatch)
+    _entry(monkeypatch, None)
+    monkeypatch.setenv(gr.ENV_GRANTED, "search_console")
+    monkeypatch.setenv(gr.ENV_SITE, SITE)
+    monkeypatch.setattr(gr, "api_sender", rejected)
+    result, code = _sc(repo)
+    assert code != 0 and result["rule"] == "search_console_auth_rejected", result
+    assert not result.get("repair_command")
+    assert "mb connect" not in json.dumps(result)

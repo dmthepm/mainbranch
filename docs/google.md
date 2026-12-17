@@ -308,9 +308,9 @@ and quotas
 | Exit | When | `rule` |
 | --- | --- | --- |
 | 0 | The read worked, even with zero rows. | none |
-| 1 | No Google sign-in in this repo (`next: mb connect google --oauth ...`). | `not_connected` |
-| 1 | The sign-in did not grant this product (`next: mb connect google --oauth --reauth`). | `grant_missing` |
-| 1 | Google refused the stored sign-in, recorded for `mb connect status` (`next: mb connect google --oauth --reauth`). | `reauth_required` |
+| 1 | No Google sign-in: the `MB_GOOGLE_*` values are not in the environment (see [`connect.md`](connect.md#google-reads-from-the-environment)). | `not_connected` |
+| 1 | The sign-in did not grant this product, or it is not listed in `MB_GOOGLE_GRANTED`. | `grant_missing` |
+| 1 | Google refused the refresh token: replace the `MB_GOOGLE_*` values in the agent vault. | `reauth_required` |
 | 1 | Another token or credential-store problem, with that rule and its repair. | for example `token_unreachable`, `oauth_grant_missing` |
 | 1 | Google answered 401. | `search_console_auth_rejected`, `ga4_auth_rejected` |
 | 1 | Google answered 403 or 404: the account cannot read the site or property. | `search_console_no_access`, `ga4_no_access` |

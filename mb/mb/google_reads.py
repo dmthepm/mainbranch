@@ -606,7 +606,9 @@ def connect(
             "grant_missing",
             f"{name} was not granted at sign-in, so it cannot be read."
             + (f" Or list it in {ENV_GRANTED}." if env_granted_applies else ""),
-            repair_command=gc.REAUTH_COMMAND,
+            # The sign-in command rewrites the retired store, never the
+            # environment, so an env sign-in gets no repair command.
+            repair_command="" if use_env else gc.REAUTH_COMMAND,
         )
     site = property_id = ""
     if product == SEARCH_CONSOLE:
@@ -839,7 +841,11 @@ def _call(
             f"{name} returned an unreadable answer; try again later.",
             http_status=status,
         )
-    raise _failure(conn.product, status, payload, quota_advice=quota_advice)
+    failure = _failure(conn.product, status, payload, quota_advice=quota_advice)
+    if conn.source == "env" and failure.repair_command == gc.REAUTH_COMMAND:
+        # An env sign-in is replaced in the vault, not with the retired sign-in command.
+        failure.repair_command = ""
+    raise failure
 
 
 # --- Shaping answers -----------------------------------------------------------

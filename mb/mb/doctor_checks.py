@@ -543,7 +543,7 @@ def _legacy_vip_key_classification(key: str) -> dict[str, str]:
         return {
             "family": "tools.*",
             "classification": "stale-runtime-snapshot",
-            "destination": "Prefer current `mb connect`, `mb status`, and runtime facts.",
+            "destination": "Prefer current `mb status` and runtime facts.",
             "action": "delete_after_review",
         }
     if root == "mcps":
