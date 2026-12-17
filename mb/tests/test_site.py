@@ -1106,7 +1106,8 @@ def _ads_site(
 def _evidence(payload: dict[str, object], kind: str) -> dict[str, object]:
     items = payload["evidence"]
     assert isinstance(items, list)
-    return next(item for item in items if item["kind"] == kind)
+    found: dict[str, object] = next(item for item in items if item["kind"] == kind)
+    return found
 
 
 def test_site_check_reports_google_ads_declared_connected_and_evidence_separately(

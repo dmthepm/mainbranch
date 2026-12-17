@@ -707,7 +707,8 @@ def _fresh_clone(repo: Path) -> None:
 
 
 def _skill_wiring_check(report: dict[str, Any]) -> dict[str, Any]:
-    return next(c for c in report["checks"] if c["name"] == "skill_wiring")
+    found: dict[str, Any] = next(c for c in report["checks"] if c["name"] == "skill_wiring")
+    return found
 
 
 def test_start_fresh_clone_names_skill_link_repair(tmp_path: Path, monkeypatch) -> None:

@@ -602,7 +602,10 @@ def test_card_with_a_full_checkpoint_fits_the_context_limit(repo: Path) -> None:
 
 
 def _codex_check(repo: Path) -> dict[str, Any]:
-    return next(c for c in doctor_run(path=str(repo))["checks"] if c["name"] == "role-cards-codex")
+    found: dict[str, Any] = next(
+        c for c in doctor_run(path=str(repo))["checks"] if c["name"] == "role-cards-codex"
+    )
+    return found
 
 
 def test_doctor_has_no_codex_role_check_without_cards(codex_home: Path, tmp_path: Path) -> None:
