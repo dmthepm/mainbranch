@@ -1947,7 +1947,10 @@ def _write_child_descriptor(repo: Path, payload: dict[str, Any]) -> None:
 
 
 def _topology_section(payload: dict[str, Any]) -> dict[str, Any]:
-    return next(section for section in payload["sections"] if section["id"] == "topology-drift")
+    found: dict[str, Any] = next(
+        section for section in payload["sections"] if section["id"] == "topology-drift"
+    )
+    return found
 
 
 def test_doctor_topology_drift_section_info_when_no_registry(tmp_path: Path) -> None:

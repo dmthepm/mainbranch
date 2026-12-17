@@ -1873,7 +1873,7 @@ def _drift(report: dict[str, Any]) -> dict[str, Any]:
     relationship_summary = relationship_health.get("summary") or {}
     if relationship_summary.get("gaps", 0):
         relationship_gaps = relationship_health.get("gaps") or []
-        top_gap = next(
+        top_gap: dict[str, Any] = next(
             (gap for gap in relationship_gaps if gap.get("severity") == "warn"),
             relationship_gaps[0] if relationship_gaps else {},
         )

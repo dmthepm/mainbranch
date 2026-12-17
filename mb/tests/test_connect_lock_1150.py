@@ -8,20 +8,13 @@ from __future__ import annotations
 
 import errno
 import hmac
-import json
 import os
-import subprocess
-import sys
-import time
 from pathlib import Path
 from typing import Any
 
 import pytest
-import pytest as _pytest_retired
-from typer.testing import CliRunner
 
 from mb import connect as connect_mod
-from mb.cli import app
 from mb.credential_store import _read_local_secrets
 from tests.test_google_connect import (  # noqa: F401 (fixtures are used by name)
     client_file,
@@ -112,124 +105,6 @@ c.connect_provider("stripe", repo=sys.argv[3], token=sys.argv[4], scope="user")
 """
 
 
-@_pytest_retired.mark.skip(reason="mb connect retired; removed with the code in PR 2")
-def test_a_second_process_is_refused_while_the_first_holds_the_credential(
-    repo: Path, tmp_path: Path, monkeypatch: pytest.MonkeyPatch
-) -> None:
-    try:  # absent on the base commit, where this test must fail on the race itself
-        from mb import credential_lock
-
-        monkeypatch.setattr(credential_lock, "LOCK_WAIT_SECONDS", 0.3)
-    except ImportError:
-        pass
-    ready, release = tmp_path / "ready", tmp_path / "release"
-    holder = subprocess.Popen(
-        [sys.executable, "-c", _HOLDER, str(ready), str(release), str(repo), FIRST],
-        env={**os.environ, "PYTHONPATH": os.pathsep.join(sys.path)},
-        stdout=subprocess.DEVNULL,
-        stderr=subprocess.DEVNULL,
-    )
-    try:
-        deadline = time.time() + 30
-        while not ready.exists() and time.time() < deadline:
-            time.sleep(0.05)
-        assert ready.exists(), "the first process never reached its record write"
-        for as_json in (False, True):
-            result = CliRunner().invoke(
-                app,
-                ["connect", "stripe", "--token-stdin", "--scope", "user", "--repo", str(repo)]
-                + (["--json"] if as_json else []),
-                input=LATER + "\n",
-            )
-            assert result.exit_code == 1
-            assert "Another mb connect is saving" in result.output
-            assert "Nothing was stored" in result.output
-            assert "Traceback" not in result.output
-            assert LATER not in result.output
-            if as_json:
-                assert (
-                    json.loads(result.output[result.output.index("{") :])["state"]
-                    == "credential_busy"
-                )
-        assert LATER not in _items()
-    finally:
-        release.write_text("go")
-        try:
-            holder.wait(timeout=30)
-        except subprocess.TimeoutExpired:
-            holder.kill()
-    assert holder.returncode == 0
-    assert _items() == [FIRST]
-
-
-@_pytest_retired.mark.skip(reason="mb connect retired; removed with the code in PR 2")
-def test_an_unwritable_lock_folder_refuses_and_stores_nothing(repo: Path, tmp_path: Path) -> None:
-    if os.geteuid() == 0:
-        pytest.skip("root ignores directory permissions")
-    home = Path(os.environ["MAINBRANCH_HOME"])
-    home.mkdir(parents=True, exist_ok=True)
-    home.chmod(0o500)
-    try:
-        for as_json in (False, True):
-            result = CliRunner().invoke(
-                app,
-                ["connect", "stripe", "--token-stdin", "--repo", str(repo)]
-                + (["--json"] if as_json else []),
-                input=LATER + "\n",
-            )
-            assert result.exit_code == 1
-            assert "Nothing was stored" in result.output
-            assert "Traceback" not in result.output
-            assert str(tmp_path) not in result.output
-            if as_json:
-                assert (
-                    json.loads(result.output[result.output.index("{") :])["state"]
-                    == "credential_lock_unavailable"
-                )
-    finally:
-        home.chmod(0o700)
-    assert LATER not in _items()
-
-
-def test_a_google_sign_in_is_refused_while_another_process_holds_its_credential(
-    repo: Path, client_file: Path, monkeypatch: pytest.MonkeyPatch
-) -> None:
-    import fcntl
-    import hashlib
-
-    from mb import credential_lock
-    from mb import google_connect as gc
-    from mb import google_oauth as go
-
-    monkeypatch.setattr(credential_lock, "LOCK_WAIT_SECONDS", 0.3)
-    monkeypatch.setattr(
-        gc,
-        "_sign_in",
-        lambda *a, **k: {
-            "refresh_token": "r",
-            "access_token": "a",
-            "scope": " ".join(go.SCOPES),
-        },
-    )
-    config = connect_mod._read_config(repo)
-    ref = connect_mod._secret_ref(
-        connect_mod._ensure_repo_id(config, repo), "google", gc.GRANT_SLOT
-    )
-    lock_dir = connect_mod._home() / credential_lock.LOCK_DIR_NAME
-    lock_dir.mkdir(parents=True)
-    name = hashlib.sha256(ref.encode()).hexdigest()[:32] + ".lock"
-    fd = os.open(lock_dir / name, os.O_CREAT | os.O_RDWR, 0o600)
-    fcntl.flock(fd, fcntl.LOCK_EX)
-    try:
-        with pytest.raises(gc.GoogleConnectError) as caught:
-            gc.bootstrap(repo, client_json=client_file.read_text(), scope="repo")
-    finally:
-        os.close(fd)
-    assert caught.value.state == "credential_busy"
-    assert "Nothing was stored" in str(caught.value)
-    assert _items() == []
-
-
 class _FakeFcntl:
     """A stand-in for the ``fcntl`` the lock module sees; the store keeps the real one."""
 
@@ -263,80 +138,3 @@ def _fd_is_closed(fd: int) -> bool:
     except OSError:
         return True
     return False
-
-
-@pytest.mark.parametrize(
-    "code",
-    [errno.ENOLCK, errno.EINVAL, errno.EBADF, errno.EOPNOTSUPP, errno.EACCES],
-)
-@_pytest_retired.mark.skip(reason="mb connect retired; removed with the code in PR 2")
-def test_a_lock_error_that_is_not_a_held_lock_refuses_at_once(
-    repo: Path, monkeypatch: pytest.MonkeyPatch, code: int
-) -> None:
-    # EACCES is an fcntl-lock error; flock(2) on macOS and Linux does not document it.
-    fake = _fake_flock(monkeypatch, code)
-    for as_json in (False, True):
-        result = CliRunner().invoke(
-            app,
-            ["connect", "stripe", "--token-stdin", "--scope", "user", "--repo", str(repo)]
-            + (["--json"] if as_json else []),
-            input=LATER + "\n",
-        )
-        assert result.exit_code == 1
-        assert "Nothing was stored" in result.output
-        assert "Another mb connect" not in result.output
-        assert "file locking" in result.output
-        assert "Traceback" not in result.output
-        assert LATER not in result.output
-        if as_json:
-            payload = json.loads(result.output[result.output.index("{") :])
-            assert payload["state"] == "credential_lock_unavailable"
-    assert len(fake.calls) == 2  # one attempt per command, no retry loop
-    assert all(_fd_is_closed(fd) for fd in fake.calls)
-    assert LATER not in _items()
-
-
-@pytest.mark.parametrize("code", [errno.EWOULDBLOCK, errno.EAGAIN])
-@_pytest_retired.mark.skip(reason="mb connect retired; removed with the code in PR 2")
-def test_a_held_lock_still_waits_then_reports_busy(
-    repo: Path, monkeypatch: pytest.MonkeyPatch, code: int
-) -> None:
-    fake = _fake_flock(monkeypatch, code)
-    result = CliRunner().invoke(
-        app,
-        ["connect", "stripe", "--token-stdin", "--scope", "user", "--repo", str(repo), "--json"],
-        input=LATER + "\n",
-    )
-    assert result.exit_code == 1
-    payload = json.loads(result.output[result.output.index("{") :])
-    assert payload["state"] == "credential_busy"
-    assert "Another mb connect is saving" in result.output
-    assert len(fake.calls) > 1
-    assert _fd_is_closed(fake.calls[-1])
-    assert LATER not in _items()
-
-
-def test_a_google_sign_in_reports_a_lock_error_that_is_not_busy(
-    repo: Path, client_file: Path, monkeypatch: pytest.MonkeyPatch
-) -> None:
-    from mb import google_connect as gc
-    from mb import google_oauth as go
-
-    fake = _fake_flock(monkeypatch, errno.ENOLCK)
-    monkeypatch.setattr(
-        gc,
-        "_sign_in",
-        lambda *a, **k: {
-            "refresh_token": "r",
-            "access_token": "a",
-            "scope": " ".join(go.SCOPES),
-        },
-    )
-    with pytest.raises(gc.GoogleConnectError) as caught:
-        gc.bootstrap(repo, client_json=client_file.read_text(), scope="repo")
-    assert caught.value.state == "credential_lock_unavailable"
-    assert "Another mb connect" not in str(caught.value)
-    assert "Nothing was stored" in str(caught.value)
-    assert len(fake.calls) == 1
-    assert _fd_is_closed(fake.calls[0])
-    assert _items() == []

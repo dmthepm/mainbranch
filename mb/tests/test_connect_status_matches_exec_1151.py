@@ -19,14 +19,12 @@ from pathlib import Path
 from typing import Any
 
 import pytest
-import pytest as _pytest_retired
 import yaml
 from typer.testing import CliRunner
 
 from mb import _credential_helper as helper_mod
 from mb import connect as connect_mod
 from mb import credential_store as store_mod
-from mb.cli import app
 
 runner = CliRunner()
 
@@ -196,34 +194,6 @@ def test_doctor_never_sends_an_agent_to_repair_what_exec_can_read(world: Any) ->
     assert check["repair_command"].startswith("mb connect status ")
     assert "not checked" in check["detail"]
     assert check["severity"] == "info"
-
-
-@_pytest_retired.mark.skip(reason="mb connect retired; removed with the code in PR 2")
-def test_cli_status_and_list_do_not_report_a_broken_backend(world: Any) -> None:
-    repo, _refs, _keychain = world(IDS, cost=3.0)
-
-    status = runner.invoke(app, ["connect", "status", "--repo", str(repo), "--json"])
-    listed = runner.invoke(app, ["connect", "list", "--repo", str(repo), "--json"])
-
-    for result in (status, listed):
-        assert "backend_unavailable" not in result.stdout
-        assert "keychain_prompt_pending" not in result.stdout
-    states = {item["id"]: item["state"] for item in json.loads(listed.stdout)["custom_providers"]}
-    assert set(states.values()) <= {"credential_not_checked", "unvalidated"}
-
-
-@_pytest_retired.mark.skip(reason="mb connect retired; removed with the code in PR 2")
-def test_single_provider_status_has_its_own_budget(world: Any) -> None:
-    repo, _refs, _keychain = world(IDS, cost=3.0)
-    last = "orbit-books"  # sorted last: the retry of the one before it spent the budget
-    assert _by_id(connect_mod.status_all(repo))[last]["state"] == "credential_not_checked"
-
-    result = runner.invoke(app, ["connect", "status", last, "--repo", str(repo), "--json"])
-
-    payload = json.loads(result.stdout)
-    assert payload["state"] == "unvalidated"
-    assert payload["stored"] is True
-    assert next(iter(payload["secrets"].values()))["presence"] == "present"
 
 
 def test_a_genuine_slow_store_still_times_out_inside_a_read(world: Any) -> None:
@@ -500,29 +470,6 @@ def test_the_retry_spends_the_budget_so_later_providers_are_not_checked(world: A
     assert states["resend"] == connect_mod.BACKEND_FAILURE_STATE
     assert states["orbit-books"] == "credential_not_checked"
     assert not [call for call in keychain.calls if call[1] == refs["orbit-books"]]
-
-
-@_pytest_retired.mark.skip(reason="mb connect retired; removed with the code in PR 2")
-def test_a_wedged_store_is_still_reported_as_a_store_failure(
-    world: Any, monkeypatch: pytest.MonkeyPatch
-) -> None:
-    """A read that had essentially its whole time and hung is the store's answer."""
-
-    repo, _refs, keychain = world(IDS, cost=60.0)
-
-    status = connect_mod.status_all(repo)
-    states = {item["state"] for item in status["providers"]}
-    first = _by_id(status)[IDS[0]]
-
-    assert first["state"] == connect_mod.BACKEND_FAILURE_STATE
-    assert next(iter(first["secrets"].values()))["backend_state"] == "credential_store_timeout"
-    assert states <= {connect_mod.BACKEND_FAILURE_STATE, "credential_not_checked"}
-    assert status["credential_backend"]["state"] == "credential_store_timeout"
-    assert status["credential_backend"]["ok"] is False
-    assert connect_mod.doctor_check(repo, status=status)["severity"] == "warn"
-    result = runner.invoke(app, ["connect", "status", "--repo", str(repo), "--json"])
-    assert result.exit_code == 1
-    assert [call for call in keychain.calls if call[0] != "get"] == []
 
 
 class HelperSim:

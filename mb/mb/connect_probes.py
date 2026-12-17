@@ -510,51 +510,6 @@ def _validate_with_provider(
     }
 
 
-def _cloudflare_token_type(metadata: dict[str, Any], secret: str = "") -> str:
-    from mb import connect
-
-    return connect._cloudflare_token_type(metadata, secret)
-
-
-def _http_get_json(
-    url: str,
-    headers: dict[str, str] | None = None,
-    *,
-    provider_name: str = "provider",
-    endpoint_family: str = "unknown",
-    response_headers: tuple[str, ...] = (),
-) -> dict[str, Any]:
-    from mb import connect
-
-    return connect._http_get_json(
-        url,
-        headers,
-        provider_name=provider_name,
-        endpoint_family=endpoint_family,
-        response_headers=response_headers,
-    )
-
-
-def _meta_prerequisite_state(
-    *, which_func: Which | None = None, command_runner: CommandRunner | None = None
-) -> str:
-    from mb import connect
-
-    return connect._meta_prerequisite_state(which_func=which_func, command_runner=command_runner)
-
-
-def _meta_repair(state: str, missing: list[str] | None = None) -> dict[str, str]:
-    from mb import connect
-
-    return connect._meta_repair(state, missing)
-
-
-def _now() -> str:
-    from mb import connect
-
-    return connect._now()
-
-
 def _run_command(
     args: list[str],
     cwd: Path | None = None,
@@ -565,9 +520,3 @@ def _run_command(
     from mb import connect
 
     return connect._run_command(args, cwd, timeout, env=env)
-
-
-def _unverified_repair(provider: Provider) -> dict[str, str]:
-    from mb import connect
-
-    return connect._unverified_repair(provider)

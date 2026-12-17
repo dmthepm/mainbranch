@@ -89,9 +89,7 @@ else:
         real_sleep(seconds)
     cl.time = types.SimpleNamespace(monotonic=time.monotonic, sleep=sleeping)
 
-if action == "hydrate":
-    c.hydrate(repo)
-elif action == "metadata":
+if action == "metadata":
     c.connect_provider(provider, repo=repo, metadata_pairs=["note=kept"], scope=scope)
 else:
     c.connect_provider(provider, repo=repo, token=token, scope=scope)
@@ -302,30 +300,6 @@ def test_a_metadata_only_edit_and_a_connect_keep_both_records(
 
 
 @pytest.mark.parametrize("locked", [True, False])
-def test_hydrate_and_a_connect_keep_both_records(
-    tmp_path: Path, isolated_home: Path, locked: bool
-) -> None:
-    (repo,) = _repos(tmp_path)
-    connect_mod.connect_provider("resend", repo=repo, token=RESEND, scope="user")
-    # Hydration copies the user-scope record; a repo copy will be absent on a new clone.
-    (repo / ".mb" / "connect.yaml").unlink()
-    codes = _race(
-        Pair(tmp_path),
-        dict(provider="stripe", token=STRIPE, repo=repo, home=isolated_home, locked=locked),
-        dict(
-            provider="",
-            token="",
-            repo=repo,
-            home=isolated_home,
-            action="hydrate",
-            locked=locked,
-        ),
-    )
-    assert codes == [0, 0]
-    assert (_providers(repo) == {"stripe", "resend"}) is locked
-
-
-@pytest.mark.parametrize("locked", [True, False])
 def test_two_homes_sharing_one_repo_keep_both_records(tmp_path: Path, locked: bool) -> None:
     (repo,) = _repos(tmp_path)
     home_a, home_b = tmp_path / "home_a", tmp_path / "home_b"
@@ -446,17 +420,6 @@ def test_processes_with_different_tmpdirs_still_serialize_on_one_repo(
     )
     assert codes == [0, 0]
     assert (_providers(repo) == {"stripe", "resend"}) is locked
-
-
-def test_a_save_leaves_only_the_config_in_the_repo_state_folder(
-    tmp_path: Path, isolated_home: Path
-) -> None:
-    (repo,) = _repos(tmp_path)
-    connect_mod.connect_provider("stripe", repo=repo, token=STRIPE)
-    connect_mod.connect_provider("resend", repo=repo, token=RESEND, scope="user")
-    connect_mod.hydrate(repo)
-    assert sorted(path.name for path in (repo / ".mb").iterdir()) == ["connect.yaml"]
-    assert sorted(path.name for path in repo.iterdir()) == [".mb"]
 
 
 def test_a_symlinked_repo_path_meets_the_same_lock(tmp_path: Path, isolated_home: Path) -> None:

@@ -8,7 +8,6 @@ from pathlib import Path
 from typing import Any
 
 import pytest
-import pytest as _pytest_retired
 from typer.testing import CliRunner
 
 from mb import connect as connect_mod
@@ -138,28 +137,6 @@ def test_record_refusal_never_raises(state_home: Path) -> None:
     state_home.mkdir(parents=True)
     (state_home / "mainbranch").write_text("not a directory", encoding="utf-8")
     assert feedback_mod.record_refusal("connect.config_boundary", "mb connect") is False
-
-
-@_pytest_retired.mark.skip(reason="mb connect retired; removed with the code in PR 2")
-def test_connect_boundary_exit_logs_refusal_without_message(
-    state_home: Path, tmp_path: Path
-) -> None:
-    repo = tmp_path / "repo"
-    repo.mkdir()
-    (repo / "elsewhere").mkdir()
-    (repo / ".mb").symlink_to(repo / "elsewhere")
-    result = runner.invoke(app, ["connect", "list", "--repo", str(repo)])
-    assert result.exit_code == 2
-    [entry] = _lines(state_home)
-    assert entry == {
-        "schema": 1,
-        "kind": "refusal",
-        "time": entry["time"],
-        "mb_version": entry["mb_version"],
-        "command": "mb connect list",
-        "rule": "connect.config_boundary",
-        "repo_kind": entry["repo_kind"],
-    }
 
 
 def test_connect_boundary_exit_respects_opt_out(
@@ -671,11 +648,6 @@ def connect_env(state_home: Path, tmp_path: Path, monkeypatch: pytest.MonkeyPatc
     return repo
 
 
-def _refusal_exit(rule: str) -> int:
-    """The token refusal has its own exit code (#1011); every other refusal exits 2."""
-    return connect_mod.TOKEN_REFUSED_EXIT_CODE if rule == "connect.token_print" else 2
-
-
 def _symlinked_state(repo: Path, tmp_path: Path) -> None:
     outside = tmp_path / "outside"
     outside.mkdir()
@@ -716,102 +688,10 @@ CONNECT_REFUSALS = [
 ]
 
 
-@pytest.mark.parametrize(("argv", "command", "rule", "value"), CONNECT_REFUSALS)
-@_pytest_retired.mark.skip(reason="mb connect retired; removed with the code in PR 2")
-def test_connect_refusal_through_cli_logs_one_rule_line(
-    connect_env: Path,
-    state_home: Path,
-    tmp_path: Path,
-    argv: list[str],
-    command: str,
-    rule: str,
-    value: str | None,
-) -> None:
-    result = runner.invoke(app, [*argv, "--repo", str(connect_env)])
-
-    assert result.exit_code == _refusal_exit(rule), result.output
-    [entry] = _lines(state_home)
-    assert set(entry) == _REFUSAL_FIELDS
-    assert entry["kind"] == "refusal"
-    assert entry["command"] == command
-    assert entry["rule"] == rule
-    raw = _log(state_home).read_text(encoding="utf-8")
-    assert str(tmp_path) not in raw
-    assert result.stderr.strip().split(": ", 1)[1] not in raw
-    if value is not None:
-        assert value not in raw
-        assert value not in result.output
-
-
-@_pytest_retired.mark.skip(reason="mb connect retired; removed with the code in PR 2")
-def test_config_boundary_refusal_logs_exactly_one_line(
-    connect_env: Path, state_home: Path, tmp_path: Path
-) -> None:
-    _symlinked_state(connect_env, tmp_path)
-
-    for argv in (["connect", "status"], ["connect", "list"]):
-        result = runner.invoke(app, [*argv, "--repo", str(connect_env)])
-        assert result.exit_code == 2, result.output
-
-    entries = _lines(state_home)
-    assert [(e["command"], e["rule"]) for e in entries] == [
-        ("mb connect status", "connect.config_boundary"),
-        ("mb connect list", "connect.config_boundary"),
-    ]
-
-
 def test_plain_connect_value_error_logs_nothing(connect_env: Path, state_home: Path) -> None:
     result = runner.invoke(app, ["connect", "no-such-provider", "--repo", str(connect_env)])
 
     assert result.exit_code == 2
-    assert not _log(state_home).exists()
-
-
-@pytest.mark.parametrize(("argv", "command", "rule", "value"), CONNECT_REFUSALS)
-@_pytest_retired.mark.skip(reason="mb connect retired; removed with the code in PR 2")
-def test_connect_refusal_logging_opt_out(
-    connect_env: Path,
-    state_home: Path,
-    monkeypatch: pytest.MonkeyPatch,
-    argv: list[str],
-    command: str,
-    rule: str,
-    value: str | None,
-) -> None:
-    monkeypatch.setenv("MB_FEEDBACK_LOG", "0")
-
-    result = runner.invoke(app, [*argv, "--repo", str(connect_env)])
-
-    assert result.exit_code == _refusal_exit(rule)
-    assert not _log(state_home).exists()
-
-
-@pytest.mark.parametrize(("argv", "command", "rule", "value"), CONNECT_REFUSALS)
-@_pytest_retired.mark.skip(reason="mb connect retired; removed with the code in PR 2")
-def test_unwritable_log_never_changes_the_refusal(
-    connect_env: Path,
-    state_home: Path,
-    monkeypatch: pytest.MonkeyPatch,
-    argv: list[str],
-    command: str,
-    rule: str,
-    value: str | None,
-) -> None:
-    monkeypatch.setenv("MB_FEEDBACK_LOG", "0")
-    baseline = runner.invoke(app, [*argv, "--repo", str(connect_env)])
-    monkeypatch.delenv("MB_FEEDBACK_LOG")
-    locked = state_home / "mainbranch"
-    locked.mkdir(parents=True, exist_ok=True)
-    locked.chmod(0o500)
-    try:
-        result = runner.invoke(app, [*argv, "--repo", str(connect_env)])
-    finally:
-        locked.chmod(0o700)
-
-    assert result.exception is None or isinstance(result.exception, SystemExit)
-    assert result.exit_code == baseline.exit_code == _refusal_exit(rule)
-    assert result.stderr == baseline.stderr
-    assert result.stdout == baseline.stdout
     assert not _log(state_home).exists()
 
 

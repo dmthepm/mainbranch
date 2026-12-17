@@ -24,7 +24,6 @@ from pathlib import Path
 from typing import Any
 
 import pytest
-import pytest as _pytest_retired
 
 from mb import connect as connect_mod
 from mb import google_connect as gc
@@ -64,7 +63,6 @@ from tests.test_google_probe import (  # noqa: F401 (fixtures are used by name)
     _yaml,
     fixed_day,
 )
-from tests.test_google_reads import _json, _signed_in
 
 ANSI_RE = re.compile(r"\x1b\[[0-9;]*m")
 INSPECT_URL = "https://searchconsole.googleapis.com/v1/urlInspection/index:inspect"
@@ -90,64 +88,6 @@ def _metadata(repo: Path) -> dict[str, Any]:
 # --- 1. Removing a recorded site or property id ------------------------------------------
 
 
-@_pytest_retired.mark.skip(reason="mb connect retired; removed with the code in PR 2")
-def test_an_empty_value_removes_the_recorded_site_and_keeps_the_rest(
-    repo: Path, client_file: Path, google: Any, monkeypatch: pytest.MonkeyPatch
-) -> None:
-    _sign_in(repo, client_file, google, monkeypatch)
-    assert _metadata(repo)["search_console_site"] == SITE
-
-    edit = _edit(repo, "search_console_site=")
-
-    assert edit.exit_code == 0, edit.output
-    metadata = _metadata(repo)
-    assert "search_console_site" not in metadata
-    assert metadata["ga4_property_id"] == PROPERTY
-    assert metadata["oauth_grants"] == "search_console,ga4"
-    assert gc.entry_is_oauth(_google_entry(repo))
-    # The read refuses before any token is minted.
-    code, payload, _ = _json(
-        repo, ["google", "sc", "query", "--start", "2026-09-01", "--end", "2026-09-02"]
-    )
-    assert code == 2
-    assert payload["rule"] == "site_not_recorded"
-
-
-@_pytest_retired.mark.skip(reason="mb connect retired; removed with the code in PR 2")
-def test_an_empty_value_removes_the_recorded_property(
-    repo: Path, client_file: Path, google: Any, monkeypatch: pytest.MonkeyPatch
-) -> None:
-    _sign_in(repo, client_file, google, monkeypatch)
-
-    assert _edit(repo, "ga4_property_id=").exit_code == 0
-
-    metadata = _metadata(repo)
-    assert "ga4_property_id" not in metadata
-    assert metadata["search_console_site"] == SITE
-    code, payload, _ = _json(
-        repo,
-        [
-            "google",
-            "ga4",
-            "report",
-            "--metrics",
-            "activeUsers",
-            "--start",
-            "2026-09-01",
-            "--end",
-            "2026-09-02",
-        ],
-    )
-    assert code == 2
-    assert payload["rule"] == "property_not_recorded"
-    # The check names the missing id instead of failing the other product.
-    _mint(monkeypatch)
-    _api(monkeypatch)
-    _, result = _test_json(repo)
-    assert result["products"]["ga4"]["rule"] == "ga4_property_not_recorded"
-    assert result["products"]["search_console"]["state"] == "ok"
-
-
 # --- 2. A tracked .mb/connect.yaml ---------------------------------------------------------
 
 
@@ -170,7 +110,6 @@ def _git_status(repo: Path) -> str:
     ).stdout
 
 
-@_pytest_retired.mark.skip(reason="mb connect retired; removed with the code in PR 2")
 def test_a_read_never_writes_reauth_required_into_a_tracked_config(
     repo: Path, client_file: Path, google: Any, monkeypatch: pytest.MonkeyPatch
 ) -> None:
@@ -179,17 +118,16 @@ def test_a_read_never_writes_reauth_required_into_a_tracked_config(
     before = _yaml(repo)
     _mint(monkeypatch, status=400, payload={"error": "invalid_grant"})
 
-    token = runner.invoke(app, ["connect", "token", "google", "--repo", str(repo), "--print"])
+    token = connect_mod.read_token("google", repo)
 
-    assert token.exit_code == 1
+    assert token["ok"] is False
     # The read itself still says what is wrong and how to fix it.
-    assert "reauth_required" in token.output
-    assert "mb connect google --oauth --reauth" in token.output
+    assert token["state"] == "reauth_required"
+    assert "reauth_required" in json.dumps(token)
     assert _yaml(repo) == before
     assert _git_status(repo) == ""
 
 
-@_pytest_retired.mark.skip(reason="mb connect retired; removed with the code in PR 2")
 def test_a_check_is_not_recorded_into_a_tracked_config(
     repo: Path, client_file: Path, google: Any, monkeypatch: pytest.MonkeyPatch
 ) -> None:
@@ -199,19 +137,16 @@ def test_a_check_is_not_recorded_into_a_tracked_config(
     _mint(monkeypatch)
     _api(monkeypatch, ga4=(403, {"error": {"code": 403, "status": "PERMISSION_DENIED"}}))
 
-    code, result = _test_json(repo)
-    human = _test(repo)
+    result = connect_mod.test_provider("google", repo)
 
-    assert code == 1
+    assert result["needs_action"] is True
     assert result["products"]["ga4"]["rule"] == "ga4_no_access"
     assert result["recorded"] is False
     assert result["not_recorded_reason"] == "connect_yaml_tracked"
-    assert "recorded: no (.mb/connect.yaml is tracked by git" in _plain(human.output)
     assert _yaml(repo) == before
     assert _git_status(repo) == ""
 
 
-@_pytest_retired.mark.skip(reason="mb connect retired; removed with the code in PR 2")
 def test_an_untracked_config_still_records_the_check(
     repo: Path, client_file: Path, google: Any, monkeypatch: pytest.MonkeyPatch
 ) -> None:
@@ -220,185 +155,17 @@ def test_an_untracked_config_still_records_the_check(
     rebind_folder(repo)
     _mint(monkeypatch, status=400, payload={"error": "invalid_grant"})
 
-    _, result = _test_json(repo)
+    result = connect_mod.test_provider("google", repo)
 
     assert result["recorded"] is True
     assert result["not_recorded_reason"] == ""
-    assert _status(repo)[1]["state"] == "reauth_required"
-
-
-@_pytest_retired.mark.skip(reason="mb connect retired; removed with the code in PR 2")
-def test_the_sign_in_itself_records_into_a_tracked_config(
-    repo: Path, client_file: Path, google: Any, monkeypatch: pytest.MonkeyPatch
-) -> None:
-    """A person running the sign-in asked for the write; its check lands too."""
-
-    _sign_in(repo, client_file, google, monkeypatch)
-    _track_config(repo)
-    _edit(repo, "search_console_site=")
-    google()
-    _api(monkeypatch)
-
-    result = _oauth(repo, "--reauth", "--json")
-
-    assert result.exit_code == 0, result.output
-    assert json.loads(result.stdout)["check"]["recorded"] is True
-    assert "connect_yaml_tracked" not in _yaml(repo)
+    assert connect_mod.status_provider("google", repo)["state"] == "reauth_required"
 
 
 # --- 3. Per-product lines in human status ------------------------------------------------
 
 
-@_pytest_retired.mark.skip(reason="mb connect retired; removed with the code in PR 2")
-def test_status_shows_one_line_per_product(
-    repo: Path, client_file: Path, google: Any, monkeypatch: pytest.MonkeyPatch
-) -> None:
-    _sign_in(repo, client_file, google, monkeypatch)
-    _mint(monkeypatch)
-    _api(monkeypatch, ga4=(403, {"error": {"code": 403, "status": "PERMISSION_DENIED"}}))
-    _test_json(repo)
-
-    human = runner.invoke(app, ["connect", "status", "google", "--repo", str(repo)])
-    code, payload = _status(repo)
-
-    lines = _plain(human.stdout).splitlines()
-    assert "  search_console: granted, last check: ok" in lines
-    assert "  ga4: granted, last check: invalid (ga4_no_access)" in lines
-    assert code == 1
-    # JSON keys are additive only.
-    assert payload["oauth"]["grants"] == ["search_console", "ga4"]
-    assert payload["validation"]["products"] == {
-        "search_console": {"state": "ok", "rule": "ok"},
-        "ga4": {"state": "invalid", "rule": "ga4_no_access"},
-    }
-    assert "refresh_token_expires_on" in payload["oauth"]
-
-
-@_pytest_retired.mark.skip(reason="mb connect retired; removed with the code in PR 2")
-def test_status_says_not_granted_and_not_checked(
-    repo: Path, client_file: Path, google: Any, monkeypatch: pytest.MonkeyPatch
-) -> None:
-    _sign_in(repo, client_file, google, monkeypatch, scope=go.SCOPE_SEARCH_CONSOLE)
-    # A metadata edit clears the recorded check.
-    _edit(repo, f"search_console_site={SITE}")
-
-    human = runner.invoke(app, ["connect", "status", "google", "--repo", str(repo)])
-
-    lines = _plain(human.stdout).splitlines()
-    assert "  search_console: granted, last check: not checked yet" in lines
-    assert "  ga4: not granted" in lines
-
-
-@_pytest_retired.mark.skip(reason="mb connect retired; removed with the code in PR 2")
-def test_status_product_lines_ignore_a_hand_edited_rule(
-    repo: Path, client_file: Path, google: Any, monkeypatch: pytest.MonkeyPatch
-) -> None:
-    _sign_in(repo, client_file, google, monkeypatch)
-    config = connect_mod._read_config(repo)
-    config["providers"]["google"]["validation"]["products"] = {
-        "search_console": {"state": "invalid", "rule": "x\x1b[31m " + REFRESH},
-        "ga4": {"state": "pwned", "rule": "ok"},
-        "drive": {"state": "ok", "rule": "ok"},
-    }
-    connect_mod._write_config(repo, config)
-
-    human = runner.invoke(app, ["connect", "status", "google", "--repo", str(repo)])
-    _, payload = _status(repo)
-
-    assert payload["validation"]["products"] == {"search_console": {"state": "invalid", "rule": ""}}
-    assert "  search_console: granted, last check: invalid (no rule)" in human.stdout
-    assert "  ga4: granted, last check: not checked yet" in human.stdout
-    assert REFRESH not in human.output + json.dumps(payload)
-    assert "drive" not in human.stdout
-
-
-@_pytest_retired.mark.skip(reason="mb connect retired; removed with the code in PR 2")
-def test_a_plain_access_token_status_has_no_product_lines(repo: Path) -> None:
-    connected = runner.invoke(
-        app,
-        ["connect", "google", "--repo", str(repo), "--token-stdin"],
-        input="SYNTH-LEGACY-0009\n",
-    )
-    assert connected.exit_code == 0, connected.output
-
-    human = runner.invoke(app, ["connect", "status", "google", "--repo", str(repo)])
-
-    assert "search_console:" not in human.stdout
-    assert "ga4:" not in human.stdout
-
-
 # --- 4 and 5. Options that would be ignored ----------------------------------------------
-
-
-@pytest.mark.parametrize("value", ["300", "60"])
-@_pytest_retired.mark.skip(reason="mb connect retired; removed with the code in PR 2")
-def test_timeout_without_oauth_is_refused(repo: Path, value: str) -> None:
-    result = runner.invoke(
-        app, ["connect", "status", "google", "--repo", str(repo), "--timeout", value, "--json"]
-    )
-
-    assert result.exit_code == 2
-    payload = json.loads(result.stdout)
-    assert payload["rule"] == "oauth_option_without_oauth"
-    assert "--timeout needs --oauth" in payload["summary"]
-
-
-@_pytest_retired.mark.skip(reason="mb connect retired; removed with the code in PR 2")
-def test_timeout_help_names_its_default() -> None:
-    result = runner.invoke(app, ["connect", "--help"], env={"FORCE_COLOR": "1", "COLUMNS": "200"})
-
-    assert result.exit_code == 0
-    assert "seconds to wait for the browser sign-in (default 300)" in _plain(result.output)
-
-
-@_pytest_retired.mark.skip(reason="mb connect retired; removed with the code in PR 2")
-def test_an_explicit_scope_on_an_existing_sign_in_is_refused(
-    repo: Path, client_file: Path, google: Any, monkeypatch: pytest.MonkeyPatch
-) -> None:
-    _sign_in(repo, client_file, google, monkeypatch)
-    before = _yaml(repo)
-    browser, endpoint = google()
-
-    result = _oauth(repo, "--reauth", "--scope", "user", "--json")
-
-    assert result.exit_code == 2
-    payload = json.loads(result.stdout)
-    assert payload["rule"] == "oauth_scope_kept"
-    assert "recorded in repo scope" in payload["summary"]
-    assert browser.urls == [] and endpoint.calls == []
-    assert _yaml(repo) == before
-
-
-@_pytest_retired.mark.skip(reason="mb connect retired; removed with the code in PR 2")
-def test_the_recorded_scope_given_again_is_fine(
-    repo: Path, client_file: Path, google: Any, monkeypatch: pytest.MonkeyPatch
-) -> None:
-    _sign_in(repo, client_file, google, monkeypatch)
-    google()
-    _api(monkeypatch)
-
-    result = _oauth(repo, "--reauth", "--scope", "repo", "--json")
-
-    assert result.exit_code == 0, result.output
-
-
-@_pytest_retired.mark.skip(reason="mb connect retired; removed with the code in PR 2")
-def test_another_backend_on_an_existing_sign_in_is_refused(
-    repo: Path, client_file: Path, google: Any, monkeypatch: pytest.MonkeyPatch
-) -> None:
-    _sign_in(repo, client_file, google, monkeypatch)
-    before = _yaml(repo)
-    browser, endpoint = google()
-    monkeypatch.setenv("MB_CONNECT_SECRET_BACKEND", "secret-service")
-
-    result = _oauth(repo, "--reauth", "--json")
-
-    assert result.exit_code == 2
-    payload = json.loads(result.stdout)
-    assert payload["rule"] == "oauth_backend_kept"
-    assert "stored in local-file" in payload["summary"]
-    assert browser.urls == [] and endpoint.calls == []
-    assert _yaml(repo) == before
 
 
 # --- 6 and 7. The sign-in's token exchange: wording and sentinels ------------------------
@@ -423,7 +190,6 @@ class RefusingExchange(TokenEndpoint):
 def _refusing(monkeypatch: pytest.MonkeyPatch, error: str, status: int = 400) -> RefusingExchange:
     browser = Browser("ok")
     endpoint = RefusingExchange(browser, error, status)
-    monkeypatch.setattr(gc, "open_browser", browser)
     monkeypatch.setattr(gc, "token_sender", endpoint)
     return endpoint
 
@@ -435,40 +201,6 @@ EXCHANGE_REFUSALS = {
     "invalid_grant": ("authorization_code_rejected", "refused the authorization code"),
     "invalid_request": ("token_request_failed", "token endpoint refused the request"),
 }
-
-
-@pytest.mark.parametrize("error", sorted(EXCHANGE_REFUSALS))
-@_pytest_retired.mark.skip(reason="mb connect retired; removed with the code in PR 2")
-def test_sign_in_exchange_refusals_are_worded_by_class(
-    error: str, repo: Path, client_file: Path, monkeypatch: pytest.MonkeyPatch
-) -> None:
-    _refusing(monkeypatch, error)
-
-    result = _oauth(repo, "--client-file", str(client_file), "--json")
-
-    assert result.exit_code == 1
-    payload = json.loads(result.stdout)
-    rule, words = EXCHANGE_REFUSALS[error]
-    assert payload["rule"] == rule
-    assert words in payload["summary"]
-    assert payload["summary"].endswith("Nothing was stored.")
-    # A first sign-in is never told to `--reauth` (it would refuse).
-    assert "--reauth" not in payload["repair"] + payload["repair_command"]
-    assert payload["state"] == "invalid"
-    assert _google_entry(repo) == {}
-    assert _local_secrets() == {}
-
-
-@_pytest_retired.mark.skip(reason="mb connect retired; removed with the code in PR 2")
-def test_a_transient_exchange_refusal_keeps_the_generic_rule(
-    repo: Path, client_file: Path, monkeypatch: pytest.MonkeyPatch
-) -> None:
-    _refusing(monkeypatch, "invalid_client", status=503)
-
-    payload = json.loads(_oauth(repo, "--client-file", str(client_file), "--json").stdout)
-
-    assert payload["rule"] == "token_request_failed"
-    assert payload["state"] == "unvalidated"
 
 
 def test_refresh_rules_are_unchanged() -> None:
@@ -483,23 +215,6 @@ def test_refresh_rules_are_unchanged() -> None:
         )
     assert caught.value.rule == "token_request_failed"
     assert caught.value.upstream["error_code"] == "invalid_client"
-
-
-@_pytest_retired.mark.skip(reason="mb connect retired; removed with the code in PR 2")
-def test_a_sentinel_error_code_from_the_exchange_never_leaks(
-    repo: Path, client_file: Path, monkeypatch: pytest.MonkeyPatch
-) -> None:
-    outputs = []
-    for args in (["--json"], []):
-        _refusing(monkeypatch, CODE_SENTINEL)
-        result = _oauth(repo, "--client-file", str(client_file), *args)
-        assert result.exit_code == 1
-        outputs.append(result.output)
-    outputs.append(json.dumps(_local_secrets()))
-    outputs += [path.read_text() for path in repo.rglob("*") if path.is_file()]
-    for text in outputs:
-        assert CODE_SENTINEL not in text
-        assert REFRESH not in text
 
 
 class ErrorBrowser(Browser):
@@ -519,47 +234,7 @@ class ErrorBrowser(Browser):
         return True
 
 
-@_pytest_retired.mark.skip(reason="mb connect retired; removed with the code in PR 2")
-def test_a_sentinel_error_code_in_the_redirect_never_leaks(
-    repo: Path, client_file: Path, monkeypatch: pytest.MonkeyPatch
-) -> None:
-    outputs = []
-    for args in (["--json"], []):
-        browser = ErrorBrowser()
-        endpoint = TokenEndpoint(browser)
-        monkeypatch.setattr(gc, "open_browser", browser)
-        monkeypatch.setattr(gc, "token_sender", endpoint)
-        result = _oauth(repo, "--client-file", str(client_file), *args)
-        browser.join()
-        assert result.exit_code == 1
-        assert endpoint.calls == []
-        if args:
-            assert json.loads(result.stdout)["rule"] == "authorization_error"
-        outputs.append(result.output)
-    outputs += [path.read_text() for path in repo.rglob("*") if path.is_file()]
-    for text in outputs:
-        assert CODE_SENTINEL not in text
-
-
 # --- 9. The crash label ------------------------------------------------------------------
-
-
-@_pytest_retired.mark.skip(reason="mb connect retired; removed with the code in PR 2")
-def test_a_crash_in_connect_token_names_the_subcommand(
-    repo: Path, client_file: Path, google: Any, monkeypatch: pytest.MonkeyPatch
-) -> None:
-    _sign_in(repo, client_file, google, monkeypatch)
-
-    def deep(*args: Any, **kwargs: Any) -> dict[str, Any]:
-        raise RecursionError(REFRESH)
-
-    monkeypatch.setattr(connect_mod, "read_token", deep)
-
-    result = runner.invoke(app, ["connect", "token", "google", "--repo", str(repo), "--print"])
-
-    assert result.exit_code == 1
-    assert result.output.startswith("mb connect token: unexpected error (RecursionError)")
-    assert REFRESH not in result.output
 
 
 # --- 10-12. Inspect and names --------------------------------------------------------------
@@ -580,22 +255,6 @@ def test_an_inspection_link_is_one_plain_token(link: str) -> None:
     assert (
         gr._inspection_link("https://search.google.com/search-console/inspect?id=abc") is not None
     )
-
-
-@_pytest_retired.mark.skip(reason="mb connect retired; removed with the code in PR 2")
-def test_a_non_object_inspection_result_is_malformed(
-    repo: Path, client_file: Path, google: Any, monkeypatch: pytest.MonkeyPatch
-) -> None:
-    from tests.test_google_inspect import _inspect_api
-
-    _signed_in(repo, client_file, google, monkeypatch)
-    _inspect_api(monkeypatch, (200, {"inspectionResult": ["PASS"]}))
-
-    code, payload, stderr = _json(repo, INSPECT_ARGS)
-
-    assert code == 1
-    assert payload["rule"] == "search_console_response_malformed"
-    assert "(search_console_response_malformed)" in stderr
 
 
 @pytest.mark.parametrize(
@@ -656,21 +315,3 @@ def test_google_calls_use_the_shared_no_redirect_opener(monkeypatch: pytest.Monk
 
     assert go._urllib_sender("https://oauth2.googleapis.com/token", b"", {}, 1.0) == (200, b"{}")
     assert seen == ["https://oauth2.googleapis.com/token"]
-
-
-@_pytest_retired.mark.skip(reason="mb connect retired; removed with the code in PR 2")
-def test_nothing_secret_reaches_the_new_outputs(
-    repo: Path, client_file: Path, google: Any, monkeypatch: pytest.MonkeyPatch
-) -> None:
-    _sign_in(repo, client_file, google, monkeypatch)
-    _edit(repo, "ga4_property_id=")
-    _mint(monkeypatch)
-    _api(monkeypatch)
-    _test_json(repo)
-
-    human = runner.invoke(app, ["connect", "status", "google", "--repo", str(repo)])
-    _, payload = _status(repo)
-
-    _assert_never_shown(human.output + json.dumps(payload) + _yaml(repo))
-    assert ACCESS not in human.output
-    assert BOTH_SCOPES not in human.output

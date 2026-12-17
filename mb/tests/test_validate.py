@@ -460,7 +460,8 @@ def _validate_bet(tmp_path: Path, extra: str = "", status: str = "open") -> dict
         "---\n" + _BET_BASE.format(status=status, extra=extra) + "---\n# Daily bet\n",
     )
     report = run(path=str(tmp_path))
-    return next(file for file in report["files"] if file["schema"] == "bets")
+    found: dict[str, Any] = next(file for file in report["files"] if file["schema"] == "bets")
+    return found
 
 
 _COMMITMENT = (
