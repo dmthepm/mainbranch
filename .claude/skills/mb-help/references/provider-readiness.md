@@ -10,13 +10,14 @@ Run from the business repo:
 
 ```bash
 mb status --json --peek
-mb connect plan
-mb connect doctor --json
+mb doctor
 ```
 
 Use `mb status --json --peek` first when the operator asks "what should I do
-next?" Use `mb connect plan` when the question is "what should I connect?" Use
-`mb connect doctor --json` when something looks broken.
+next?" and "what should I connect?" (it lists the providers that are missing).
+Use `mb doctor` when something looks broken. Keys live in the business's
+1Password agent vault and reach a command through `op-exec run` (see
+docs/connect.md).
 
 ## Numbered Choice Pattern
 
@@ -36,25 +37,25 @@ GitHub.
 
 1. **GitHub** - durable work threads, proposals, reviews, and shipped history.
    - Use when: issue drafts, PRs, review, release coordination, or team visibility.
-   - Check/fix: `mb connect doctor --json`.
+   - Check/fix: `mb status --json --peek`, then `gh auth status`.
 
 2. **Cloudflare** - sites, DNS, Pages, and future Workers.
    - Use when: publish a landing page, attach a domain, or deploy a site.
-   - Check/fix: `mb connect doctor --json`.
+   - Check/fix: `verify_live.py cloudflare` through `op-exec run` (see `/mb-site`).
 
 3. **Google / Workspace** - Drive, Docs, Sheets, Slides, and source material.
    - Use when: a workflow needs existing Google files.
-   - Check/fix: `mb connect doctor --json`.
+   - Check/fix: `mb status --json --peek`.
 
 4. **Meta Ads** - ad accounts, campaigns, pixels, and future performance facts
-   through the official Meta Ads CLI after read-only `mb connect test meta`
-   smoke passes.
+   through the official Meta Ads CLI after a read-only `meta auth status`, run
+   through `op-exec run`, passes.
    - Use when: paid-ad generation, review, or learning needs account context.
-   - Check/fix: `mb connect doctor --json`.
+   - Check/fix: `mb status --json --peek`.
 
 5. **Apify** - optional research sidecar for scraping, YouTube, Instagram, and web mining.
    - Use when: research or organic workflows need structured external data.
-   - Check/fix: `mb connect doctor --json`.
+   - Check/fix: the Apify MCP tools are present (`mcp__apify__*`).
 
 ## Support Boundary
 

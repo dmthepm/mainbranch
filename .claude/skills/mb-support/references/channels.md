@@ -9,7 +9,7 @@ community chat below are examples only.
 
 | Channel | Where it lives | Who owns replies | Read route | Read or reply |
 |---|---|---|---|---|
-| email | the shared support inbox | the owner | `mb connect` mail read | read; reply asks |
+| email | the shared support inbox | the owner | mail read key from the agent vault | read; reply asks |
 | chat | the store's Messaging and Inbox | the owner | store access the owner granted | read; reply asks |
 | voicemail | the phone provider's inbox | the owner | none | the owner logs by hand |
 | text | the business phone's messages | the owner | none | the owner logs by hand |
@@ -23,7 +23,7 @@ community chat below are examples only.
 - **Who owns replies**: a role label (owner, support lead, moderator), never
   "the agent". Prefer the role over a person's name, so no private identity is
   committed.
-- **Read route**: how the agent reads it (an `mb connect` provider, a granted
+- **Read route**: how the agent reads it (a key in the agent vault, a granted
   store access). Write `none` if there is no way to read it.
 - **Read or reply**: what the agent may do there. Reading is one permission;
   replying is another and always asks (see "Always ask" in SKILL.md).
