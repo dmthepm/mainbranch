@@ -76,7 +76,7 @@ Keys come from environment variables. `op-exec run` puts the key in one
 command's environment and nowhere else:
 
 ```bash
-op-exec run --env 'GOOGLE_API_KEY=op://<BIZ>-AGENTS/<item>/credential' -- <command>
+op-exec run --env 'GOOGLE_API_KEY=op://<BIZ>-AGENTS/<item>/credential' -- COMMAND
 ```
 
 A key an older install already placed in your shell environment keeps working;

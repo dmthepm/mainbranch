@@ -377,7 +377,7 @@ def ensure(
                 suggestion=(
                     "Keep CLOUDFLARE_API_TOKEN (Zone:Edit + DNS:Edit permissions) in the agent "
                     "vault and run this through `op-exec run --env "
-                    "'CLOUDFLARE_API_TOKEN=op://<BIZ>-AGENTS/<cloudflare-item>/credential' -- <command>`. "
+                    "'CLOUDFLARE_API_TOKEN=op://<BIZ>-AGENTS/<cloudflare-item>/credential' -- COMMAND`. "
                     + OWNER_HANDOFF
                 ),
             ),
@@ -394,7 +394,7 @@ def ensure(
                 suggestion=(
                     "CF_ACCOUNT_ID is not a secret (find it at dash.cloudflare.com → "
                     "right sidebar of any zone). Set it in front of the run: "
-                    "CF_ACCOUNT_ID='<id>' op-exec run --env 'CLOUDFLARE_API_TOKEN=op://<BIZ>-AGENTS/<cloudflare-item>/credential' -- <command>."
+                    "CF_ACCOUNT_ID='<id>' op-exec run --env 'CLOUDFLARE_API_TOKEN=op://<BIZ>-AGENTS/<cloudflare-item>/credential' -- COMMAND."
                 ),
             ),
         )

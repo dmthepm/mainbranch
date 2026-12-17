@@ -598,7 +598,7 @@ def create_project(
             error=PagesCreateProjectError(
                 code="cf_unauthenticated",
                 message="CLOUDFLARE_API_TOKEN not set.",
-                suggestion="Keep CLOUDFLARE_API_TOKEN (Cloudflare Pages:Edit) in the business's agent vault and run this through `op-exec run --env 'CLOUDFLARE_API_TOKEN=op://<BIZ>-AGENTS/<cloudflare-item>/credential' -- <command>`. " + OWNER_HANDOFF,
+                suggestion="Keep CLOUDFLARE_API_TOKEN (Cloudflare Pages:Edit) in the business's agent vault and run this through `op-exec run --env 'CLOUDFLARE_API_TOKEN=op://<BIZ>-AGENTS/<cloudflare-item>/credential' -- COMMAND`. " + OWNER_HANDOFF,
             ),
         )
         sys.exit(emit(env))
@@ -810,7 +810,7 @@ def set_domain(
             error=PagesSetDomainError(
                 code="cf_unauthenticated",
                 message="CLOUDFLARE_API_TOKEN not set.",
-                suggestion="Keep CLOUDFLARE_API_TOKEN (Cloudflare Pages:Edit) in the business's agent vault and run this through `op-exec run --env 'CLOUDFLARE_API_TOKEN=op://<BIZ>-AGENTS/<cloudflare-item>/credential' -- <command>`. " + OWNER_HANDOFF,
+                suggestion="Keep CLOUDFLARE_API_TOKEN (Cloudflare Pages:Edit) in the business's agent vault and run this through `op-exec run --env 'CLOUDFLARE_API_TOKEN=op://<BIZ>-AGENTS/<cloudflare-item>/credential' -- COMMAND`. " + OWNER_HANDOFF,
             ),
         )
         sys.exit(emit(env))
