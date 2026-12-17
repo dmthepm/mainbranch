@@ -34,7 +34,7 @@ linked_outcomes: []
 ## Source Facts
 
 - `mb status --json --peek`:
-- `mb connect plan` / `mb connect doctor --json`:
+- `mb doctor`:
 - `mb site check`:
 - Account history source:
 - Research files:

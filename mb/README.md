@@ -45,7 +45,7 @@ mb --version
 | `mb automation init` | Create an inspectable steered-loop automation contract. |
 | `mb production plan` | Inspect launch/production readiness without mutating providers or repos. |
 | `mb migrate` | Inspect and apply numbered repo schema migrations. `status`, `--check`, and `--apply` support `--json`; `--check` prints privacy-safe summaries by default, with full diffs behind `--diff`. |
-| `mb connect` | Connect provider credentials without committing secrets, test provider health, inspect hygiene/identity, and report repair-safe integration status. |
+| `mb connect` | Retired. Keys live in the business's 1Password agent vault and reach a command through `op-exec run`; see `docs/connect.md`. |
 | `mb site` | Inspect site readiness for launch-adjacent workflows. |
 | `mb issue` | Draft and open privacy-safe GitHub issues from local friction. |
 | `mb think <topic>` | Print the /mb-think workflow invocation hint for the currently supported runtime. |

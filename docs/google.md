@@ -21,36 +21,28 @@ Each prints a table by default. Add `--json` to get one result envelope
 The `mb-site` skill (queries, indexing, sitemaps, sessions) and the `mb-ads`
 skill (GA4 sessions and conversions) call these commands with `--json`, or
 `--out` for large pulls, and read the site and property only from the repo's
-recorded sign-in. When the repo is not signed in, they tell the person to run
-`mb connect google --oauth` themselves (an agent never runs the sign-in) and
-fall back to asking for a manual export. Codex reaches the same commands
+recorded sign-in or the `MB_GOOGLE_*` facts. When no sign-in is available,
+they tell the person it must be saved in the business's agent vault (an agent
+never runs the sign-in) and fall back to asking for a manual export. Codex reaches the same commands
 through the generated `AGENTS.md` routing rules. Inspect one page at a time:
 never loop over a sitemap.
 
 ## Before you start
 
-A person signs the repo in once, in a terminal:
+The sign-in comes from the environment: the client ID, client secret and
+refresh token live in the business's 1Password agent vault and reach `mb`
+through `op-exec run`. The example and the variable names are in
+[`connect.md`](connect.md#google-reads-from-the-environment); the Google Cloud
+steps are in [`connect.md`](connect.md#one-time-setup-in-google-cloud).
 
-```bash
-mb connect google --oauth --client-file <Desktop client JSON> \
-  --metadata search_console_site=sc-domain:example.com \
-  --metadata ga4_property_id=123456789
-mb connect test google
-```
-
-Setup, the Google Cloud steps and headless sign-in are in
-[`connect.md`](connect.md#google-search-console-and-ga4).
-
-The site and the property come only from what the sign-in recorded. There
-are no `--site` or `--property` flags. To change either, record it again
-with `mb connect google --metadata search_console_site=<site>` or
-`--metadata ga4_property_id=<property-id>`. An empty value
-(`--metadata search_console_site=`) removes it, and the reads then refuse
-with `site_not_recorded` or `property_not_recorded`.
+The site and the property come only from `MB_GOOGLE_SEARCH_CONSOLE_SITE` and
+`MB_GOOGLE_GA4_PROPERTY_ID` (or a sign-in an older install recorded). There
+are no `--site` or `--property` flags. Without them the reads refuse with
+`site_not_recorded` or `property_not_recorded`.
 
 The Google sign-in can read every property the Google account can see.
-These commands read only the recorded ones, but a command run through
-`mb connect exec google` is not held to that rule.
+These commands read only the named ones, but any other program given the same
+sign-in is not held to that rule.
 
 The access token is minted inside the `mb` process from the stored sign-in.
 It is never printed, returned in JSON, written to disk or passed to another

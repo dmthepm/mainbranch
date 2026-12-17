@@ -11,13 +11,71 @@ It touches no vault, keychain, credential file or `.mb/connect.yaml`.
 Why: a credential store inside `mb` was one more place for secrets to sit and
 leak. The business's 1Password agent vault is the single home for them.
 
-How credentials work now: each account's credential is read per account with
-`op-exec` from the business's 1Password agent vault, and reaches the command
-only as an environment variable. Read-only `mb google` reads take the Google
-sign-in from the environment (`MB_GOOGLE_*`), filled by `op-exec` or `op run`.
-Only environment variable names appear in files and chat, never values.
+## How credentials work now
 
-The rest of this page describes the retired command and is removed with its code.
+Each business keeps its keys in its own 1Password agent vault. A command gets
+a key only for one run, as an environment variable, through `op-exec run`:
+
+```bash
+op-exec run --env CLOUDFLARE_API_TOKEN=op://<BIZ>-AGENTS/<item>/credential -- <command>
+```
+
+- Repeat `--env VAR=op://<vault>/<item>/<field>` for each key the command needs.
+- The value is resolved for that run. It never reaches the command line, a
+  file, stdout, or chat. Only variable names and `op://` references appear in
+  files and messages, and public text uses placeholders such as `<BIZ>-AGENTS`.
+- `op-exec run` passes the rest of the shell's environment through and removes
+  only `OP_*` variables. When a command must see nothing else, start it from an
+  empty environment: `env -i HOME="$HOME" PATH="$PATH" LANG=C.UTF-8 op-exec run ...`.
+- The owner saves keys in the vault themselves. An agent never asks for a key
+  in chat and never types one into a terminal.
+
+Readiness facts come from `mb status --json --peek` and `mb doctor`; quote
+their `next_command` or `repair_command`. A key saved in the vault is not proof
+it works: check it with a read-only call through `op-exec run`.
+
+### Common providers
+
+| Provider | Variables | Read-only check |
+| --- | --- | --- |
+| Cloudflare | `CLOUDFLARE_API_TOKEN` (secret), `CF_ACCOUNT_ID` (not secret, set plainly) | `verify_live.py cloudflare` in the `/mb-site` skill |
+| Meta Ads | `ACCESS_TOKEN` for the official Meta Ads CLI | `meta auth status` |
+| Google (Search Console, GA4) | see below | `mb google sc sitemaps list --json` |
+| Gemini / Grok | `GOOGLE_API_KEY` / `XAI_API_KEY` | a small call through `op-exec run` |
+
+### Google: reads from the environment
+
+`mb google` reads take the sign-in from three secret variables,
+`MB_GOOGLE_CLIENT_ID`, `MB_GOOGLE_CLIENT_SECRET` and `MB_GOOGLE_REFRESH_TOKEN`,
+and from non-secret facts: `MB_GOOGLE_GRANTED` (comma-separated, for example
+`search_console,ga4`), `MB_GOOGLE_SEARCH_CONSOLE_SITE` and
+`MB_GOOGLE_GA4_PROPERTY_ID`.
+
+```bash
+MB_GOOGLE_GRANTED=search_console,ga4 MB_GOOGLE_SEARCH_CONSOLE_SITE=sc-domain:example.com \
+  op-exec run --env MB_GOOGLE_CLIENT_ID=op://<BIZ>-AGENTS/<item>/client_id \
+  --env MB_GOOGLE_CLIENT_SECRET=op://<BIZ>-AGENTS/<item>/client_secret \
+  --env MB_GOOGLE_REFRESH_TOKEN=op://<BIZ>-AGENTS/<item>/refresh_token \
+  -- mb google sc sitemaps list --json
+```
+
+The access token is minted inside `mb` and never printed. The one-time Google
+Cloud setup (a Desktop app OAuth client, the two read-only APIs, consent screen
+In production) is under "One-time setup in Google Cloud" below.
+
+### Known gaps
+
+- Main Branch no longer runs the Google sign-in, so it has no supported way to
+  produce the refresh token today. Until it does, keep using a token you
+  already hold, or ask for a manual export.
+- `mb ads meta summary` reads only a token saved by the retired command; it has
+  no route for a vault-only token yet. The Meta Ads CLI itself works through
+  `op-exec run`.
+
+## Retired command reference
+
+The rest of this page describes the retired `mb connect` command and is
+removed with its code.
 
 `mb connect` records safe provider metadata in the business repo and stores
 credential material outside git.

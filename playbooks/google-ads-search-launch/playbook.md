@@ -108,8 +108,7 @@ Defaults:
 - conversion path: call/booking, Stripe/deposit, lead form, trial, or other;
 - market-intent research, competitor/offer positioning, customer language,
   objections, proof, and exclusion notes when available;
-- provider readiness from `mb status --json --peek`, `mb connect plan`, and
-  `mb connect doctor --json`;
+- provider readiness from `mb status --json --peek` and `mb doctor`;
 - measurement readiness from `mb site check` when a site repo exists;
 - sanitized account history or read-only provider facts only when already
   approved and available.
@@ -154,8 +153,7 @@ Run these when applicable:
 
 ```bash
 mb status --json --peek
-mb connect plan
-mb connect doctor --json
+mb doctor
 mb site check "$SITE_REPO" --business-repo "$BUSINESS_REPO" --json
 mb validate --cross-refs --json
 ```

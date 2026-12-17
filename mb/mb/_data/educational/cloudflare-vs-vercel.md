@@ -62,11 +62,11 @@ Do not connect Cloudflare on day one unless a site job needs it. From the
 business repo, start with:
 
 ```bash
-mb connect plan
+mb status --json --peek
 ```
 
-When the next business action is publishing or attaching a domain, follow the
-Cloudflare step that `mb connect plan` prints. Use:
+When the next business action is publishing or attaching a domain, save a
+Cloudflare token in the business's agent vault and let `/mb-site` check it. Use:
 
 ```bash
 mb educational provider-readiness

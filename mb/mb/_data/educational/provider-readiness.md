@@ -25,25 +25,22 @@ Ask four questions:
 Run this from your business repo:
 
 ```bash
-mb connect plan
-```
-
-For machine-readable status, agents and power users can use:
-
-```bash
 mb status --json --peek
-mb connect doctor --json
+mb doctor
 ```
+
+Keys live in the business's 1Password agent vault and reach a command for one
+run through `op-exec run` (see docs/connect.md).
 
 ## Connector readiness decision table
 
 Do not treat every "connected" surface as the same thing. Claude.ai web chat,
-Claude Code, Codex, Conductor, provider CLIs, and `mb connect` have different
-readiness checks.
+Claude Code, Codex, Conductor, provider CLIs, and `mb status` facts have
+different readiness checks.
 
 | Surface | What it proves | Next smoke check | Restart or OAuth guidance |
 | --- | --- | --- | --- |
-| `mb connect` provider rail | Main Branch knows a repo-safe provider path, credential reference, metadata, and repair command. | Run `mb connect status --json` or `mb connect doctor --json`; for a specific provider, run the documented `mb connect test ... --json` when available. | No runtime restart is normally required for CLI facts. If the provider uses OAuth and cannot read expected files or accounts, refresh scopes in the provider, then rerun the read-only smoke. |
+| `mb status` provider facts | Main Branch knows a repo-safe provider path, metadata, and repair command. | Run `mb status --json --peek` or `mb doctor`; for a specific provider, run its smallest read-only call through `op-exec run`. | No runtime restart is normally required for CLI facts. If the provider uses OAuth and cannot read expected files or accounts, refresh scopes in the provider, then rerun the read-only smoke. |
 | Claude.ai connector | The Claude.ai web product can access that connector in web chat. | In Claude.ai, ask for a harmless read-only action against a known non-sensitive file or record. | This does not prove Claude Code or Codex can see the connector. If access fails, update the connector's OAuth scopes or selected resources, then retry in Claude.ai. |
 | Claude Code bridged tool, MCP, or plugin | The current Claude Code session exposes a tool to the agent. | Restart Claude Code after installing or changing connectors, MCP servers, plugins, or marketplace tools, then ask the agent to list or perform a harmless read-only check with the tool. | Tool lists can be session-scoped. Restart after install, permission, OAuth, or scope changes before deciding the bridge is missing. |
 | Codex or Conductor tool/plugin | The current Codex/Conductor agent session exposes a tool to that agent. | Use the available tool's read-only operation against a safe target, or fall back to deterministic `mb`/CLI checks. | Availability in one hosted/local agent does not prove support in another runtime. Restart or start a new session after installing a plugin or changing connector scopes. |
@@ -102,15 +99,11 @@ read smoke is not approval to mutate the account.
 - `missing_secret` means metadata exists but the local secret is missing.
 - `missing_metadata` means the token exists but a safe local identifier, such as
   `ad_account_id`, is missing.
-- `unvalidated` means a credential is stored, but `mb connect test` has not
-  been run on it.
+- `unvalidated` means a credential is stored, but no read-only check has run
+  on it yet.
 - `stored_unverified` means a credential is stored and readable, but Main
-  Branch has no safe automated check that it works with the provider. Running
-  `mb connect test` again cannot change it; confirm the credential in the
+  Branch has no safe automated check that it works with the provider. Confirm the credential in the
   provider's own dashboard, or let the first real workflow run be the check.
-- `needs_hydration` means this repo has provider setup in user scope, but the
-  current workspace needs `mb connect hydrate --repo .` before local readiness
-  commands can use it.
 - `waiting_for_admin_approval` means the provider needs an account admin to
   approve the connection before local validation can pass.
 - `auth_failed` and `read_smoke_failed` mean auth or read-only smoke failed
@@ -123,21 +116,10 @@ read smoke is not approval to mutate the account.
   `hledger`, sends nothing to a provider, so its `ready` is about repo-local
   metadata and its `provider_verified` stays `false`.
 
-Secrets stay outside the business repo. `.mb/connect.yaml` stores only safe
-metadata, labels, secret references, and last-check facts, and is gitignored by
-default. Do not paste tokens into markdown files, GitHub issues, screenshots,
-or committed config.
-
-Credential entry happens in the owner's own terminal, because the hidden prompt needs a real terminal; the agent hands off, then resumes its readiness check. Disposable workspaces can use user scope:
-
-```bash
-mb connect cloudflare --scope user --metadata account_id=...
-mb connect hydrate --repo .
-```
-
-User scope is keyed by the business repo identity and provider, so a second
-repo can use a different Cloudflare connection. Hydration writes only ignored
-workspace-local metadata; the token stays in the local secret store.
+Secrets stay outside the business repo, in the business's agent vault. Do not
+paste tokens into markdown files, GitHub issues, screenshots, or committed
+config. The owner saves keys in the vault themselves; the agent hands off, then
+resumes its readiness check.
 
 ## Why this is business onboarding
 
@@ -172,22 +154,19 @@ system user token, and scopes including `business_management`, `ads_management`,
 `pages_show_list`, `pages_read_engagement`, `pages_manage_ads`,
 `catalog_management`, and `read_insights`.
 
-Connect through `mb` so the token stays outside the repo. Credential entry happens in the owner's own terminal, because the hidden prompt needs a real terminal; the agent hands off, then resumes its readiness check.
+Keep the token in the business's agent vault and give it to the CLI for one
+run. `AD_ACCOUNT_ID` (the `act_` ad account ID) and `BUSINESS_ID` (the Business
+portfolio ID) are not secret and can be set plainly:
 
 ```bash
-mb connect meta \
-  --metadata=ad_account_id=<act_id> \
-  --metadata=business_id=<business_portfolio_id>
-mb connect test meta --json
+AD_ACCOUNT_ID=<act_id> op-exec run \
+  --env ACCESS_TOKEN=op://<BIZ>-AGENTS/<item>/credential -- meta auth status
 ```
 
-Safe metadata in `.mb/connect.yaml` may include `ad_account_id` (use the `act_`
-ad account ID), optional `business_id` (Meta calls this the Business portfolio
-ID on the business info page), an account label, and validation summaries. Raw
-tokens and raw provider responses do not belong in tracked files.
+Raw tokens and raw provider responses do not belong in tracked files.
 
-Practical read-only commands that `mb connect test meta` can smoke through the
-official CLI include:
+Practical read-only commands to smoke through the official CLI, the same way,
+include:
 
 ```bash
 meta ads adaccount list
@@ -199,8 +178,8 @@ meta ads insights get --fields spend,impressions,clicks,ctr,cpc
 meta ads dataset list
 ```
 
-Main Branch reports safe readiness facts through `mb connect status`, `mb
-connect doctor`, and `mb status --json --peek`. `/mb-ads` should consume those
+Main Branch reports safe readiness facts through `mb status --json --peek` and
+`mb doctor`. `/mb-ads` should consume those
 facts before asking whether to use live account context.
 
 Write-capable CLI commands exist for campaigns, ad sets, ads, creatives,
