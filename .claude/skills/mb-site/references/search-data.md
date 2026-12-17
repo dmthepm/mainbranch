@@ -4,7 +4,7 @@ Load this when a question needs real search or visitor numbers: "which queries
 and pages bring clicks", "is this page indexed", "are my sitemaps healthy",
 "how many sessions or conversions did the site get". Use the typed `mb google`
 reads. Never open the Search Console or Analytics websites for the person, and
-never call Google through `mb connect exec`.
+never call Google APIs directly with a raw token.
 
 ## Rules
 
@@ -31,14 +31,14 @@ Search Console data trails real life by about two days. Say which dates you read
 
 ## Sign-in from the environment
 
-Instead of `mb connect`, a secret manager can supply the sign-in as
+The sign-in comes from the environment, as
 `MB_GOOGLE_CLIENT_ID`, `MB_GOOGLE_CLIENT_SECRET` and `MB_GOOGLE_REFRESH_TOKEN`. Fill
 them by wrapping each command: `op run --env-file <file> -- mb google ...`, or your
 secret manager's equivalent. Do NOT export them in the shell that starts Claude Code or
 other agents: everything that session runs can then read the refresh token and client
 secret. The read output says "Google sign-in: environment" when this path was used. All
 three must be set; one or two gives `env_grant_incomplete`. When they are set, the environment
-supplies the secrets and `mb connect` is not read. The repo's recorded site, property
+supplies the secrets and no stored sign-in is read. The repo's recorded site, property
 and granted products still win; `MB_GOOGLE_GRANTED` (for example
 `search_console,ga4`), `MB_GOOGLE_SEARCH_CONSOLE_SITE` and `MB_GOOGLE_GA4_PROPERTY_ID`
 fill only what the repo does not record.
@@ -46,10 +46,12 @@ fill only what the repo does not record.
 ## When it does not work
 
 - `not_connected`, `grant_missing` or `reauth_required`: the person signs in
-  themselves with `mb connect google --oauth` (the command names the exact next
-  step). Agents never run the sign-in and never ask for a token in chat.
+  themselves and saves the client ID, client secret and refresh token in the
+  business's agent vault; reads then run under `op-exec run` with the three
+  `MB_GOOGLE_*` variables. Agents never run the sign-in and never ask for a token in chat.
 - `site_not_recorded` or `property_not_recorded`: the repo does not know the site or
-  property yet. Ask the person; they record it with `mb connect google --metadata`.
+  property yet. Ask the person, then pass it as `MB_GOOGLE_SEARCH_CONSOLE_SITE` or
+  `MB_GOOGLE_GA4_PROPERTY_ID`.
 - Not connected and the person does not want to connect: ask for a manual export (a
   CSV from Search Console or GA4) and read that.
 - `quota_exhausted`: stop and say so; do not retry in a loop.

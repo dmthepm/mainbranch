@@ -310,7 +310,7 @@ conversion-endpoint kind.
 |---|---|---|
 | `offer.md` exists and has minimum fields | Generation | File presence + frontmatter parse |
 | `audience.md` exists | Generation | File presence |
-| Cloudflare connected + GitHub App | Domain/DNS/Pages/deploy tool calls | `mb connect doctor --json` shows `provider:cloudflare` ready before dispatch; `verify_live.py` is a deeper manual smoke |
+| Cloudflare connected + GitHub App | Domain/DNS/Pages/deploy tool calls | `verify_live.py cloudflare`, run through `op-exec run`, passes before dispatch; it is also the deeper manual smoke |
 | Domain decision | Setup | Operator confirms own-or-buy |
 | Tracking IDs (if declared) | Generation | offer.md frontmatter parse — if any tracking field present, validate format |
 | Paid-traffic measurement readiness | Paid launch recommendation | `mb site check "$SITE_REPO" --business-repo "$BUSINESS_REPO" --json` |

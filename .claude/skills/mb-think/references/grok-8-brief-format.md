@@ -100,7 +100,7 @@ analytics, and tracking goals.
 
 Feeds:
 - `/mb-site` repo setup, conversion endpoint, and `mb site check`
-- provider-readiness notes from `mb connect`
+- provider-readiness notes from `mb status`
 - playbook approval gates where external tools are involved
 
 ### 7. Content And Asset Audit
@@ -171,6 +171,5 @@ shipped provider path and explicit operator approval support it.
 - Each category has either source-backed findings or an explicit "unknown".
 - Private data is summarized safely or left outside tracked files.
 - Source limitations are clear.
-- Provider-readiness language comes from `mb status` or `mb connect` facts
-  when available.
+- Provider-readiness language comes from `mb status` facts when available.
 - The brief can feed production without rereading raw sources.

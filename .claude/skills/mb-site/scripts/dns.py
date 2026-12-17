@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """dns.py — DNS operations atom.
 
-Credential entry happens in the owner's own terminal, because the hidden prompt needs a real terminal; the agent hands off, then resumes its readiness check.
+The owner saves keys in the business's 1Password agent vault themselves; the agent hands off, then resumes its readiness check.
 
 Subcommand:
     ensure   Idempotent: ensure a Cloudflare zone exists for <domain>, swap
@@ -302,8 +302,8 @@ def _detect_registrar(
         message="Cannot determine registrar; pass --registrar or set CF/Porkbun env vars.",
         suggestion=(
             "Pass --registrar=cloudflare or --registrar=porkbun. "
-            "Or set the registrar credential in the environment, with your secret manager "
-            "or with `mb connect exec`: CLOUDFLARE_API_TOKEN_REGISTRAR for "
+            "Or give the registrar credential to this run with `op-exec run`: "
+            "CLOUDFLARE_API_TOKEN_REGISTRAR for "
             "Cloudflare-registered domains, PORKBUN_CREDENTIALS for Porkbun-registered ones. "
             + porkbun_howto(f"dns.py ensure {domain} --registrar porkbun", with_cloudflare=True)
             + " "
@@ -375,10 +375,9 @@ def ensure(
                 code="cf_unauthenticated",
                 message="CLOUDFLARE_API_TOKEN not set.",
                 suggestion=(
-                    "Set CLOUDFLARE_API_TOKEN (Zone:Edit + DNS:Edit permissions) in the environment: "
-                    "fill it with your secret manager (for example 1Password's `op run`), or store it with "
-                    "`mb connect cloudflare` (hidden prompt) and run this through "
-                    "`mb connect exec cloudflare -- <command>`. "
+                    "Keep CLOUDFLARE_API_TOKEN (Zone:Edit + DNS:Edit permissions) in the agent "
+                    "vault and run this through `op-exec run --env "
+                    "'CLOUDFLARE_API_TOKEN=op://<BIZ>-AGENTS/<cloudflare-item>/credential' -- <command>`. "
                     + OWNER_HANDOFF
                 ),
             ),
@@ -394,9 +393,8 @@ def ensure(
                 message="CF_ACCOUNT_ID not set.",
                 suggestion=(
                     "CF_ACCOUNT_ID is not a secret (find it at dash.cloudflare.com → "
-                    "right sidebar of any zone). `mb connect exec` drops it unless "
-                    "you name it: CF_ACCOUNT_ID=<id> mb connect exec cloudflare "
-                    "--keep-env CF_ACCOUNT_ID -- <command>."
+                    "right sidebar of any zone). Set it in front of the run: "
+                    "CF_ACCOUNT_ID='<id>' op-exec run --env 'CLOUDFLARE_API_TOKEN=op://<BIZ>-AGENTS/<cloudflare-item>/credential' -- <command>."
                 ),
             ),
         )
@@ -513,7 +511,7 @@ def ensure(
                     code="porkbun_unauthenticated",
                     message="PORKBUN_CREDENTIALS not set, or not in <api key>:<secret key> form.",
                     suggestion=(
-                        "Store the Porkbun credential with `mb connect`. "
+                        "Save the Porkbun credential in the agent vault. "
                         + porkbun_howto(f"dns.py ensure {domain} --registrar porkbun", with_cloudflare=True)
                         + " "
                         + OWNER_HANDOFF

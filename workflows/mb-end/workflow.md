@@ -209,7 +209,7 @@ fact pass, read only files needed for the closeout:
   `documents/` files changed in the session;
 - safe prior crystallize notes when they help avoid repeating the same
   question;
-- safe provider-readiness summaries from `mb connect` only when status says
+- safe provider-readiness summaries from `mb status` only when status says
   provider state affects the closeout.
 
 Raw git history is fallback/detail only when `mb` facts are unavailable or when

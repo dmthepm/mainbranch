@@ -10,26 +10,25 @@ Deploy target is Cloudflare Pages.
 |---|---|---|
 | Cloudflare account | All site shapes by default | https://dash.cloudflare.com |
 | `gh` CLI authenticated | Repo creation | `brew install gh` then `gh auth login` |
-| Cloudflare API token, account ID, GitHub App install | Domain/DNS/Pages flow | `mb connect cloudflare --metadata token_type=account --metadata account_id=...`, then [`cloudflare-pages-link.md`](cloudflare-pages-link.md) |
+| Cloudflare API token, account ID, GitHub App install | Domain/DNS/Pages flow | Save the token in the business's agent vault, then [`cloudflare-pages-link.md`](cloudflare-pages-link.md) |
 | `offer.md` and `audience.md` | Site generation | Build via `/mb-think` first if missing |
 | Node 18+ and pnpm | Website shape with an Astro or similar build step | `brew install node && npm install -g pnpm` |
 
 Hard-gate Cloudflare-dependent work with:
 
 ```bash
-mb connect doctor --json
+op-exec run --env 'CLOUDFLARE_API_TOKEN=op://<BIZ>-AGENTS/<item>/credential' -- \
+  env CF_ACCOUNT_ID='<account id>' python3 .claude/skills/mb-site/scripts/verify_live.py cloudflare
 ```
 
-If `provider:cloudflare` is not `ready`, do not run domain buy, DNS, Pages,
-custom-domain, or deploy tools. Offer the operator: connect now with
-`mb connect cloudflare --metadata token_type=account --metadata account_id=... && mb connect test cloudflare`;
-continue read-only for availability checks, naming, brief, and research only;
-or skip for now and record the blocker. Credential entry happens in the owner's own terminal, because the hidden prompt needs a real terminal; the agent hands off, then resumes its readiness check. User API tokens remain supported by
-omitting `token_type=account`, but account-scoped tokens are preferred for
-multi-business operators.
+If the check fails, do not run domain buy, DNS, Pages, custom-domain, or
+deploy tools. Offer the operator: connect now (save the token in the agent
+vault, then rerun the check); continue read-only for availability checks,
+naming, brief, and research only; or skip for now and record the blocker.
+The owner saves the token in the business's agent vault themselves; the agent hands off, then resumes its readiness check. Account-scoped tokens are preferred for multi-business operators; a
+user API token still works.
 
-`verify_live.py` remains a deeper manual smoke after `mb connect` says
-Cloudflare is ready. Expect Cloudflare scopes, zone lookup, and domain-check CLI
+The same `verify_live.py` run is the deeper manual smoke. Expect Cloudflare scopes, zone lookup, and domain-check CLI
 to pass. Porkbun skipped is fine for the Cloudflare-registered path.
 
 ## Active Offer Resolution

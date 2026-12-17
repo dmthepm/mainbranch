@@ -43,18 +43,18 @@ config outside git, bind the **deployed** D1 ID. Never use the IDs in the root
 }
 ```
 
-Keys come from environment variables. Fill them with your secret manager (for example 1Password's `op run`) or with `mb connect exec <provider> -- <command>`. The commands below use `mb connect exec`; a secret manager that sets the same variables works too.
+The token comes from the business's 1Password agent vault through `op-exec run`.
 
-Use the deploy setup from setup step 5, with `<PRIVATE_BACKUP>` mode 0700 and
+Use the deploy setup from setup step 5 (`KEEP` and `CF_TOKEN_REF`), with `<PRIVATE_BACKUP>` mode 0700 and
 outside git. The export holds private business data. Do not print it.
 
 ```bash
-mb connect exec cloudflare-openseo --repo "<BUSINESS_REPO>" \
-  --env CLOUDFLARE_API_TOKEN "${KEEP[@]}" \
+env -i "${KEEP[@]}" op-exec run \
+  --env CLOUDFLARE_API_TOKEN="$CF_TOKEN_REF" \
   -- pnpm exec wrangler d1 export DB --remote --config "<PRIVATE_D1_CONFIG>" \
   --output "<PRIVATE_BACKUP>/pre-upgrade.sql" >"<PRIVATE_BACKUP>/export.log" 2>&1
-mb connect exec cloudflare-openseo --repo "<BUSINESS_REPO>" \
-  --env CLOUDFLARE_API_TOKEN "${KEEP[@]}" \
+env -i "${KEEP[@]}" op-exec run \
+  --env CLOUDFLARE_API_TOKEN="$CF_TOKEN_REF" \
   -- pnpm exec wrangler d1 time-travel info DB --config "<PRIVATE_D1_CONFIG>" \
   --json >"<PRIVATE_BACKUP>/bookmark.json" 2>&1
 ```
@@ -98,8 +98,8 @@ old pin with its old config. Writes after the bookmark are lost. Time Travel kee
 7 days on Free and 30 on Paid.
 
 ```bash
-mb connect exec cloudflare-openseo --repo "<BUSINESS_REPO>" \
-  --env CLOUDFLARE_API_TOKEN "${KEEP[@]}" \
+env -i "${KEEP[@]}" op-exec run \
+  --env CLOUDFLARE_API_TOKEN="$CF_TOKEN_REF" \
   -- pnpm exec wrangler d1 time-travel restore DB --bookmark "<BOOKMARK>" \
   --config "<PRIVATE_D1_CONFIG>" >"<PRIVATE_BACKUP>/restore.log" 2>&1
 ```

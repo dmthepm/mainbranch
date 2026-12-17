@@ -330,7 +330,7 @@ def _add_drift_actions(actions: list[dict[str, Any]], report: dict[str, Any]) ->
                 _action(
                     action_id="repair_unhealthy_integrations",
                     title="Repair unhealthy integrations",
-                    command=str(drift_item.get("repair") or "mb connect doctor"),
+                    command=str(drift_item.get("repair") or "mb doctor"),
                     severity="warn",
                     score=score,
                     reason=str(drift_item.get("summary") or "A declared integration needs repair."),

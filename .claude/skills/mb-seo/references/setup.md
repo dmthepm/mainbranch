@@ -90,18 +90,18 @@ custom host (`CUSTOM_DOMAIN`, step 4) must be a zone on this account
 the deploy needs for it is NOT VERIFIED: add them only after a failed deploy names
 them, and record which.
 
-Store the token from the owner's own terminal, in the business repo. Credential entry happens in the owner's own terminal, because the hidden prompt needs a real terminal; the agent hands off, then resumes its readiness check.
+The owner saves the token in the business's 1Password agent vault themselves,
+never in chat or a file; the agent hands off, then resumes its readiness check.
+Commands get it through `op-exec run`, which resolves it for one run only:
 
 ```bash
-mb connect cloudflare-openseo --custom --scope repo
+op-exec run --env CLOUDFLARE_API_TOKEN='op://<BIZ>-AGENTS/<cloudflare-item>/credential' -- \
+  pnpm exec wrangler whoami
 ```
 
-Paste the token at the hidden prompt, then press Enter.
-
-**Expected:** `mb connect status cloudflare-openseo --json` reports it connected.
-The output holds no token value.
-
-> Keys come from environment variables. Fill them with your secret manager (for example 1Password's `op run`) or with `mb connect exec <provider> -- <command>`. The `mb connect exec` examples in this file show the connect path; any secret manager that sets the same variables works.
+**Expected:** exit 0 and the intended account. The output holds no token value.
+Whether `wrangler whoami` reports an account-scoped token cleanly is NOT
+VERIFIED; if it does not, the step 5 check is the proof.
 
 Alchemy keeps its state in a Worker on this account. Upstream's order is a login,
 then a one-time bootstrap (`docs/SELF_HOSTING_CLOUDFLARE.md`, step 2):
@@ -109,7 +109,7 @@ then a one-time bootstrap (`docs/SELF_HOSTING_CLOUDFLARE.md`, step 2):
 `pnpm alchemy cloudflare bootstrap`. Upstream's preflight script (`selfhost-deploy-preflight.mjs`) skips
 the login check when `CLOUDFLARE_API_TOKEN` is set, but whether the bootstrap
 alone is enough with a token is NOT VERIFIED. Run the bootstrap once, under
-`mb connect exec` as in step 5, and report what it needs.
+`op-exec run` as in step 5, and report what it needs.
 
 ## 3. Agent: get the pinned code
 
@@ -199,27 +199,23 @@ would read the first one's state store.
 ```bash
 set -euo pipefail
 cd "<CHECKOUT>"
-export CLOUDFLARE_ACCOUNT_ID='<ACCOUNT_ID>'
 PROFILE='openseo-<BIZ>-token'
-export CI=true
-export ALCHEMY_TELEMETRY_DISABLED=1
-export WRANGLER_SEND_METRICS=false
-export WRANGLER_SEND_ERROR_REPORTS=false
-export WRANGLER_LOG_SANITIZE=true
-KEEP=(--keep-env CLOUDFLARE_ACCOUNT_ID --keep-env CI
-  --keep-env ALCHEMY_TELEMETRY_DISABLED --keep-env WRANGLER_SEND_METRICS
-  --keep-env WRANGLER_SEND_ERROR_REPORTS --keep-env WRANGLER_LOG_SANITIZE)
-mb connect exec cloudflare-openseo --repo "<BUSINESS_REPO>" \
-  --env CLOUDFLARE_API_TOKEN "${KEEP[@]}" \
+CF_TOKEN_REF='op://<BIZ>-AGENTS/<cloudflare-item>/credential'
+KEEP=(HOME="$HOME" PATH="$PATH" LANG=C.UTF-8
+  CLOUDFLARE_ACCOUNT_ID='<ACCOUNT_ID>' CI=true
+  ALCHEMY_TELEMETRY_DISABLED=1 WRANGLER_SEND_METRICS=false
+  WRANGLER_SEND_ERROR_REPORTS=false WRANGLER_LOG_SANITIZE=true)
+env -i "${KEEP[@]}" op-exec run \
+  --env CLOUDFLARE_API_TOKEN="$CF_TOKEN_REF" \
   -- sh -c 'test "$CI" = true && test -n "$CLOUDFLARE_ACCOUNT_ID" && test "$ALCHEMY_TELEMETRY_DISABLED" = 1'
-mb connect exec cloudflare-openseo --repo "<BUSINESS_REPO>" \
-  --env CLOUDFLARE_API_TOKEN "${KEEP[@]}" \
+env -i "${KEEP[@]}" op-exec run \
+  --env CLOUDFLARE_API_TOKEN="$CF_TOKEN_REF" \
   -- pnpm deploy:selfhost --yes --profile "$PROFILE" >"<PRIVATE_LOGS>/deploy.log" 2>&1
 test ! -e "$HOME/.alchemy/credentials/default"
 ```
 
-`mb connect exec` drops every variable you don't keep, so the first command proves
-they arrived. The deploy sets up Alchemy's state store on the first run.
+`env -i` starts from an empty environment and passes only what `KEEP` lists;
+`op-exec run` adds the token. The first command proves they arrived. The deploy sets up Alchemy's state store on the first run.
 
 Every business uses the same resource names, so the account ID and profile must
 be set each time. Use a fresh profile per business, and never copy one business's
@@ -314,17 +310,11 @@ tests. Rerun these checks after every deploy.
 
 For each agent, the owner invites an admin user for it, then makes one `oseo_` key
 for that user with an expiry (one day to 365 days), signed in as that user. Read
-back only the key id and expiry. Store the key from the owner's own terminal,
-piped from a password manager so it is never echoed or typed:
+back only the key id and expiry. The owner saves the key in the business's
+1Password agent vault, one item per agent, never echoed or typed into a terminal;
+the agent hands off, then resumes its readiness check.
 
-```bash
-op read '<KEY_ITEM_REF>' | mb connect openseo-<AGENT> --custom --token-stdin --scope repo
-```
-
-Credential entry happens in the owner's own terminal, because the hidden prompt needs a real terminal; the agent hands off, then resumes its readiness check.
-
-**Expected:** `mb connect status openseo-<AGENT> --json` shows it stored. `mb connect
-test` says "stored, unverified" for a custom provider; that is not a pass. Run the
+**Expected:** a stored key is not a pass on its own. Run the
 `initialize` canary from [access-hardening.md](access-hardening.md): 200 with the
 key, 401 without. Record the key id, expiry and renewal owner in the setup record.
 
@@ -333,7 +323,7 @@ key, 401 without. Record the key id, expiry and renewal owner in the setup recor
 Claude Code refuses an agent writing its own MCP config, so the owner runs the
 command from the business repo, in local scope so other businesses cannot see it.
 The key never appears in the command, the shell history or the config: the header
-holds a reference to an environment variable, and `mb connect` supplies the value
+holds a reference to an environment variable, and `op-exec run` supplies the value
 only when Claude Code starts. These are required steps, in this order:
 
 1. **Key unset in this shell.** `unset OPENSEO_MCP_KEY`, then
@@ -354,16 +344,15 @@ only when Claude Code starts. These are required steps, in this order:
    `headers` in `.mcp.json` and that `claude mcp get` shows a `${VAR}` reference by
    name for local scope. It does not say the same of `--header` on `claude mcp
    add`, so this read-back is the proof, not an assumption.
-4. **Run Claude Code with the key from `mb connect`.** The key reaches its
+4. **Run Claude Code with the key from the agent vault.** The key reaches its
    environment only for that run:
 
    ```bash
-   mb connect exec openseo-<AGENT> --repo "<BUSINESS_REPO>" --env OPENSEO_MCP_KEY -- claude
+   op-exec run --env OPENSEO_MCP_KEY='op://<BIZ>-AGENTS/<openseo-agent-item>/credential' -- claude
    ```
 
-   `mb connect exec` drops every variable it is not told to keep except a short list
-   that includes `PATH` and `HOME` (`mb/mb/connect.py`, `EXEC_ENV_ALLOWLIST`), which
-   Claude Code needs to find its config. A server added during a session does not
+   `op-exec run` passes the rest of the shell's environment through (it removes
+   only `OP_*` variables), so Claude Code finds its config. A server added during a session does not
    appear in it, so start a new session.
 5. **Missing, empty, invalid and revoked are four separate checks.** Do each and
    record the result. Fake values are not secrets and may be typed.
@@ -376,18 +365,18 @@ only when Claude Code starts. These are required steps, in this order:
      canary with `oseo_invalid`: 401.
    - Revoked: after the owner deletes a test key (access-hardening.md, What a key
      cannot do), the stored value gives 401 on the canary, and
-     `mb connect exec ... -- claude mcp list` shows not connected.
+     `op-exec run ... -- claude mcp list` shows not connected.
 6. **With the real key,** `claude mcp list` shows the server connected and
    `list_projects` returns the default project. `list_projects` costs nothing.
 
-**Custody.** The key lives in `mb connect` and the owner's password manager. The
+**Custody.** The key lives in the business's agent vault. The
 Claude config holds a reference, not a key. While Claude Code runs, the key is in
 that process's environment, so any process under the same operating-system user
 can read it: that boundary is accepted, and the answer is one OS user per business.
 Never put the key in chat, a tracked file, `.mcp.json`, or a command line.
 
-**Rotation.** Renew before the expiry in the setup record: make the new key, store
-it with `mb connect`, repeat the read-back, the canary and the connect check, then
+**Rotation.** Renew before the expiry in the setup record: make the new key, save
+it in the agent vault, repeat the read-back, the canary and the connect check, then
 delete the old key and confirm 401 for it. If a key may have leaked, delete it
 first. The reference in the Claude config does not change.
 

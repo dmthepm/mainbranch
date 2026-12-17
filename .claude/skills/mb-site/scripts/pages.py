@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """pages.py — Cloudflare Pages operations atom.
 
-Credential entry happens in the owner's own terminal, because the hidden prompt needs a real terminal; the agent hands off, then resumes its readiness check.
+The owner saves keys in the business's 1Password agent vault themselves; the agent hands off, then resumes its readiness check.
 
 Subcommands:
     create-project  Create a Pages project, default source.type=github so
@@ -598,7 +598,7 @@ def create_project(
             error=PagesCreateProjectError(
                 code="cf_unauthenticated",
                 message="CLOUDFLARE_API_TOKEN not set.",
-                suggestion="Set CLOUDFLARE_API_TOKEN (Cloudflare Pages:Edit) in the environment: fill it with your secret manager (for example 1Password's `op run`), or store it with `mb connect cloudflare` and run this through `mb connect exec cloudflare -- <command>`. " + OWNER_HANDOFF,
+                suggestion="Keep CLOUDFLARE_API_TOKEN (Cloudflare Pages:Edit) in the business's agent vault and run this through `op-exec run --env 'CLOUDFLARE_API_TOKEN=op://<BIZ>-AGENTS/<cloudflare-item>/credential' -- <command>`. " + OWNER_HANDOFF,
             ),
         )
         sys.exit(emit(env))
@@ -810,7 +810,7 @@ def set_domain(
             error=PagesSetDomainError(
                 code="cf_unauthenticated",
                 message="CLOUDFLARE_API_TOKEN not set.",
-                suggestion="Set CLOUDFLARE_API_TOKEN (Cloudflare Pages:Edit) in the environment: fill it with your secret manager (for example 1Password's `op run`), or store it with `mb connect cloudflare` and run this through `mb connect exec cloudflare -- <command>`. " + OWNER_HANDOFF,
+                suggestion="Keep CLOUDFLARE_API_TOKEN (Cloudflare Pages:Edit) in the business's agent vault and run this through `op-exec run --env 'CLOUDFLARE_API_TOKEN=op://<BIZ>-AGENTS/<cloudflare-item>/credential' -- <command>`. " + OWNER_HANDOFF,
             ),
         )
         sys.exit(emit(env))

@@ -65,9 +65,9 @@ case "$DATE" in
 esac
 command -v jq >/dev/null 2>&1 || fail "jq_missing"
 
-# TODO: store the API token with `mb connect` and run this script through
-# `mb connect exec <provider> --env YOUR_API_TOKEN -- <this script>` (never echo
-# the token), then check it arrived:
+# TODO: keep the API token in the business's agent vault and run this script
+# through `op-exec run --env 'YOUR_API_TOKEN=op://<vault>/<item>/<field>' --
+# <this script>` (never echo the token), then check it arrived:
 #   [ -n "${YOUR_API_TOKEN:-}" ] || fail "your_api_token_missing_from_env"
 
 # TODO: ONE read-only API pull for $DATE, shaped by jq into the numbers the

@@ -124,7 +124,6 @@ CODEX_SLASH_COMMAND_FACTS: dict[str, tuple[str, ...]] = {
         "mb status --json --peek",
         "mb start --json",
         "mb doctor repair --plan",
-        "mb connect doctor --json",
         "mb checkpoint --plan --json",
     ),
     "mb-end": (
@@ -175,8 +174,6 @@ CODEX_GLOBAL_SKILL_FACTS: dict[str, tuple[str, ...]] = {
         "mb status --json --peek",
         "mb start --json",
         "mb doctor repair --plan",
-        "mb connect doctor --json",
-        "mb connect plan",
         'mb launch check "$SITE_REPO" --business-repo "$BUSINESS_REPO" --json',
         'mb site check "$SITE_REPO" --business-repo "$BUSINESS_REPO" --json',
         "mb validate --cross-refs --json",
@@ -187,7 +184,6 @@ CODEX_GLOBAL_SKILL_FACTS: dict[str, tuple[str, ...]] = {
         "mb status --json --peek",
         "mb start --json",
         "mb doctor repair --plan",
-        "mb connect doctor --json",
         'mb launch check "$SITE_REPO" --business-repo "$BUSINESS_REPO" --json',
         'mb site check "$SITE_REPO" --business-repo "$BUSINESS_REPO" --json',
         "mb validate --cross-refs --json",
@@ -237,7 +233,6 @@ CODEX_THINK_REQUIRED_MB_COMMANDS = (
     "mb status --json --peek",
     "mb start --json",
     "mb doctor repair --plan",
-    "mb connect doctor --json",
     "mb checkpoint --plan --json",
 )
 CODEX_THINK_REQUIRED_JSON_FACTS = (
@@ -390,8 +385,6 @@ CODEX_ADS_REQUIRED_MB_COMMANDS = (
     "mb status --json --peek",
     "mb start --json",
     "mb doctor repair --plan",
-    "mb connect doctor --json",
-    "mb connect plan",
     'mb launch check "$SITE_REPO" --business-repo "$BUSINESS_REPO" --json',
     'mb site check "$SITE_REPO" --business-repo "$BUSINESS_REPO" --json',
     "mb validate --cross-refs --json",
@@ -528,7 +521,6 @@ CODEX_SITE_REQUIRED_MB_COMMANDS = (
     "mb status --json --peek",
     "mb start --json",
     "mb doctor repair --plan",
-    "mb connect doctor --json",
     'mb launch check "$SITE_REPO" --business-repo "$BUSINESS_REPO" --json',
     'mb site check "$SITE_REPO" --business-repo "$BUSINESS_REPO" --json',
     "mb validate --cross-refs --json",
@@ -1160,7 +1152,7 @@ CODEX_WORKFLOW_INVENTORY: tuple[dict[str, Any], ...] = (
         "source_status": "blocked_by_provider_gates",
         "codex_surface": "Draft/manual playbook behind mb-ads; no direct Codex global skill",
         "playbook_source": "playbooks/google-ads-search-launch/playbook.md",
-        "commands": ("mb status --json --peek", "mb connect doctor --json"),
+        "commands": ("mb status --json --peek",),
         "status_reason": (
             "This is a reusable launch recipe, not a first-class skill. It stays "
             "manual behind mb-ads until provider/spend/publish gates and runtime "
@@ -1417,7 +1409,6 @@ Shared source required `mb` commands:
 - `mb status --json --peek`
 - `mb start --json`
 - `mb doctor repair --plan`
-- `mb connect doctor --json`
 - `mb checkpoint --plan --json`
 
 Shared source required JSON fact paths:

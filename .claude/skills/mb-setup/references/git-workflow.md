@@ -97,7 +97,8 @@ GitHub is optional but recommended for shared backup, tasks, and proposals.
 Check readiness from the business repo:
 
 ```bash
-mb connect doctor --json
+mb status --json --peek
+gh auth status
 ```
 
 For a brand-new business repo, prefer `mb onboard` to create, save, push, and

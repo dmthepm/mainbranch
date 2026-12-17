@@ -1,11 +1,11 @@
 #!/usr/bin/env python3
 """verify_live.py — read-only live smoke test for /mb-site atoms.
 
-Credential entry happens in the owner's own terminal, because the hidden prompt needs a real terminal; the agent hands off, then resumes its readiness check.
+The owner saves keys in the business's 1Password agent vault themselves; the agent hands off, then resumes its readiness check.
 
 Exercises every external dependency the atoms touch, without spending money
-or making state changes. Run this after credentials are provisioned in
-`mb connect` to confirm all upstreams reach success before merging.
+or making state changes. Run this after credentials are saved in the
+business's agent vault to confirm all upstreams reach success before merging.
 
 Checks:
   1. domain-check brew CLI: live RDAP query (free).
@@ -13,25 +13,24 @@ Checks:
   3. Cloudflare zone lookup: GET /zones?name=<test domain> (read-only).
   4. Porkbun API auth: POST /ping with the keys (read-only; returns yourIp).
 
-Pick the checks by provider, because one `mb connect exec` run holds one provider:
+Pick the checks by provider:
   python3 verify_live.py cloudflare   domain-check, Cloudflare scopes and zone lookup
   python3 verify_live.py porkbun      Porkbun ping only
   python3 verify_live.py              everything (needs both providers' variables)
 
-Run Cloudflare as `CF_ACCOUNT_ID=<id> mb connect exec cloudflare --keep-env CF_ACCOUNT_ID -- python3 verify_live.py cloudflare`.
-`exec` drops every variable outside its allowlist, so name each one you set.
+Run Cloudflare as `CF_ACCOUNT_ID='<id>' op-exec run --env 'CLOUDFLARE_API_TOKEN=op://<BIZ>-AGENTS/<cloudflare-item>/credential' -- python3 verify_live.py cloudflare`.
+`op-exec run` passes the rest of the environment through, so plain variables set in
+front of it reach the script.
 
 Required env:
   CLOUDFLARE_API_TOKEN  — Zone:Read + DNS:Read minimum (Edit preferred)
-  CF_ACCOUNT_ID         — find in dash.cloudflare.com → right sidebar (--keep-env CF_ACCOUNT_ID)
+  CF_ACCOUNT_ID         — find in dash.cloudflare.com → right sidebar (not a secret)
 
-Optional env (add a --keep-env for each, or the check is skipped under exec):
+Optional env:
   VERIFY_LIVE_CF_ZONE   — domain to lookup at Cloudflare (default: thelastbill.com)
-  PORKBUN_CREDENTIALS   — "<api key>:<secret key>" in one custom `mb connect` secret:
-                          Store: mb connect porkbun --custom --account "Porkbun"   (hidden prompt)
-                          Run:   mb connect exec porkbun --env PORKBUN_CREDENTIALS -- python3 verify_live.py porkbun
-                          (a separate run from the Cloudflare one: one provider per exec;
-                          the API key part may not contain a colon)
+  PORKBUN_CREDENTIALS   — "<api key>:<secret key>" as one agent-vault value:
+                          Run: op-exec run --env 'PORKBUN_CREDENTIALS=op://<BIZ>-AGENTS/<porkbun-item>/credential' -- python3 verify_live.py porkbun
+                          (the API key part may not contain a colon)
 
 Exit code: 0 if all checks pass, 1 if any fail.
 """
@@ -152,13 +151,13 @@ def check_cf_auth() -> bool:
     if not token:
         _fail("CLOUDFLARE_API_TOKEN not set")
         _info("Fix: create token at https://dash.cloudflare.com/profile/api-tokens")
-        _info("     Set it in the environment (your secret manager, or `mb connect cloudflare` then `mb connect exec`). " + OWNER_HANDOFF)
+        _info("     Keep it in the business's agent vault and run through `op-exec run --env 'CLOUDFLARE_API_TOKEN=op://<BIZ>-AGENTS/<cloudflare-item>/credential'`. " + OWNER_HANDOFF)
         return False
 
     if not account_id:
         _fail("CF_ACCOUNT_ID not set")
         _info("Fix: find it in dash.cloudflare.com → right sidebar of any zone")
-        _info("     It is not a secret; keep it through exec: CF_ACCOUNT_ID=<id> mb connect exec cloudflare --keep-env CF_ACCOUNT_ID -- ...")
+        _info("     It is not a secret; set it in front of the run: CF_ACCOUNT_ID='<id>' op-exec run ... -- ...")
         return False
 
     all_pass = True
@@ -247,7 +246,7 @@ def check_cf_zone_lookup() -> bool:
     zones = body.get("result") or []
     if not zones:
         _info(f"No zone found for {DEFAULT_CF_ZONE} in account {account_id[:8]}…")
-        _info(f"Override with: CF_ACCOUNT_ID=<id> VERIFY_LIVE_CF_ZONE=<some-domain-you-own> mb connect exec cloudflare --keep-env CF_ACCOUNT_ID --keep-env VERIFY_LIVE_CF_ZONE -- python3 verify_live.py")
+        _info("Override with: CF_ACCOUNT_ID='<id>' VERIFY_LIVE_CF_ZONE='<some-domain-you-own>' op-exec run --env 'CLOUDFLARE_API_TOKEN=op://<BIZ>-AGENTS/<cloudflare-item>/credential' -- python3 verify_live.py")
         _info("(This is informational, not a failure — the API call succeeded.)")
         _ok(f"CF zone lookup endpoint works ({latency_ms}ms, 0 results)")
         return True
@@ -320,7 +319,7 @@ def main(argv: list[str] | None = None) -> int:
 
     print(f"{YELLOW}=== /mb-site atoms — live verification ==={RESET}")
     print(f"{DIM}Read-only smoke test. No state changes, no spending.{RESET}")
-    print(f"{DIM}Keys come from environment variables: fill them with your secret manager, or run through `mb connect exec <provider> -- python3 verify_live.py <provider>`.{RESET}")
+    print(f"{DIM}Keys come from environment variables: run through `op-exec run --env 'VAR=op://<BIZ>-AGENTS/<item>/credential' -- python3 verify_live.py <provider>`.{RESET}")
 
     results: list[tuple[str, bool | None]] = []
     if provider in (None, "cloudflare"):

@@ -66,8 +66,9 @@ def test_mb_site_skill_hard_gates_cloudflare_dependent_work() -> None:
     assert "1Password agent vault" in skill and "op-exec" in skill
     assert "continue read-only" in skill
     assert "`cfat_` account tokens route automatically" in skill
-    assert "mb connect doctor --json" in pages_link
-    assert "`cfat_` account tokens route automatically" in pages_link
+    assert "op-exec run --env 'CLOUDFLARE_API_TOKEN=op://" in pages_link
+    assert "verify_live.py cloudflare" in pages_link
+    assert "Account-scoped (`cfat_`) tokens are preferred" in pages_link
     assert "no buy, DNS, Pages, custom-domain, or deploy calls" in setup
     assert "Main Branch cannot buy domains through `domain.py` yet" in setup
 

@@ -50,7 +50,7 @@ Contributors should follow [the engine route](#contributing-to-the-engine).
 - [`markdown-link-conventions.md`](markdown-link-conventions.md) — markdown and link rules.
 - [`source-ingestion.md`](source-ingestion.md) — manifest-first privacy rail for transcripts, authenticated sources, and provider exports.
 - [`issue-drafting.md`](issue-drafting.md) — privacy-safe `mb issue` flow.
-- [`connect.md`](connect.md) — `mb connect`: store a credential, run commands with it through `exec`, probe what it can reach.
+- [`connect.md`](connect.md) — credentials: keys in the business's 1Password agent vault, read for one command with `op-exec run` (`mb connect` is retired).
 - [`google.md`](google.md) — `mb google`: read-only Search Console and GA4 reads with the repo's Google sign-in.
 - [`connection-model.md`](connection-model.md) — why agents use secrets without seeing them.
 - [`feedback.md`](feedback.md) — `mb feedback`: log mb friction and self-logged refusals locally, roll them up weekly.

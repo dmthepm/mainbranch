@@ -17,6 +17,7 @@ from __future__ import annotations
 
 import json
 import os
+import shlex
 import sys
 from typing import Literal
 
@@ -27,14 +28,15 @@ SCHEMA_VERSION = "0.1.0"
 # Appended to every missing-credential message the atoms print, so an agent
 # reading the runtime output hands off instead of trying a prompt it cannot open.
 OWNER_HANDOFF = (
-    "Credential entry happens in the owner's own terminal, because the hidden prompt "
-    "needs a real terminal; the agent hands off, then resumes its readiness check."
+    "The owner saves keys in the business's 1Password agent vault themselves; "
+    "the agent hands off, then resumes its readiness check."
 )
 
-# Porkbun needs two secrets but a custom `mb connect` provider holds one, so the
-# owner stores them as one value, "<api key>:<secret key>", and runs the script
-# through this command (the same text is printed wherever Porkbun is missing).
-PORKBUN_CONNECT_STORE = 'mb connect porkbun --custom --account "Porkbun"'
+# Porkbun needs two secrets; the owner keeps them as one vault value,
+# "<api key>:<secret key>", and runs the script through `op-exec run` with this
+# reference (the same text is printed wherever Porkbun is missing).
+PORKBUN_REF = "op://<BIZ>-AGENTS/<porkbun-item>/credential"
+CLOUDFLARE_REF = "op://<BIZ>-AGENTS/<cloudflare-item>/credential"
 SCRIPTS_DIR = ".claude/skills/mb-site/scripts"
 
 
@@ -42,32 +44,31 @@ def porkbun_command(script_args: str, *, with_cloudflare: bool = False) -> str:
     """The one runnable command that gives `script_args` the Porkbun credential.
 
     `with_cloudflare` is for dns.py, which needs the Cloudflare token and account
-    id as well. One `mb connect exec` run holds one provider, so the Cloudflare run
-    wraps the Porkbun one and each keeps exactly the names the script reads.
+    id as well; one `op-exec run` resolves both keys, and the non-secret account
+    id is set plainly in front of it.
     """
-    run = f"mb connect exec porkbun --env PORKBUN_CREDENTIALS -- python3 {SCRIPTS_DIR}/{script_args}"
+    quoted = " ".join(shlex.quote(part) for part in f"{SCRIPTS_DIR}/{script_args}".split())
+    script = f"-- python3 {quoted}"
     if not with_cloudflare:
-        return run
-    inner = run.replace(
-        "--env PORKBUN_CREDENTIALS",
-        "--env PORKBUN_CREDENTIALS --keep-env CLOUDFLARE_API_TOKEN --keep-env CF_ACCOUNT_ID",
+        return f"op-exec run --env 'PORKBUN_CREDENTIALS={PORKBUN_REF}' {script}"
+    return (
+        f"CF_ACCOUNT_ID='<id>' op-exec run --env 'CLOUDFLARE_API_TOKEN={CLOUDFLARE_REF}' "
+        f"--env 'PORKBUN_CREDENTIALS={PORKBUN_REF}' {script}"
     )
-    return f"CF_ACCOUNT_ID=<id> mb connect exec cloudflare --keep-env CF_ACCOUNT_ID -- {inner}"
 
 
 def porkbun_howto(script_args: str, *, with_cloudflare: bool = False) -> str:
     """Owner guidance with one exact, runnable command (script_args: e.g. `dns.py ensure example.com`)."""
     cloudflare = (
-        " It also needs the Cloudflare connection (`mb connect cloudflare`) and your "
-        "Cloudflare account id (not a secret), which replaces `<id>`."
+        " It also needs the Cloudflare token in the agent vault and your "
+        "Cloudflare account id (not a secret), which replaces `<id>`. Replace each `<...>` placeholder before running."
         if with_cloudflare
         else ""
     )
     return (
-        "Both keys go in one secret, `<api key>:<secret key>`, typed at the hidden prompt: "
-        f"`{PORKBUN_CONNECT_STORE}`. The API key part must not contain a colon "
-        "(the secret key part may)."
-        f"{cloudflare} Then run, from the repo root, with the key in the environment (your secret manager, or `mb connect exec`): "
+        "Both keys go in one agent-vault value, `<api key>:<secret key>`. "
+        "The API key part must not contain a colon (the secret key part may)."
+        f"{cloudflare} Then run, from the repo root: "
         f"`{porkbun_command(script_args, with_cloudflare=with_cloudflare)}`."
     )
 

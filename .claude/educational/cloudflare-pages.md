@@ -45,10 +45,12 @@ application hosting.
 From the business repo:
 
 ```bash
-mb connect plan
+mb status --json --peek
 ```
 
-When Cloudflare is the needed rail, follow the command Main Branch prints. For
+When Cloudflare is the needed rail, the owner saves a Cloudflare token in the
+business's agent vault, and the `/mb-site` skill checks it with a read-only
+`verify_live.py cloudflare` run through `op-exec run`. For
 the broader provider explanation:
 
 ```bash

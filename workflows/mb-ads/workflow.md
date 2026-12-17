@@ -16,8 +16,6 @@ required_mb_commands:
   - mb status --json --peek
   - mb start --json
   - mb doctor repair --plan
-  - mb connect doctor --json
-  - mb connect plan
   - mb launch check "$SITE_REPO" --business-repo "$BUSINESS_REPO" --json
   - mb site check "$SITE_REPO" --business-repo "$BUSINESS_REPO" --json
   - mb validate --cross-refs --json
@@ -142,8 +140,6 @@ before a launch plan describes traffic as locally ready for operator review.
 - `mb status --json --peek`
 - `mb start --json`
 - `mb doctor repair --plan`
-- `mb connect doctor --json`
-- `mb connect plan`
 - `mb launch check "$SITE_REPO" --business-repo "$BUSINESS_REPO" --json`
 - `mb site check "$SITE_REPO" --business-repo "$BUSINESS_REPO" --json`
 - `mb validate --cross-refs --json`
@@ -152,9 +148,11 @@ before a launch plan describes traffic as locally ready for operator review.
 Read `mb status --json --peek` before direct markdown reads. Use `mb start
 --json` when runtime readiness, repo boundary, or handoff facts matter. Use
 `mb doctor repair --plan` when status facts name repair or migration blockers.
-Use `mb connect plan` or `mb connect doctor --json` before provider setup,
-read-only account context, Google/Workspace, Meta Ads, Google Ads, GTM, upload,
-publishing, or account-change discussion. Use `mb launch check` when a site repo
+Before provider setup, read-only account context, Google/Workspace, Meta Ads,
+Google Ads, GTM, upload, publishing, or account-change discussion, read the
+provider facts in `mb status --json --peek`. Keys live in the business's
+1Password agent vault and reach a command through `op-exec run` (see
+docs/connect.md). Use `mb launch check` when a site repo
 exists and the request asks broad launch readiness, deploy rail, commerce,
 email, or smoke-test posture. Use `mb site check` when paid traffic, Google
 Ads, measurement, or GTM detail is part of the request.

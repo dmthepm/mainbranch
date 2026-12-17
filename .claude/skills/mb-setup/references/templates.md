@@ -626,13 +626,13 @@ secret values, ids, or item names.
 
 1. **Operator's password manager = the source of truth, OPERATOR-PRESENT ONLY.**
    Never put it in an automated or scheduled path. Its uses: one-time moves
-   into the keychain while the operator is present, and high-sensitivity
+   into the agent vault while the operator is present, and high-sensitivity
    moments where the operator explicitly wants to be in the loop.
-2. **Keychain via `mb connect` = THE agent path** (reliable, unattended).
-   One-time move from the password manager, piped — never printed. Record
-   the vault reference with `--source op://vault/item/field` so
-   `mb connect rotate <provider>` can re-read it. Scripts use the key through
-   `mb connect exec <provider> -- <command>`; the value never reaches stdout.
+2. **The business's 1Password agent vault + `op-exec run` = THE agent path**
+   (reliable, unattended). One-time move from the password manager into the
+   agent vault — never printed. Scripts use the key through
+   `op-exec run --env '<VAR>=op://<vault>/<item>/<field>' -- <command>`; the value
+   is resolved per run and never reaches stdout or disk.
 3. **Platform runtime secrets** (e.g. Workers/Pages bindings) are
    write-only — verify by behavior, not read-back.
 4. **Session env file** for anything that must be exported into a shell.
@@ -641,7 +641,7 @@ secret values, ids, or item names.
 
 | Provider | Access level | Storage | Verify |
 |---|---|---|---|
-| [provider] | [scopes/level + last-verified date] | [keychain via mb connect / env file / runtime] | [e.g. `mb connect test <provider>`] |
+| [provider] | [scopes/level + last-verified date] | [agent vault via op-exec / env file / runtime] | [e.g. a read-only call through `op-exec run`] |
 
 ## Operating rules
 
@@ -650,7 +650,7 @@ secret values, ids, or item names.
 - **Never print a credential.** Pipe values directly into the consumer; no
   echo, no fallback expansions that reveal the value when set.
 - **One-time moves, durable homes.** A credential needed repeatedly moves
-  to the keychain via `mb connect` once; stop depending on operator-present
+  to the agent vault once; stop depending on operator-present
   stores for automated paths.
 ```
 

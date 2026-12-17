@@ -29,22 +29,16 @@ See [`cloudflare-pages-link.md`](cloudflare-pages-link.md) for the full walkthro
 
 ## `verify_live.py` Fails
 
-First check the Main Branch provider state:
+Run it through `op-exec run` so the token comes from the business's agent vault:
 
 ```bash
-mb connect doctor --json
+op-exec run --env 'CLOUDFLARE_API_TOKEN=op://<BIZ>-AGENTS/<item>/credential' -- \
+  env CF_ACCOUNT_ID='<account id>' python3 .claude/skills/mb-site/scripts/verify_live.py cloudflare
 ```
 
-If `provider:cloudflare` is not `ready`, reconnect and retest before running
-Cloudflare-dependent `/mb-site` tools. Credential entry happens in the owner's own terminal, because the hidden prompt needs a real terminal; the agent hands off, then resumes its readiness check.
-
-```bash
-mb connect cloudflare --metadata token_type=account --metadata account_id=...
-mb connect test cloudflare
-```
-
-Use a user API token only as a fallback by omitting `token_type=account`.
-After `mb connect` is ready, `verify_live.py` is the deeper manual smoke.
+If it reports `CLOUDFLARE_API_TOKEN not set` or an auth failure, the vault item
+or its reference is wrong. The owner saves the token in the business's agent vault themselves; the agent hands off, then resumes its readiness check. Prefer an account-scoped token; use a user
+API token only as a fallback.
 Porkbun skipped is fine for the Cloudflare-registered path.
 
 ## Website Build Failing

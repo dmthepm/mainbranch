@@ -139,7 +139,8 @@ The normal Main Branch site loop is:
 1. Operator creates or selects a private GitHub repo for the site.
 2. `/mb-site` writes the site files (or generates a minisite) into that
    private repo.
-3. `mb connect cloudflare` and `mb site check` confirm Cloudflare readiness.
+3. A read-only Cloudflare check through `op-exec run` and `mb site check`
+   confirm Cloudflare readiness.
 4. Cloudflare Pages deploys from the private GitHub repo to the public
    domain.
 5. The deployed URL is public; the source repo and its commit history stay

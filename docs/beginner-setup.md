@@ -183,7 +183,7 @@ start working with your offer and audience files.
 
 | Task | Reference and boundary |
 | --- | --- |
-| Run commands with stored credentials | [Connections](connect.md). Use `mb connect exec`; keep secret values out of prompts and saved files. |
+| Run commands with stored credentials | [Credentials](connect.md). Keys live in the business's agent vault and reach one command through `op-exec run`; keep secret values out of prompts and saved files. |
 | Read search or analytics data | [Google](google.md). Search Console and GA4 reads need setup; broader Workspace ingestion remains planned. |
 | Review bookkeeping readiness | [Books](books.md). Keep raw ledgers private; sample monthly reports use fake data. |
 | Check paid-traffic measurement | `mb site check`. Readiness checks do not authorize tag publishing or ad spend. |

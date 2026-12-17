@@ -48,6 +48,8 @@ PRODUCT_NAMES = {SEARCH_CONSOLE: "Search Console", GA4: "Analytics (GA4)"}
 ENV_GRANTED = "MB_GOOGLE_GRANTED"
 ENV_SITE = "MB_GOOGLE_SEARCH_CONSOLE_SITE"
 ENV_PROPERTY = "MB_GOOGLE_GA4_PROPERTY_ID"
+# Where an env sign-in is fixed: the values, never a retired command.
+ENV_VAULT_HINT = "Replace the MB_GOOGLE_* values in the business's agent vault (docs/connect.md)."
 
 SC_QUERY_URL = "https://www.googleapis.com/webmasters/v3/sites/{site}/searchAnalytics/query"
 SC_SITEMAPS_URL = "https://www.googleapis.com/webmasters/v3/sites/{site}/sitemaps"
@@ -606,7 +608,9 @@ def connect(
             "grant_missing",
             f"{name} was not granted at sign-in, so it cannot be read."
             + (f" Or list it in {ENV_GRANTED}." if env_granted_applies else ""),
-            repair_command=gc.REAUTH_COMMAND,
+            # The sign-in command rewrites the retired store, never the
+            # environment, so an env sign-in gets no repair command.
+            repair_command="" if use_env else gc.REAUTH_COMMAND,
         )
     site = property_id = ""
     if product == SEARCH_CONSOLE:
@@ -839,7 +843,12 @@ def _call(
             f"{name} returned an unreadable answer; try again later.",
             http_status=status,
         )
-    raise _failure(conn.product, status, payload, quota_advice=quota_advice)
+    failure = _failure(conn.product, status, payload, quota_advice=quota_advice)
+    if conn.source == "env" and "mb connect" in failure.repair_command:
+        # An env sign-in is replaced in the vault, not with the retired sign-in command.
+        failure.repair_command = ""
+        failure.args = (f"{failure.args[0]} {ENV_VAULT_HINT}",)
+    raise failure
 
 
 # --- Shaping answers -----------------------------------------------------------

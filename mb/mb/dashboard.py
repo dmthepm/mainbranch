@@ -579,7 +579,7 @@ def _provider_card(provider_id: str, name: str, provider: dict[str, Any]) -> dic
             "state": "not_connected",
             "ok": False,
             "summary": f"{name} is not connected.",
-            "repair": "Run `mb connect plan` before wiring provider access.",
+            "repair": "Save its key in the business's agent vault first (see docs/connect.md).",
         }
     return {
         "id": provider_id,
@@ -738,7 +738,7 @@ def collect(repo: str | Path = ".") -> dict[str, Any]:
         "safe_sources": [
             "mb start --json",
             "mb status --json --peek",
-            "mb connect doctor --json",
+            "mb doctor",
             "mb ads meta summary --json when approved/ready",
             "push files",
             "image-index.md",

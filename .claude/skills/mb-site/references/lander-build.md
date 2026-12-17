@@ -44,7 +44,8 @@ the HTML/CSS/SVG files.
 Before domain, DNS, Pages, or deploy work:
 
 ```bash
-mb connect doctor --json
+op-exec run --env 'CLOUDFLARE_API_TOKEN=op://<BIZ>-AGENTS/<item>/credential' -- \
+  env CF_ACCOUNT_ID='<account id>' python3 .claude/skills/mb-site/scripts/verify_live.py cloudflare
 ```
 
 If Cloudflare is not ready, offer connect-now, read-only planning, or stop and

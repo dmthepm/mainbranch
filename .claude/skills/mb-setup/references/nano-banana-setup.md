@@ -27,32 +27,19 @@ Nano Banana generates images from text prompts with Google's Gemini models, so `
 
 ### 2. Store the Key
 
-From the business repo, store the key with `mb connect`. Paste it at the prompt
-your terminal gives, never into chat, screenshots, or terminal output.
-
-Credential entry happens in the owner's own terminal, because the hidden prompt needs a real terminal; the agent hands off, then resumes its readiness check.
-
-Then run:
-
-```bash
-mb connect google-ai --custom --account "Google AI Studio"
-```
-
-Check it without printing it:
-
-```bash
-mb connect status google-ai --json
-```
+Save the key in the business's 1Password agent vault yourself, never in chat,
+screenshots, or terminal output. The agent hands off, then resumes its readiness
+check.
 
 ### 3. Add MCP Server
 
 The server needs the key in its environment, so start it through
-`mb connect exec`. Save this as `scripts/nano-banana-mcp.sh` in the business
+`op-exec run`. Save this as `scripts/nano-banana-mcp.sh` in the business
 repo and make it executable:
 
 ```bash
 #!/bin/sh
-exec mb connect exec google-ai --env GOOGLE_API_KEY -- npx nano-banana-mcp
+exec op-exec run --env 'GOOGLE_API_KEY=op://<BIZ>-AGENTS/<item>/credential' -- npx nano-banana-mcp
 ```
 
 Then register it from the business repo:

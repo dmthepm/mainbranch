@@ -14,7 +14,7 @@ Ask, in order, and stop when each has a real answer:
    revenue. Search clicks or followers only when the business has nothing
    closer to revenue yet.
 2. Exactly how is it counted, over what window, and from which source?
-3. Can this agent read that source today? Check with `mb connect doctor --json`
+3. Can this agent read that source today? Check with `mb status --json --peek`
    or the provider's read. If not, record the gap and pick a number it can read
    until the gap is fixed.
 4. What is it now? Read it; do not take it from memory.
@@ -27,7 +27,7 @@ Ask, in order, and stop when each has a real answer:
 - Number: paid bookings per week
 - Counted: bookings with a completed payment, Monday to Sunday, from the
   booking system
-- Read path: booking system read key via mb connect
+- Read path: booking system read key from the agent vault
 - Baseline: 3 (week of 2026-10-27)
 - Target: 8 per week by 2026-12-31
 - Review day: Monday

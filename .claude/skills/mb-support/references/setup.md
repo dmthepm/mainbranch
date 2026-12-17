@@ -20,7 +20,7 @@ page), do not copy it. Write:
 
 ```markdown
 ## Refunds
-Source: the store's refund policy page, read with `mb connect` or the page URL.
+Source: the store's refund policy page, read with store access or the page URL.
 Read it from there every time. If it disagrees with a rule below, stop and ask.
 Extra rules the page does not hold: (anything the owner adds)
 ```

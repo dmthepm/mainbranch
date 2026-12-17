@@ -2,7 +2,7 @@
 
 Main Branch now treats `.vip/*.yaml` as legacy cleanup/audit input. Runtime
 skills should prefer CWD-first repo detection, `mb status --json --peek`,
-`mb connect`, `mb onboard`, and current repo files over `.vip` YAML.
+`mb onboard`, and current repo files over `.vip` YAML.
 
 ---
 
@@ -18,7 +18,7 @@ skills should prefer CWD-first repo detection, `mb status --json --peek`,
 **Key split:**
 - **Settings** = "Where is Main Branch?" (per-repo, per-machine — `.claude/settings.local.json`)
 - **Local** = "Who am I? What repo do I want?" legacy fallback (per-person, per-machine)
-- **Connections** = "What API keys do I have?" (`mb connect`, stored outside git)
+- **Connections** = "What API keys do I have?" (the business's 1Password agent vault, outside git)
 - **Repo** = current business truth in `core/`, `research/`, `decisions/`,
   `bets/`, `pushes/`, `log/`, `documents/`, `.mb/connect.yaml`, and generated
   repo instructions. Do not use `.vip/config.yaml` as the current shared
@@ -66,21 +66,22 @@ repair` can move to backup when they point at stale source checkouts.
 
 ---
 
-## API Keys (`mb connect`)
+## API Keys (agent vault)
 
-Keys come from environment variables. Fill them with your secret manager (for example
-1Password's `op run`) or with `mb connect exec <provider> -- <command>`. The `mb connect`
-path stores keys and fills them through `mb connect exec`. Setup no longer creates `~/.config/vip/env.sh` or edits your
+Keys come from environment variables. They live in the business's 1Password
+agent vault, and `op-exec run` fills them for one command (see docs/connect.md).
+Setup no longer creates `~/.config/vip/env.sh` or edits your
 shell profile, and never asks you to paste a key into a file or a shell line.
 
 | Variable | Tool | Store with | How to Get |
 |----------|------|------------|------------|
-| `GOOGLE_API_KEY` | Gemini | `mb connect google-ai --custom` | https://aistudio.google.com/apikey |
-| `XAI_API_KEY` | Grok | `mb connect xai --custom` | https://console.x.ai |
+| `GOOGLE_API_KEY` | Gemini | Save in the agent vault | https://aistudio.google.com/apikey |
+| `XAI_API_KEY` | Grok | Save in the agent vault | https://console.x.ai |
 | `APIFY_TOKEN` | Apify | (Usually in MCP config) | https://console.apify.com |
 
-Store a key from the owner's own terminal. Credential entry happens in the owner's own terminal, because the hidden prompt needs a real terminal; the agent hands off, then resumes its readiness check. Run a command that needs one with
-`mb connect exec <provider> --env <NAME> -- <command>`. See
+The owner saves a key in the agent vault themselves; the agent hands off, then
+resumes its readiness check. Run a command that needs one with
+`op-exec run --env '<NAME>=op://<BIZ>-AGENTS/<item>/<field>' -- <command>`. See
 `mb-think/references/gemini-setup.md` and `mb-think/references/grok-setup.md`.
 
 **Older installs:** an existing `~/.config/vip/env.sh` is left alone and keeps
@@ -172,7 +173,7 @@ cat ~/.claude/settings.json 2>/dev/null | grep business_repo_path
 If repo has `core/` but no `.vip/config.yaml`:
 
 Do not create it. Use `mb status --json --peek`, `mb onboard status --json`,
-`mb connect plan`, and current repo files instead.
+and current repo files instead.
 
 ---
 
@@ -192,7 +193,7 @@ Do not create it. Use `mb status --json --peek`, `mb onboard status --json`,
 | Skill | Reads | Purpose |
 |-------|-------|---------|
 | `/mb-start` | legacy local.yaml only when CWD/config discovery fails | Find default/recent repos as fallback |
-| `/mb-start` | `mb status --json --peek`, `mb connect`, `mb onboard` | Check readiness, repairs, onboarding, provider state |
+| `/mb-start` | `mb status --json --peek`, `mb onboard` | Check readiness, repairs, onboarding, provider state |
 | `/mb-help` | legacy local.yaml only as optional fallback | Adjust verbosity based on experience |
 | `/mb-ads`, `/mb-think` | current settings when available; legacy `media.*` read-only fallback | Resolve where non-markdown outputs go |
 
@@ -206,7 +207,7 @@ Do not create it. Use `mb status --json --peek`, `mb onboard status --json`,
 | User selects repo in `/mb-start` | Session-scoped selection unless a current `mb` command exposes persistence | n/a |
 | User says "I'm advanced" | Use for the current answer unless a current `mb` command exposes persistence | n/a |
 | User says "save as default" | Prefer current skill/workflow inputs; do not write `.vip/config.yaml` | n/a (no write) |
-| User connects infrastructure | Provider metadata through `mb connect`; secrets stay local | `.mb/connect.yaml` and local secret stores |
+| User connects infrastructure | Keys go in the business's agent vault; nothing in the repo | the agent vault (1Password) |
 | User configures media path | Session-scoped path unless a current `mb` command exposes persistence | n/a |
 
 **Rule:** Never write legacy config as part of normal startup. Legacy files are
@@ -245,7 +246,7 @@ Config is always optional. Skills work without it.
    migration input only.
 3. Try legacy local.yaml only when CWD and current settings do not identify a
    current repo or old repo migration input.
-4. Use `mb status --json --peek`, `mb connect`, and repo files for current facts
+4. Use `mb status --json --peek` and repo files for current facts
 5. Path invalid? → attempt session-only recovery, then rediscover
 6. Parse error? → warn, then rediscover
 ```

@@ -73,7 +73,7 @@ def test_educational_provider_readiness_exists() -> None:
     result = load("provider-readiness")
 
     assert result is not None
-    assert "mb connect plan" in result
+    assert "op-exec run" in result and "mb connect" not in result
     assert "provider-readiness" in topics()
 
 

@@ -20,10 +20,10 @@ That can silently delete user settings.
 ## Tool Credentials
 
 Setup does not create a shell-wide key file or edit shell startup files.
-Optional tools get their credentials through `mb connect`. Run
-`mb connect plan` to see what is ready and what is missing, and add a
+Optional tools get their credentials from the business's 1Password agent
+vault. `mb status --json --peek` shows what is ready and what is missing; add a
 credential only when the operator wants that tool. Agents use credentials
-through `mb connect exec` and never read or print the value.
+through `op-exec run` and never read or print the value.
 
 Someone who already keeps their own environment file does not need to change
 anything. Do not create, source, move or delete it.
@@ -44,8 +44,8 @@ mb doctor repair --plan --json
 ```
 
 Move only still-current, non-private facts into current surfaces such as
-`core/`, `core/operations/`, generated repo instructions, or provider metadata
-managed through `mb connect`. Keep credentials and machine-specific paths local.
+`core/`, `core/operations/`, generated repo instructions, or non-secret provider
+facts. Keep credentials and machine-specific paths local.
 
 ## Create .gitignore
 

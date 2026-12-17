@@ -92,11 +92,11 @@ Before paid launch, name the manual smoke that remains:
 For traffic and conversions that actually happened, use `mb google ga4 report --json`;
 for search clicks and indexing, `mb google sc query|inspect|sitemaps list --json`.
 The site and property are the ones the repo recorded. If the repo is not
-signed in, the person runs `mb connect google --oauth`, or you ask for a
-manual export. Details: [search-data.md](search-data.md).
+signed in, the person saves the Google sign-in in the business's agent vault
+(the reads take it through `op-exec run`), or you ask for a manual export. Details: [search-data.md](search-data.md).
 
 ## Secrets Boundary
 
 Never ask the operator to paste Google Ads, GTM, OAuth, or API tokens into chat.
 
-Use `mb connect plan` or `mb connect doctor --json` for provider readiness and quote the CLI's `next_command` or `repair_command`.
+Use `mb status --json --peek` for provider readiness and quote its `next_command` or `repair_command`. Keys live in the business's agent vault and are read with `op-exec run`.

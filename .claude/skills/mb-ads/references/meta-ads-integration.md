@@ -5,9 +5,9 @@ live account context only after deterministic `mb` provider facts say the Meta
 path is ready and the current runtime exposes verified read-only account tools.
 
 Main Branch no longer supports third-party Meta MCP setup or detection as a
-fallback. The official Meta Ads CLI is real and installable, and `mb connect
-meta` owns setup guidance, safe token capture, and read-only smoke. Until `mb`
-reports Meta as `ready`, skills must work from repo reference files and manual
+fallback. The official Meta Ads CLI is real and installable. Its access token lives in
+the business's 1Password agent vault and reaches the CLI through `op-exec run`
+(see docs/connect.md). Until `mb` reports Meta as `ready`, skills must work from repo reference files and manual
 Ads Manager input.
 
 ---
@@ -28,8 +28,8 @@ Expect setup and command details to keep moving; what Meta did to real objects
 is recorded in [meta-api-behaviours.md](meta-api-behaviours.md).
 
 Main Branch support level is read-only readiness: the official path and setup
-requirements are known, and `mb connect test meta` can validate local token,
-metadata, auth, and read-only account smoke. Therefore:
+requirements are known, and a read-only call such as `meta auth status`, run
+through `op-exec run`, confirms the token works. Therefore:
 
 - do not tell users Meta account access is ready unless `mb` says it is `ready`;
 - do not ask users to configure third-party Meta connector fallbacks;
@@ -50,10 +50,11 @@ The setup path follows Meta's CLI docs:
 
 1. Install the package as `meta-ads`; the binary is `meta`.
 2. Use a Meta Developer App and a system user access token for the CLI path.
-3. Use `mb connect meta --metadata ad_account_id=<act_id>` so
-   `ACCESS_TOKEN` lands in `SecretStore` and only safe metadata lands in
-   `.mb/connect.yaml`. Credential entry happens in the owner's own terminal, because the hidden prompt needs a real terminal; the agent hands off, then resumes its readiness check.
-4. Verify with `mb connect test meta --json`.
+3. The owner saves the token in the business's agent vault themselves; the
+   agent hands off, then resumes its readiness check. Never take the token in
+   chat or write it to a file.
+4. Verify with a read-only call that gets the token as `ACCESS_TOKEN`:
+   `op-exec run --env 'ACCESS_TOKEN=op://<BIZ>-AGENTS/<item>/credential' -- meta auth status`.
 
 The CLI uses this precedence: CLI flag, environment variable, project `.env`,
 then user-level `~/.config/meta/`.
@@ -66,8 +67,8 @@ meta --version
 meta auth status
 ```
 
-If the user's default Python is too old, quote the Python 3.12+ repair command
-from `mb connect plan` or `mb connect doctor --json`. Do not recommend `meta auth login`,
+If the user's default Python is too old, tell them the CLI needs Python 3.12 or
+later. Do not recommend `meta auth login`,
 `meta-ads-cli`, `npm install -g @meta/ads-cli`, or `mcp.meta.com/ads`.
 
 Meta's documented baseline token scopes are:
@@ -96,14 +97,12 @@ Provider metadata and repair state come from the CLI:
 
 ```bash
 mb status --json --peek
-mb connect plan
-mb connect doctor --json
 ```
 
 Use the CLI's `summary`, `next_command`, and `repair_command` fields. Do not
 write provider readiness into business-repo config from this skill.
 
-If `mb connect` reports Meta as anything other than `ready`, mention the account
+If `mb status` reports Meta as anything other than `ready`, mention the account
 context once, quote the repair or setup command, and continue from reference
 files.
 
@@ -115,10 +114,9 @@ Triggered lazily at `/mb-think` or `/mb-ads` when the topic is ads-related:
 
 ```
 1. Read `mb status --json --peek`.
-2. If the operator needs setup choices, run `mb connect plan`.
+2. If the operator needs setup choices, walk them through the setup path above.
 3. If provider facts are degraded, missing, invalid, waiting for admin approval,
-   or otherwise not `ready`, run
-   `mb connect doctor --json` and quote the repair/setup guidance.
+   or otherwise not `ready`, quote the `repair_command` from the status facts.
 4. Only if `mb` reports Meta account context `ready`, ask whether to pull a
    compact read-only account summary before generating.
 5. Never block generation on missing account access.
@@ -135,8 +133,9 @@ reporting import:
 mb ads meta summary --repo <BUSINESS_REPO> --window 7d --json
 ```
 
-Use `mb connect` for setup, credential storage, readiness, repair, and smoke
-tests. Use the future `mb ads` family for paid-channel read-only summaries and
+Keep the token in the agent vault and use `op-exec run` for any smoke test.
+`mb ads meta summary` can only read a token saved by the retired credential
+command; it has no route for a vault-only token yet. Use the future `mb ads` family for paid-channel read-only summaries and
 any later approval-gated account work.
 
 Before calling a live summary, ask:

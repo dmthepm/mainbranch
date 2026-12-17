@@ -65,7 +65,7 @@ future work. Any dashboard should show existing truth:
 
 - repo health from `mb status`;
 - graph relationships from `mb graph`;
-- provider readiness from `mb connect`;
+- provider readiness from `mb status`;
 - tasks and proposals from GitHub;
 - saved checkpoints from git history;
 - business files from the repo.

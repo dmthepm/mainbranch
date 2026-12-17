@@ -254,7 +254,7 @@ def feedback_cmd(
     about: str = typer.Option(
         "",
         "--command",
-        help="The mb command the feedback is about, for example 'mb connect test'.",
+        help="The mb command the feedback is about, for example 'mb site check'.",
     ),
     since: str = typer.Option(
         "",

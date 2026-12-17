@@ -9,10 +9,9 @@ Default: `wiki` in home directory (`~/mb-wiki`)
 
 ## 2. Check GitHub Readiness
 ```bash
-mb connect doctor --json
+gh auth status
 ```
-If this is not a business repo or `mb` cannot inspect GitHub readiness here,
-fall back to `gh auth status`. If GitHub is not authenticated, guide user to
+In a business repo, `mb status --json --peek` also reports GitHub readiness. If GitHub is not authenticated, guide user to
 run `gh auth login`.
 
 ## 3. Create GitHub Repo and Clone

@@ -95,8 +95,8 @@ def test_token_stdin_guard_allows_a_secure_producer_and_a_warning() -> None:
 
 # One standard sentence, reused wherever an agent is told to connect a provider.
 HANDOFF = (
-    "Credential entry happens in the owner's own terminal, because the hidden prompt "
-    "needs a real terminal; the agent hands off, then resumes its readiness check."
+    "The owner saves keys in the business's 1Password agent vault themselves; "
+    "the agent hands off, then resumes its readiness check."
 )
 CONNECT_SUBCOMMANDS = (
     "exec|test|token|status|doctor|plan|list|identity|hygiene|repair|rotate|audit|"
@@ -128,24 +128,31 @@ def test_every_connect_instruction_hands_credential_entry_to_the_owner() -> None
     assert offenders == []
 
 
-def test_cloudflare_exec_hints_keep_the_account_id() -> None:
-    # `mb connect exec` drops every variable outside its allowlist, so a bare
-    # CF_ACCOUNT_ID=<id> in front of it never reaches the script.
+def test_cloudflare_hints_set_the_account_id_in_front_of_op_exec() -> None:
+    # `op-exec run` passes the rest of the environment through, so the
+    # non-secret CF_ACCOUNT_ID='<id>' set in front of it reaches the script. The
+    # retired exec's --keep-env flags must not come back.
     scripts = SKILLS / "mb-site" / "scripts"
     for name in ("dns.py", "verify_live.py"):
         text = (scripts / name).read_text(encoding="utf-8")
-        assert "--keep-env CF_ACCOUNT_ID" in text, name
-    verify = (scripts / "verify_live.py").read_text(encoding="utf-8")
-    assert "--keep-env VERIFY_LIVE_CF_ZONE" in verify
+        # Quoted, so a pasted line never reads `<id` as a redirect.
+        assert "CF_ACCOUNT_ID='<id>' op-exec run" in text, name
+        assert "CF_ACCOUNT_ID=<id>" not in text, name
+    for path in scripts.glob("*.py"):
+        assert "--keep-env" not in path.read_text(encoding="utf-8"), path.name
 
 
-def test_zone_retry_command_carries_account_id_and_both_keep_env_flags() -> None:
+def test_zone_retry_command_carries_account_id_and_zone() -> None:
     # Check the one command, not the whole file: a retry that drops the account
     # id fails check_cf_auth before it ever reaches the zone lookup.
     text = (SKILLS / "mb-site" / "scripts" / "verify_live.py").read_text(encoding="utf-8")
-    retry = [line for line in text.splitlines() if "VERIFY_LIVE_CF_ZONE=<" in line]
+    retry = [line for line in text.splitlines() if "VERIFY_LIVE_CF_ZONE='<" in line]
     assert len(retry) == 1
-    for needle in ("CF_ACCOUNT_ID=<", "--keep-env CF_ACCOUNT_ID", "--keep-env VERIFY_LIVE_CF_ZONE"):
+    for needle in (
+        "CF_ACCOUNT_ID='<",
+        "VERIFY_LIVE_CF_ZONE='<",
+        "op-exec run --env 'CLOUDFLARE_API_TOKEN=op://",
+    ):
         assert needle in retry[0], needle
 
 
@@ -155,8 +162,8 @@ CREDENTIAL_PRINTERS = ("dns.py", "pages.py", "stripe.py", "verify_live.py")
 
 def _missing_credential_messages(path: Path) -> list[ast.expr]:
     # The `suggestion=` text an atom returns, or the line verify_live prints,
-    # when it tells someone to store a credential with `mb connect` or set it
-    # in the environment.
+    # when it tells someone to keep a credential in the agent vault or give it
+    # to one run.
     found: list[ast.expr] = []
     for node in ast.walk(ast.parse(path.read_text(encoding="utf-8"))):
         if isinstance(node, ast.keyword) and node.arg == "suggestion":
@@ -171,8 +178,11 @@ def _missing_credential_messages(path: Path) -> list[ast.expr]:
     return [
         expr
         for expr in found
-        if "mb connect" in ast.unparse(expr)
-        and ("tore" in ast.unparse(expr) or "environment" in ast.unparse(expr))
+        if "vault" in (text := ast.unparse(expr))
+        or "credential to this run" in text
+        # op-exec hints about the non-secret account id or a zone override
+        # are not credential hand-offs.
+        or ("op-exec" in text and "not a secret" not in text and "Override with" not in text)
     ]
 
 
