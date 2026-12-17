@@ -64,7 +64,7 @@ def _stdin_raises_on_read(monkeypatch: pytest.MonkeyPatch) -> None:
     def fail(self: object, *args: object) -> str:
         raise AssertionError("retired mb connect read stdin")
 
-    class NoRead(typer.testing._NamedTextIOWrapper):  # type: ignore[misc]
+    class NoRead(typer.testing._NamedTextIOWrapper):
         read = readline = readlines = __next__ = fail  # type: ignore[assignment]
 
     monkeypatch.setattr(typer.testing, "_NamedTextIOWrapper", NoRead)
