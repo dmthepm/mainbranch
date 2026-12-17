@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """stripe.py — Stripe payment-link automation atom.
 
-Credential entry happens in the owner's own terminal, because the hidden prompt needs a real terminal; the agent hands off, then resumes its readiness check.
+The owner saves keys in the business's 1Password agent vault themselves; the agent hands off, then resumes its readiness check.
 
 Subcommands:
     create-payment-link <offer-slug>
@@ -556,7 +556,7 @@ def create_payment_link(
             error=StripeError(
                 code="missing_api_key",
                 message="STRIPE_API_KEY is not set in the environment.",
-                suggestion="Set the Stripe key in the environment: fill it with your secret manager (for example 1Password's `op run`), or store it with `mb connect stripe` and run this through `mb connect exec stripe -- <command>`. " + OWNER_HANDOFF,
+                suggestion="Keep the Stripe key in the business's agent vault and run this through `op-exec run --env 'STRIPE_API_KEY=op://<BIZ>-AGENTS/<stripe-item>/credential' -- <command>`. " + OWNER_HANDOFF,
             ),
         )
         sys.exit(emit(env))
@@ -753,7 +753,7 @@ def list_products(offer_slug: str | None, limit: int) -> None:
             error=StripeError(
                 code="missing_api_key",
                 message="STRIPE_API_KEY is not set in the environment.",
-                suggestion="Set the Stripe key in the environment: fill it with your secret manager (for example 1Password's `op run`), or store it with `mb connect stripe` and run this through `mb connect exec stripe -- <command>`. " + OWNER_HANDOFF,
+                suggestion="Keep the Stripe key in the business's agent vault and run this through `op-exec run --env 'STRIPE_API_KEY=op://<BIZ>-AGENTS/<stripe-item>/credential' -- <command>`. " + OWNER_HANDOFF,
             ),
         )
         sys.exit(emit(env))
@@ -839,7 +839,7 @@ def archive_product(product_id: str) -> None:
             error=StripeError(
                 code="missing_api_key",
                 message="STRIPE_API_KEY is not set in the environment.",
-                suggestion="Set the Stripe key in the environment: fill it with your secret manager (for example 1Password's `op run`), or store it with `mb connect stripe` and run this through `mb connect exec stripe -- <command>`. " + OWNER_HANDOFF,
+                suggestion="Keep the Stripe key in the business's agent vault and run this through `op-exec run --env 'STRIPE_API_KEY=op://<BIZ>-AGENTS/<stripe-item>/credential' -- <command>`. " + OWNER_HANDOFF,
             ),
         )
         sys.exit(emit(env))

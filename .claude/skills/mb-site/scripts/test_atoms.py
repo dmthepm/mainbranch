@@ -1388,7 +1388,7 @@ if __name__ == "__main__":
 
 
 # ---------------------------------------------------------------------------
-# Porkbun: two secrets stored as one custom `mb connect` secret
+# Porkbun: two secrets stored as one agent-vault value
 # ---------------------------------------------------------------------------
 
 
@@ -1419,15 +1419,15 @@ def test_porkbun_guidance_is_one_working_command(
     _, err = _detect_registrar(None, "example.com")
     assert err is not None
     exact = (
-        "CF_ACCOUNT_ID=<id> mb connect exec cloudflare --keep-env CF_ACCOUNT_ID -- "
-        "mb connect exec porkbun --env PORKBUN_CREDENTIALS "
-        "--keep-env CLOUDFLARE_API_TOKEN --keep-env CF_ACCOUNT_ID -- python3 "
+        "CF_ACCOUNT_ID='<id>' op-exec run "
+        "--env 'CLOUDFLARE_API_TOKEN=op://<BIZ>-AGENTS/<cloudflare-item>/credential' "
+        "--env 'PORKBUN_CREDENTIALS=op://<BIZ>-AGENTS/<porkbun-item>/credential' -- python3 "
         ".claude/skills/mb-site/scripts/dns.py ensure example.com --registrar porkbun"
     )
     assert exact in err.suggestion
     assert exact in porkbun_howto("dns.py ensure example.com --registrar porkbun", with_cloudflare=True)
     plain = (
-        "mb connect exec porkbun --env PORKBUN_CREDENTIALS -- python3 "
+        "op-exec run --env 'PORKBUN_CREDENTIALS=op://<BIZ>-AGENTS/<porkbun-item>/credential' -- python3 "
         ".claude/skills/mb-site/scripts/verify_live.py porkbun"
     )
     assert plain in porkbun_howto("verify_live.py porkbun")
@@ -1568,43 +1568,41 @@ def test_porkbun_dns_command_gets_past_cloudflare_checks(tmp_path: Path) -> None
     (repo / ".claude" / "skills" / "mb-site").symlink_to(worktree / ".claude" / "skills" / "mb-site")
     subprocess.run(["git", "init", "-q", str(repo)], check=True)
 
-    # `mb` is this worktree's own, never the installed one; `python3` is the shim.
-    mb_shim = bindir / "mb"
-    mb_shim.write_text(
-        "#!/bin/sh\n"
-        f"export PYTHONPATH={shlex.quote(str(worktree / 'mb'))}\n"
-        "export MB_CONNECT_SECRET_BACKEND=local-file\n"
-        f"exec {shlex.quote(sys.executable)} -m mb \"$@\"\n"
+    # `op-exec` is a stand-in that resolves the two placeholder references to fake
+    # values, the way the real one resolves them from the vault; `python3` is the shim.
+    from _envelope import CLOUDFLARE_REF, PORKBUN_REF
+
+    refs = {CLOUDFLARE_REF: _FAKE_CF_TOKEN, PORKBUN_REF: _FAKE_PORKBUN}
+    op_shim = bindir / "op-exec"
+    op_shim.write_text(
+        f"#!{sys.executable}\n"
+        "import os, sys\n"
+        f"refs = {refs!r}\n"
+        "args = sys.argv[1:]\n"
+        "assert args[0] == 'run'\n"
+        "args = args[1:]\n"
+        "env = dict(os.environ)\n"
+        "while args[0] == '--env':\n"
+        "    name, _, ref = args[1].partition('=')\n"
+        "    env[name] = refs[ref]\n"
+        "    args = args[2:]\n"
+        "assert args[0] == '--'\n"
+        "os.execvpe(args[1], args[1:], env)\n"
     )
     (tmp_path / "shim.py").write_text(_PYTHON_SHIM.format(log=str(log)))
     py_shim = bindir / "python3"
     py_shim.write_text(f"#!/bin/sh\nexec {shlex.quote(sys.executable)} {shlex.quote(str(tmp_path / 'shim.py'))} \"$@\"\n")
-    for shim in (mb_shim, py_shim):
+    for shim in (op_shim, py_shim):
         shim.chmod(0o755)
 
-    base_env = {
-        "PATH": f"{bindir}:/usr/bin:/bin",
-        "HOME": str(home),
-        "MB_CONNECT_SECRET_BACKEND": "local-file",
-        "PYTHONPATH": str(worktree / "mb"),
-    }
-    # Fake values go into the local-file key store through the worktree's own code.
-    store = (
-        "from mb import connect\n"
-        f"connect.connect_provider('cloudflare', '.', token={_FAKE_CF_TOKEN!r})\n"
-        f"connect.connect_provider('porkbun', '.', token={_FAKE_PORKBUN!r}, custom=True)\n"
-    )
-    subprocess.run([sys.executable, "-c", store], cwd=repo, env=base_env, check=True)
-
+    base_env = {"PATH": f"{bindir}:/usr/bin:/bin", "HOME": str(home)}
     command = porkbun_command("dns.py ensure example.com --registrar porkbun --skip-propagation-poll", with_cloudflare=True)
     command = command.replace("<id>", _FAKE_CF_ACCOUNT)
-    assignments, _, rest = command.partition(" mb connect")
-    assert assignments == f"CF_ACCOUNT_ID={_FAKE_CF_ACCOUNT}"
-    env = {**base_env, "CF_ACCOUNT_ID": _FAKE_CF_ACCOUNT}
-    # Nothing else is in the parent environment: exec must carry the rest.
+    assert command.startswith(f"CF_ACCOUNT_ID='{_FAKE_CF_ACCOUNT}' op-exec run ")
+    # Nothing else is in the parent environment: the command must carry the rest.
     proc = subprocess.run(
-        ["mb", "connect", *shlex.split(rest)],
-        cwd=repo, env=env, capture_output=True, text=True, timeout=120,
+        ["sh", "-c", command],
+        cwd=repo, env=base_env, capture_output=True, text=True, timeout=120,
     )
     out = proc.stdout
     envelope = json.loads(out[out.index("{"):])
