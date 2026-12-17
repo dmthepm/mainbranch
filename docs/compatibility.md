@@ -85,7 +85,6 @@ mb status "$repo" --json --peek
 mb start --repo "$repo" --json
 mb validate "$repo" --json
 mb graph "$repo" --json
-mb connect status --repo "$repo" --json
 ```
 
 Use the command's exit code, stdout JSON, and stderr output as the automation
@@ -105,7 +104,7 @@ Common shipped automation-safe commands include:
 | Agent-surface repair preview | `mb doctor repair --repo "$repo" --plan --only claude`, `--only codex`, or `--all-agents`; `--only claude`, `--only codex` and `--all-agents` leave out the CLAUDE.md status-line finding (business conventions, not agent wiring). `--item ID` (repeatable) narrows a scope to the named plan items, for example `mb doctor repair --apply --only codex --item codex-global-skill` installs the global Codex skills without rewriting `AGENTS.md` |
 | Frontmatter/schema validation | `mb validate "$repo" --json` |
 | Graph/index facts | `mb graph "$repo" --json` |
-| Provider readiness | `mb connect status --repo "$repo" --json` |
+| Provider readiness | `mb status "$repo" --json --peek` (`integrations`) |
 | Checkpoint preview | `mb checkpoint --repo "$repo" --plan --json` |
 | Update dry-run | `mb update --repo "$repo" --check --json` |
 | Bundled skill inventory | `mb skill list` |
@@ -157,9 +156,9 @@ same tool. Each surface needs its own visible tool list or deterministic CLI
 check, restart behavior, OAuth/scope refresh path, and read-only smoke before
 docs or skills should rely on it.
 
-Use `mb connect status --repo "$repo" --json` for Main Branch provider rails.
+Use `mb status "$repo" --json --peek` for Main Branch provider facts.
 Use the runtime's own tool surface for Claude.ai, Claude Code, Codex, Conductor,
-or future adapters. For the decision table that separates `mb connect`,
+or future adapters. For the decision table that separates Main Branch provider facts,
 Claude.ai connectors, Claude Code bridged tools/MCP/plugins,
 Codex/Conductor tools, local CLI/API-key paths, and unsupported providers, run:
 
@@ -179,7 +178,7 @@ smoke evidence exist.
 | Cursor | Roadmap | Can call deterministic `mb` commands from terminal/tasks when pointed at a business repo. | No supported Cursor rules/package adapter yet. | No supported Main Branch routing contract. | Needs adapter docs, install/update rules, conflict handling, and smoke evidence. |
 | OpenClaw | Roadmap | Target public runtime surface. It should call `mb` through stable CLI/JSON commands rather than clone-era paths. | No supported OpenClaw adapter yet. | Main Branch should coexist with OpenClaw as the business repo/GitHub memory layer, not replace it. | Needs explicit adapter shape, migration notes, generated-file rules, and smoke evidence. |
 | Hermes | Roadmap | Target runtime/memory surface. It may supervise or host workflows that call packaged `mb` commands. | No supported Hermes adapter yet. | Hermes-specific routing belongs in the Hermes adapter, while `mb` remains deterministic and non-conversational. | Docs may describe internal-package expectations generically, but not as the only blessed public path. Smoke evidence is required before support claims. |
-| Paperclip-adjacent orchestration | Roadmap | Best understood as orchestration or supervision. A routine can run `mb status`, `mb validate`, `mb graph`, `mb connect status`, or other shipped deterministic commands against an explicit repo path. | Paperclip should not assume Claude Code skills are available unless a separate runtime adapter provides that discovery layer. | Paperclip may sequence deterministic checks and handoffs; model conversation, retries, and judgment stay in the hosted runtime/workflow layer. | Needs package install contract, repo-path config, log/exit-code handling, and smoke evidence before experimental/support status. |
+| Paperclip-adjacent orchestration | Roadmap | Best understood as orchestration or supervision. A routine can run `mb status`, `mb validate`, `mb graph`, or other shipped deterministic commands against an explicit repo path. | Paperclip should not assume Claude Code skills are available unless a separate runtime adapter provides that discovery layer. | Paperclip may sequence deterministic checks and handoffs; model conversation, retries, and judgment stay in the hosted runtime/workflow layer. | Needs package install contract, repo-path config, log/exit-code handling, and smoke evidence before experimental/support status. |
 | Local runtimes | Roadmap | Can call deterministic `mb` commands as subprocesses when pointed at a business repo. | No supported local-runtime adapter yet. | No supported workflow routing, prompt packaging, or model invocation through `mb`. | Needs endpoint/runtime discovery, generated-file and secret rules, and fresh-repo smoke evidence. |
 
 ## Workflow coverage today
@@ -195,7 +194,7 @@ support still requires an adapter and smoke evidence for that runtime.
 
 | Surface | Claude Code | Other runtimes and orchestrators |
 |---|---|---|
-| Deterministic CLI facts (`mb status --json`, `mb validate --json`, `mb graph --json`, `mb connect status --json`) | Supported when `mb` is installed and pointed at a business repo. | Callable as packaged CLI subprocesses, but this does not make the hosting runtime supported. |
+| Deterministic CLI facts (`mb status --json`, `mb validate --json`, `mb graph --json`) | Supported when `mb` is installed and pointed at a business repo. | Callable as packaged CLI subprocesses, but this does not make the hosting runtime supported. |
 | Runtime handoff (`mb start --json`, `mb start --launch`) | Supported for Claude Code handoff and launch readiness. | Codex CLI handoff metadata is supported for global skill readiness: `mb start --json` reports Codex executable, `AGENTS.md`, global skills, and runtime `mb` readiness. `mb start` does not launch Codex; `mb agent up <name>` can start a Codex row from `agents.json` (released in 0.6.25; real card loading, effective effort and lifetime smoke are unverified, see [agent policy](agent-policy.md)). |
 | Lifecycle slash skills (`/mb-start`, `/mb-status`, `/mb-setup`, `/mb-update`, `/mb-end`, `/mb-help`) | Supported through the hybrid Claude Code rail: plugin wiring for durability, project-local bridge links for friendly bare slash commands, and namespaced `/mainbranch:mb-*` commands for direct plugin smoke. | Codex supports matching global skills (`mb-start`, `mb-status`, `mb-setup`, `mb-update`, `mb-doctor`, `mb-end`, `mb-help`) grounded in deterministic `mb` facts. |
 | Machine guidance (`/mb-homelab-machine`) | Claude Code only. Read-only setup, maintenance, extension and hardening checks for an always-on agent machine; the owner runs root steps. No business repo required. | No Codex adapter or global skill. |

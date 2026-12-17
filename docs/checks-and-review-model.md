@@ -45,7 +45,7 @@ field:
 A fourth category is product-shaped rather than safety-shaped:
 
 - **provider readiness** — Depends on external accounts and credentials.
-  Surfaced through `mb connect doctor` and the connection-status outputs.
+  Surfaced through `mb status` and `mb doctor`.
   Provider readiness is informational from `mb`'s point of view (it cannot
   fix a provider account); it becomes a blocker only when the operator
   attempts a workflow that requires the provider.
