@@ -1375,3 +1375,46 @@ def test_leaky_init_stops_before_any_prompt_is_sent(
     assert any("not isolated" in failure for failure in state.failures)
     evidence = list((state.evidence_dir / "claude").glob("*-isolation.json"))
     assert evidence and json.loads(evidence[0].read_text())["mcp_servers"] == 1
+
+
+def test_cached_mainbranch_plugin_is_switched_off_locally(tmp_path: Path) -> None:
+    local = tmp_path / ".claude" / "settings.local.json"
+    local.parent.mkdir(parents=True)
+    local.write_text(json.dumps({"permissions": {"allow": ["Read"]}}), encoding="utf-8")
+
+    harness.disable_cached_mainbranch_plugin(tmp_path)
+
+    settings = json.loads(local.read_text(encoding="utf-8"))
+    assert settings["enabledPlugins"] == {"mainbranch@mainbranch": False}
+    assert settings["permissions"] == {"allow": ["Read"]}  # existing keys kept
+
+
+def test_cached_mainbranch_plugin_override_creates_local_settings(tmp_path: Path) -> None:
+    harness.disable_cached_mainbranch_plugin(tmp_path)
+    local = tmp_path / ".claude" / "settings.local.json"
+    assert json.loads(local.read_text(encoding="utf-8")) == {
+        "enabledPlugins": {"mainbranch@mainbranch": False}
+    }
+
+
+def test_print_runs_switch_off_cached_plugin_before_probe(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    state = _print_state(tmp_path)
+    _stub_profile_capture(monkeypatch)
+    calls: list[dict[str, Any]] = []
+    seen: list[bool] = []
+    monkeypatch.setattr(shutil, "which", lambda _name: "/usr/bin/claude")
+    monkeypatch.setattr(harness, "run_command", _fake_claude_runner(tmp_path, calls, "ok"))
+
+    def probe(_command: Any, *, cwd: Path, **_kwargs: Any) -> dict[str, Any]:
+        local = cwd / ".claude" / "settings.local.json"
+        seen.append(
+            local.exists()
+            and json.loads(local.read_text())["enabledPlugins"]["mainbranch@mainbranch"] is False
+        )
+        return dict(CLEAN_INIT)
+
+    monkeypatch.setattr(harness, "probe_claude_init", probe)
+    harness.run_claude_print(state, max_budget_usd="0.01", simulation_tier="pr_smoke")
+    assert seen and all(seen)

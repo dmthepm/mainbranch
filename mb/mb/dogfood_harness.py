@@ -1341,6 +1341,29 @@ def claude_print_env_for_simulation(
     return env
 
 
+def disable_cached_mainbranch_plugin(repo: Path) -> None:
+    """Turn the Main Branch plugin off in the fixture's gitignored local settings.
+
+    A fixture's project settings enable `mainbranch@mainbranch`, which Claude Code
+    resolves from the operator's plugin cache: an installed, older release, not the
+    candidate. The candidate's skills reach the run through the fixture's own
+    `.claude/skills`, so the cached plugin is switched off for simulations.
+    """
+    path = repo / ".claude" / "settings.local.json"
+    settings: dict[str, Any] = {}
+    if path.exists():
+        loaded = json.loads(path.read_text(encoding="utf-8") or "{}")
+        if isinstance(loaded, dict):
+            settings = loaded
+    enabled = settings.get("enabledPlugins")
+    if not isinstance(enabled, dict):
+        enabled = {}
+    enabled["mainbranch@mainbranch"] = False
+    settings["enabledPlugins"] = enabled
+    path.parent.mkdir(parents=True, exist_ok=True)
+    path.write_text(json.dumps(settings, indent=2) + "\n", encoding="utf-8")
+
+
 def isolation_findings(init: dict[str, Any] | None) -> list[str]:
     """What in a Claude Code init event breaks print-mode isolation."""
     if init is None:
@@ -1468,6 +1491,7 @@ def run_claude_print(
             *CLAUDE_PRINT_ISOLATION_ARGS,
         ]
         sim_env = claude_print_env_for_simulation(state, simulation, print_env)
+        disable_cached_mainbranch_plugin(profile_repo)
         init = probe_claude_init(
             [arg for arg in base_command if arg not in ("--output-format", "json")],
             cwd=profile_repo,
