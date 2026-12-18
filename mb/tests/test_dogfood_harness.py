@@ -16,6 +16,27 @@ import pytest
 from mb import dogfood_harness as harness
 from mb import release_simulation
 
+CLEAN_INIT: dict[str, Any] = {
+    "model": "claude-test",
+    "tools": ["Read"],
+    "mcp_servers": [],
+    "plugins": [{"name": "cc-plugin-verbs", "path": "builtin"}],
+    "slash_commands": ["mb-start", "init"],
+}
+
+
+@pytest.fixture(autouse=True)
+def _no_real_claude_probe(monkeypatch: pytest.MonkeyPatch) -> list[list[str]]:
+    """Never start a real `claude` for the isolation probe in tests."""
+    probes: list[list[str]] = []
+
+    def fake_probe(command: Any, **_kwargs: Any) -> dict[str, Any]:
+        probes.append(list(command))
+        return dict(CLEAN_INIT)
+
+    monkeypatch.setattr(harness, "probe_claude_init", fake_probe)
+    return probes
+
 
 def test_existing_channel_trial_profile_contains_covering_bet(tmp_path: Path) -> None:
     mutations = harness._apply_fixture_profile(tmp_path, "existing_channel_trial_bet_fixture")
@@ -1288,3 +1309,69 @@ def test_run_claude_print_assertion_state_reaches_result_and_receipt(
         assert summary["ok"] is False
         assert summary["needs_hand_grade"] is True
         assert summary["failures"] == []
+
+
+def test_print_runs_launch_isolated_and_probe_first(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch, _no_real_claude_probe: list[list[str]]
+) -> None:
+    state = _print_state(tmp_path)
+    _stub_profile_capture(monkeypatch)
+    calls: list[dict[str, Any]] = []
+    monkeypatch.setattr(shutil, "which", lambda _name: "/usr/bin/claude")
+    monkeypatch.setattr(harness, "run_command", _fake_claude_runner(tmp_path, calls, "ok"))
+
+    harness.run_claude_print(state, max_budget_usd="0.01", simulation_tier="pr_smoke")
+
+    printed = [call for call in calls if call["label"].startswith("claude-print-")]
+    assert printed and _no_real_claude_probe
+    for call in printed:
+        command = call["command"]
+        assert "--strict-mcp-config" in command
+        assert command[command.index("--mcp-config") + 1] == '{"mcpServers":{}}'
+        assert command[command.index("--setting-sources") + 1] == "project,local"
+    for probe in _no_real_claude_probe:
+        assert "--strict-mcp-config" in probe and "json" not in probe
+    assert len(_no_real_claude_probe) == len(printed)
+
+
+@pytest.mark.parametrize(
+    ("init", "needle"),
+    [
+        ({**CLEAN_INIT, "mcp_servers": [{"name": "x"}]}, "MCP server"),
+        (
+            {**CLEAN_INIT, "plugins": [{"name": "someone", "path": "/home/u/.claude/plugins/x"}]},
+            "someone",
+        ),
+        ({**CLEAN_INIT, "slash_commands": ["mb-start", "other:skill"]}, "other:skill"),
+        (None, "no init event"),
+    ],
+)
+def test_isolation_findings_name_what_leaked(init: dict[str, Any] | None, needle: str) -> None:
+    findings = harness.isolation_findings(init)
+    assert findings and needle in " ".join(findings)
+
+
+def test_clean_init_has_no_isolation_findings() -> None:
+    assert harness.isolation_findings(dict(CLEAN_INIT)) == []
+
+
+def test_leaky_init_stops_before_any_prompt_is_sent(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    state = _print_state(tmp_path)
+    _stub_profile_capture(monkeypatch)
+    calls: list[dict[str, Any]] = []
+    monkeypatch.setattr(shutil, "which", lambda _name: "/usr/bin/claude")
+    monkeypatch.setattr(harness, "run_command", _fake_claude_runner(tmp_path, calls, "ok"))
+    monkeypatch.setattr(
+        harness,
+        "probe_claude_init",
+        lambda *_a, **_k: {**CLEAN_INIT, "mcp_servers": [{"name": "x"}]},
+    )
+
+    harness.run_claude_print(state, max_budget_usd="0.01", simulation_tier="pr_smoke")
+
+    assert not [call for call in calls if call["label"].startswith("claude-print-")]
+    assert any("not isolated" in failure for failure in state.failures)
+    evidence = list((state.evidence_dir / "claude").glob("*-isolation.json"))
+    assert evidence and json.loads(evidence[0].read_text())["mcp_servers"] == 1

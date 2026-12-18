@@ -26,6 +26,7 @@ PyPI distribution `mainbranch` tracks the same version sequence.
 
 ### Fixed
 
+- Release simulations now run each `claude -p` without the operator's MCP servers, plugins or user settings, and check what loaded before sending the prompt, stopping if anything foreign appears. The check is unbilled; its counts are saved with the evidence.
 - `mb start` now says to run `mb skill link` for the repo when its machine-local Claude wiring is missing, as on a fresh clone, and no longer blocks the handoff when the repo already turns on the Main Branch plugin. A link to an older engine still blocks.
 
 ### Deprecated

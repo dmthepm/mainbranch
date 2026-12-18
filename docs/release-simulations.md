@@ -63,6 +63,16 @@ harness takes a shared lock. The installed `mb` package has its own dependencies
 scripts/claude-runtime-dogfood.py --install-mode pypi --pypi-version X.Y.Z --run-claude-print --simulation-tier release_acceptance --max-budget-usd 0.75
 ```
 
+Each print-mode run is isolated from the operator's own Claude Code setup. It
+launches with `--strict-mcp-config --mcp-config '{"mcpServers":{}}'` (no MCP
+servers) and `--setting-sources project,local` (no user settings, so none of
+the operator's plugins or hooks), and the fixture repo's own `.claude/skills`
+still load. Before each prompt, the harness starts the same command against a
+closed local port, reads Claude Code's init event, and stops the run if any MCP
+server, non-built-in plugin or plugin skill loaded. Nothing is billed for this
+check. Each run's counts are saved as
+`claude/<simulation>-isolation.json` in the evidence directory.
+
 If Claude Code auth, budget, or runtime availability prevents print-mode or
 interactive evidence, record the exact limitation and the closest deterministic
 fallback. Do not describe CLI-only evidence as runtime proof.
