@@ -253,8 +253,10 @@ and intended scopes.
 Never commit API keys, OAuth refresh tokens, service-account JSON, webhook
 secrets, MCP tokens, or bearer tokens. Put secrets in the runtime's local
 config, an OS keychain, 1Password, `.env`, or `.claude/settings.local.json`;
-those files should stay gitignored. Use a stored credential through
-`mb connect exec <provider> -- <command>`; never print it. If a tool can spend money, publish,
+those files should stay gitignored. Keep provider keys in the business's
+1Password agent vault and pass one to a single command with
+`op-exec run --env 'NAME=op://<BIZ>-AGENTS/<item>/<field>' -- COMMAND`; never print
+it. If a tool can spend money, publish,
 email, or mutate a customer account, verify that it is tethered to this repo
 before using it.
 

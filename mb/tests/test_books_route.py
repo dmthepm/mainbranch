@@ -22,7 +22,7 @@ from mb import (
 from mb.cli import app
 
 ROOT = Path(__file__).resolve().parents[2]
-BASE_MANIFEST_SHA256 = "c61fd488de25e59e4326aea0dbb93bb181924d601a2279437d6518c79dc798d5"
+BASE_MANIFEST_SHA256 = "7530ea9474d2c85d3eb27eab5caabef8e7741a01a0ec6e17d60d8067e1232752"
 
 
 def _simulation() -> release_simulation.Simulation:

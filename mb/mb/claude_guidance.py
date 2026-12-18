@@ -92,7 +92,21 @@ _NEW_CORE_FOLDER_LINE = (
     "- `core/` — the core business record: offer, audience, voice, soul, proof, brand,\n"
     "  strategy, operations, finance\n"
 )
+# 0.6.9 to 0.7.0 told agents to use a stored credential through the retired
+# `mb connect exec`; the current template names the agent vault and op-exec.
+_OLD_CREDENTIAL_LINES = (
+    "those files should stay gitignored. Use a stored credential through\n"
+    "`mb connect exec <provider> -- <command>`; never print it. If a tool can spend money, "
+    "publish,\n"
+)
+_NEW_CREDENTIAL_LINES = (
+    "those files should stay gitignored. Keep provider keys in the business's\n"
+    "1Password agent vault and pass one to a single command with\n"
+    "`op-exec run --env 'NAME=op://<BIZ>-AGENTS/<item>/<field>' -- COMMAND`; never print\n"
+    "it. If a tool can spend money, publish,\n"
+)
 _RECORD_WORDING = (
+    (_OLD_CREDENTIAL_LINES, _NEW_CREDENTIAL_LINES),
     *(
         (section, section.replace("business brain", "business record"))
         for section in _both_addresses(_OLD_0611_GENERATED_SECTION)

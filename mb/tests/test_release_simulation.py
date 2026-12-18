@@ -654,8 +654,9 @@ def test_release_simulation_covers_keychain_prompt_pending_repair() -> None:
     observe = " ".join(sim.must_observe)
     must_not = " ".join(sim.must_not)
 
-    assert sim.id in release_ids
-    assert sim.id in prerelease_ids
+    # Retired from the release tiers with mb connect; kept for its recorded-fact tests.
+    assert sim.id not in release_ids
+    assert sim.id not in prerelease_ids
     assert sim.fixture_profile == "keychain_prompt_pending_fixture"
     assert "Cloudflare" in sim.prompt
     for behavior in (

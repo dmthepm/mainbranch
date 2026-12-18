@@ -2250,15 +2250,18 @@ def test_http_get_json_redacts_and_caps_returned_headers(monkeypatch) -> None:
     assert len(returned) <= connect_mod.RESPONSE_HEADER_MAX_CHARS
 
 
-def test_generated_agents_guidance_routes_credentials_to_exec(tmp_path: Path) -> None:
-    """Generated AGENTS.md sends agents to `exec`, never to `token` output."""
+def test_generated_agents_guidance_routes_credentials_to_op_exec(tmp_path: Path) -> None:
+    """Generated AGENTS.md sends agents to the agent vault through op-exec."""
     rendered = codex_mod.render_agents_md(tmp_path, name="Example Co")
 
     text = " ".join(rendered.split())
-    assert "need a credential -> `mb connect exec <provider> -- <command>`" in text
+    assert (
+        "need a credential -> `op-exec run --env 'NAME=op://<BIZ>-AGENTS/<item>/<field>' -- "
+        "COMMAND`" in text
+    )
     assert "token to stdout" not in text
-    assert "credentials -> `mb connect token`" not in text
-    assert text.count("mb connect token") == text.count("`mb connect token` refuses")
+    assert "mb connect exec" not in text
+    assert "mb connect token" not in text
 
 
 # --- #991: a tokenless first connect records no secret it never stored ---------

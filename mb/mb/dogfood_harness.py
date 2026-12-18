@@ -1583,6 +1583,12 @@ def run_claude_print(
                 state.evidence_dir / "claude" / f"{safe_label(simulation.label)}.json",
                 payload,
             )
+            if payload.get("is_error") is True:
+                # A sign-in, limit or transport error ends the run before any model
+                # answer; the exit code can still be 0, so this is not a pass.
+                reason = str(payload.get("result") or "no reason given")[:160]
+                state.fail(f"{simulation.id}: Claude run errored before an answer: {reason}")
+                turn["is_error"] = True
             denials = payload.get("permission_denials")
             if isinstance(denials, list):
                 permission_denials.extend(denials)
