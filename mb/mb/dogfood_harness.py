@@ -13,6 +13,7 @@ import shutil
 import subprocess
 import sys
 import tempfile
+import threading
 from collections.abc import Sequence
 from dataclasses import dataclass, field
 from datetime import datetime, timezone
@@ -26,6 +27,19 @@ InstallMode = Literal["editable", "wheel", "pypi"]
 DEFAULT_BUSINESS_NAME = "Dogfood Studio"
 DEFAULT_FIXTURE_SLUG = "dogfood-studio"
 DEFAULT_CLAUDE_BUDGET = "0.25"
+# Each print-mode run sees only the candidate: no MCP servers and no user
+# settings (where the operator's plugins and hooks live). Project settings stay,
+# so the fixture repo's own .claude/skills still load.
+CLAUDE_PRINT_ISOLATION_ARGS = (
+    "--strict-mcp-config",
+    "--mcp-config",
+    '{"mcpServers":{}}',
+    "--setting-sources",
+    "project,local",
+)
+# A closed local port: the isolation probe reads Claude Code's init event and
+# stops before any model request can be made.
+CLAUDE_PROBE_DEAD_URL = "http://127.0.0.1:9"
 CLAUDE_PRINT_READ_ONLY_TOOLS = (
     "Read",
     "Glob",
@@ -1327,6 +1341,70 @@ def claude_print_env_for_simulation(
     return env
 
 
+def isolation_findings(init: dict[str, Any] | None) -> list[str]:
+    """What in a Claude Code init event breaks print-mode isolation."""
+    if init is None:
+        return ["no init event: could not confirm what Claude Code loaded"]
+    findings: list[str] = []
+    mcp = init.get("mcp_servers") or []
+    if mcp:
+        findings.append(f"{len(mcp)} MCP server(s) loaded")
+    plugins = [
+        str(plugin.get("name"))
+        for plugin in init.get("plugins") or []
+        if isinstance(plugin, dict) and plugin.get("path") != "builtin"
+    ]
+    if plugins:
+        findings.append(f"non-built-in plugin(s) loaded: {', '.join(sorted(plugins))}")
+    namespaced = [str(name) for name in init.get("slash_commands") or [] if ":" in str(name)]
+    if namespaced:
+        findings.append(f"{len(namespaced)} plugin skill(s) loaded, e.g. {namespaced[0]}")
+    return findings
+
+
+def probe_claude_init(
+    command: Sequence[str], *, cwd: Path, env: dict[str, str], timeout: float = 120
+) -> dict[str, Any] | None:
+    """Start `command` against a closed port and return its init event, unbilled.
+
+    The run is killed as soon as the init event arrives, so no model request is
+    made. Returns None when no init event arrives.
+    """
+    probe_env = dict(env)
+    for name in ("ANTHROPIC_BASE_URL", "HTTPS_PROXY", "HTTP_PROXY"):
+        probe_env[name] = CLAUDE_PROBE_DEAD_URL
+    probe = [*command, "--output-format", "stream-json", "--verbose"]
+    with subprocess.Popen(
+        probe,
+        cwd=cwd,
+        env=probe_env,
+        stdin=subprocess.PIPE,
+        stdout=subprocess.PIPE,
+        stderr=subprocess.DEVNULL,
+        text=True,
+    ) as process:
+        timer = threading.Timer(timeout, process.kill)
+        timer.start()
+        try:
+            assert process.stdin is not None and process.stdout is not None
+            process.stdin.write("ok")
+            process.stdin.close()
+            for line in process.stdout:
+                try:
+                    event = json.loads(line)
+                except ValueError:
+                    continue
+                if event.get("type") == "system" and event.get("subtype") == "init":
+                    return {
+                        key: event.get(key)
+                        for key in ("model", "tools", "mcp_servers", "plugins", "slash_commands")
+                    }
+            return None
+        finally:
+            timer.cancel()
+            process.kill()
+
+
 def run_claude_print(
     state: HarnessState,
     *,
@@ -1364,6 +1442,11 @@ def run_claude_print(
         "allowed_tools": list(CLAUDE_PRINT_READ_ONLY_TOOLS),
         "disallowed_tools": list(CLAUDE_PRINT_WRITE_DENY_TOOLS),
         "bypass_permissions": False,
+        "isolation": {
+            "args": list(CLAUDE_PRINT_ISOLATION_ARGS),
+            "preflight": "unbilled init probe per simulation; stop on MCP servers, "
+            "non-built-in plugins or plugin skills",
+        },
         "session_strategy": "fresh_session_per_simulation",
         "write_boundary": (
             "Write/edit tools, git commits, checkpoint saves, repair applies, "
@@ -1382,7 +1465,32 @@ def run_claude_print(
             max_budget_usd,
             f"--allowedTools={','.join(CLAUDE_PRINT_READ_ONLY_TOOLS)}",
             f"--disallowedTools={','.join(CLAUDE_PRINT_WRITE_DENY_TOOLS)}",
+            *CLAUDE_PRINT_ISOLATION_ARGS,
         ]
+        sim_env = claude_print_env_for_simulation(state, simulation, print_env)
+        init = probe_claude_init(
+            [arg for arg in base_command if arg not in ("--output-format", "json")],
+            cwd=profile_repo,
+            env=sim_env,
+        )
+        findings = isolation_findings(init)
+        write_json(
+            state.evidence_dir / "claude" / f"{safe_label(simulation.label)}-isolation.json",
+            {
+                "mcp_servers": len((init or {}).get("mcp_servers") or []),
+                "plugins": [p.get("name") for p in (init or {}).get("plugins") or []],
+                "slash_commands": (init or {}).get("slash_commands") or [],
+                "findings": findings,
+            },
+        )
+        if findings:
+            state.fail(
+                f"{simulation.id}: not isolated, stopped before the prompt: {'; '.join(findings)}"
+            )
+            turns.append(
+                {"label": simulation.label, "simulation_id": simulation.id, "isolation": findings}
+            )
+            break
         command = [
             *base_command,
             claude_print_prompt(simulation, profile_record["mb_command_facts"]),
@@ -1392,7 +1500,7 @@ def run_claude_print(
             f"claude-print-{simulation.label}",
             command,
             cwd=profile_repo,
-            env=claude_print_env_for_simulation(state, simulation, print_env),
+            env=sim_env,
             timeout=600,
         )
         post_status = git_text(profile_repo, "status", "--short")
