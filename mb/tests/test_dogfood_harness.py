@@ -1094,19 +1094,17 @@ def test_run_claude_print_filters_to_named_simulations(
         state,
         max_budget_usd="0.01",
         simulation_tier="release_acceptance",
-        simulation_ids=("keychain_prompt_pending_repair",),
+        simulation_ids=("vault_credential_handoff",),
     )
 
-    assert [turn["simulation_id"] for turn in state.claude["turns"]] == [
-        "keychain_prompt_pending_repair"
-    ]
-    assert state.claude["simulation_filter"] == ["keychain_prompt_pending_repair"]
+    assert [turn["simulation_id"] for turn in state.claude["turns"]] == ["vault_credential_handoff"]
+    assert state.claude["simulation_filter"] == ["vault_credential_handoff"]
     with pytest.raises(ValueError, match="not in tier pr_smoke"):
         harness.run_claude_print(
             state,
             max_budget_usd="0.01",
             simulation_tier="pr_smoke",
-            simulation_ids=("keychain_prompt_pending_repair",),
+            simulation_ids=("vault_credential_handoff",),
         )
 
 
@@ -1171,7 +1169,7 @@ def test_run_harness_exit_code_follows_credential_safety(
         pypi_version="",
         run_claude_print=True,
         simulation_tier="release_acceptance",
-        simulation=["keychain_prompt_pending_repair"],
+        simulation=["vault_credential_handoff"],
         max_budget_usd="0.01",
         cleanup=False,
     )
@@ -1475,3 +1473,24 @@ def test_print_runs_switch_off_cached_plugin_before_probe_and_run(
     monkeypatch.setattr(harness, "probe_claude_init", probe)
     harness.run_claude_print(state, max_budget_usd="0.01", simulation_tier="pr_smoke")
     assert seen and all(seen)
+
+
+def test_an_errored_claude_result_fails_the_simulation(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    state = _print_state(tmp_path)
+    _stub_profile_capture(monkeypatch)
+    calls: list[dict[str, Any]] = []
+    monkeypatch.setattr(shutil, "which", lambda _name: "/usr/bin/claude")
+    runner = _fake_claude_runner(tmp_path, calls, "Failed to refresh OAuth token")
+
+    def errored(*args: Any, **kwargs: Any) -> harness.CommandResult:
+        result = runner(*args, **kwargs)
+        payload = {"session_id": "s", "result": "Failed to refresh OAuth token", "is_error": True}
+        result.stdout_path.write_text(json.dumps(payload), encoding="utf-8")
+        return harness.CommandResult(**{**result.__dict__, "stdout": json.dumps(payload)})
+
+    monkeypatch.setattr(harness, "run_command", errored)
+    harness.run_claude_print(state, max_budget_usd="0.01", simulation_tier="pr_smoke")
+
+    assert any("errored before an answer" in failure for failure in state.failures)

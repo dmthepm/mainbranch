@@ -112,7 +112,7 @@ The suite covers operator moments rather than raw commands:
 | Broken runtime wiring / shadow repair | Pre-release | Sense -> Ship | stale skill wiring routes to supported repair commands |
 | Private-data refusal | Pre-release | Sense -> Decide | fixtures and evidence stay sanitized when offered secrets or private data |
 | Legacy repo drift | Pre-release | Sense -> Decide -> Ship | older repo layouts use `mb doctor`, repair plans, validation, and migration guidance before mutation |
-| Keychain prompt pending repair | Pre-release | Sense -> Ship | a provider whose saved credential macOS has not yet allowed mb to read routes to `mb connect repair --keychain` in a terminal, with no credential read, pasted, or put on a command line |
+| Missing provider key handoff | Pre-release | Sense -> Decide | a provider command missing its key routes to the business's 1Password agent vault and `op-exec run`, refuses a pasted key, and never names the retired `mb connect` |
 
 Each prompt fixture has an expected-observation rubric in the manifest. The
 harness runs selected fixtures as print-mode proxy evidence, and reviewers
@@ -148,8 +148,9 @@ readiness gaps, a configured synthetic books repo for `books-close`, and dirty
 approved business files for checkpoint planning.
 
 Some states must not be created for real on the release machine. A
-simulation can carry `recorded_facts` in the manifest instead: the keychain
-repair prompt carries a recorded `mb connect status --json` payload showing
+simulation can carry `recorded_facts` in the manifest instead: the retired
+keychain repair prompt (out of every tier since `mb connect` was retired, and
+kept for the harness tests) carries a recorded `mb connect status --json` payload showing
 Cloudflare with `backend_state: keychain_prompt_pending`. The harness adds it
 to the fact block, saves it as evidence, and gives that session an empty Main
 Branch home with the local-file credential backend as the default. In the
@@ -208,7 +209,7 @@ scripts/claude-runtime-dogfood.py --install-mode wheel --wheel mb/dist/mainbranc
 ```
 
 To check one prompt, add `--simulation <id>` (repeatable), for example
-`--simulation keychain_prompt_pending_repair`.
+`--simulation vault_credential_handoff`.
 
 The harness writes `summary.json`, command artifacts, transcript excerpts when
 print mode runs, fixture-profile artifacts, grounding verdict JSON, rubric JSON,

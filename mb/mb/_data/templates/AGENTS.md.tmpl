@@ -211,8 +211,8 @@ This is the Codex-native status workflow.
    `relationship_health.gaps` item once with its repair.
 3. For "what changed?", answer from `since_last_check.journal` first, then
    top-level `journal`.
-4. Provider questions: read `integrations` first; run `mb connect plan` or
-   `mb connect doctor --json` only when the operator needs choices or repair.
+4. Provider questions: read `integrations` first; keys live in the business's
+   1Password agent vault and reach one command through `op-exec run`.
 5. Use `money_path` for customer progress, offer, proof, CTA, channel, push,
    playbook, page readiness, and outcome feedback; keep language
    evidence-based: legible, supported, connected, instrumented.
@@ -239,7 +239,6 @@ Shared source required `mb` commands:
 - `mb status --json --peek`
 - `mb start --json`
 - `mb doctor repair --plan`
-- `mb connect doctor --json`
 - `mb checkpoint --plan --json`
 
 Shared source required JSON fact paths:
@@ -285,7 +284,7 @@ mb start --json
 mb doctor repair --plan
 ```
 
-If the task touches provider readiness, run `mb connect doctor --json`. Before
+If the task touches provider readiness, read `integrations` from `mb status`. Before
 recommending a saved checkpoint, run `mb checkpoint --plan --json`. These
 commands provide facts and plans; they do not authorize writes.
 
@@ -417,12 +416,10 @@ file; ask at most one question. Otherwise, or when unsure, skip.
   (provider + object count + risk, no private rows), explicit approval,
   minimal-scope apply, verify + a private-safe record
   (docs/provider-mutation-contract.md). Reads and writes are separate surfaces.
-- Commands that need a credential -> `mb connect exec <provider> -- <command>`
-  (the secret stays in that command's environment; `mb connect token` refuses
-  terminals and pipes); compare stored copies with `mb connect fingerprint <provider>`.
-  Scan agent configs for plaintext credentials with
-  `mb connect hygiene`; read the recorded business identity with
-  `mb connect identity`; missing providers -> `mb connect <id> --custom`.
+- Commands that need a credential -> `op-exec run --env 'NAME=op://<BIZ>-AGENTS/<item>/<field>' -- COMMAND`
+  (the key comes from the business's 1Password agent vault into that one command's
+  environment and never into argv, logs or files). A missing key -> the owner saves
+  it in the agent vault; `mb connect` is retired (docs/connect.md).
 - Surfaces below are triggered, not defaults. Lead with the business answer,
   command second; run `mb <command> --help` for flags:
   agent usage and role caps -> `mb usage --json`; whose data lives where ->
@@ -430,7 +427,7 @@ file; ask at most one question. Otherwise, or when unsure, skip.
   daily read on the business -> `mb pulse init`; many repos or sites ->
   `mb fleet status` (`mb fleet refresh` first; Python 3.11+); Search Console or
   GA4 numbers -> `mb google sc query|inspect|sitemaps list` or
-  `mb google ga4 report` with `--json` (not connected -> `mb connect google --oauth`);
+  `mb google ga4 report` with `--json` (sign-in from `MB_GOOGLE_*` under `op-exec run`);
   "show me the business" -> `mb dashboard open`; taking real money ->
   `mb production plan` (read-only); comparing lead sources ->
   `mb leads grade --file <leads.json> [--spend N]`; which creatives work ->
@@ -455,7 +452,7 @@ and collect permission before public ads, pages, or claims use it.
 `core/operations/spine.md` records where customer and lead data lives (`mb spine
 declare` writes it, `mb spine show` reads it, doctor grades it);
 `core/operations/agent-access-dossier.md` maps what agents can access, and doctor
-runs only its mb-owned `mb connect test` rows. Other folders: `research/` (dated
+runs only its mb-owned rows. Other folders: `research/` (dated
 notes), `decisions/` (dated choices), `bets/`, `pushes/` (launches, drops,
 challenges, promos), `log/`, `documents/`. Weekly content planning references the
 strategy files, then puts execution in `pushes/` and results in `log/`.
@@ -483,7 +480,8 @@ is tethered to this repo and ask for approval before using it.
 Otherwise, use the tools already connected to this business on your own
 initiative, without asking first: read analytics, search data and provider
 state whenever it helps. If access you need is missing, ask the owner to
-connect it (`mb connect <id>`) instead of waiting or working around it.
+save it in the business's 1Password agent vault instead of waiting or working
+around it.
 
 ## Repo Owner
 

@@ -26,6 +26,8 @@ PyPI distribution `mainbranch` tracks the same version sequence.
 
 ### Fixed
 
+- New businesses no longer get guidance for the retired `mb connect`. The `CLAUDE.md` and `AGENTS.md` that `mb init` writes now say keys live in the business's 1Password agent vault and reach one command through `op-exec run`, and `mb update` swaps that wording into an existing `CLAUDE.md` when the old lines are unedited. Codex guidance is offered as a refresh through `mb doctor repair --plan`.
+- Release simulations replace the retired keychain-repair scenario with a missing-provider-key scenario, and a Claude result marked as an error now fails its simulation instead of passing.
 - Release simulations now run each `claude -p` without the operator's MCP servers, plugins or user settings, and check what loaded before sending the prompt, stopping if anything foreign appears. The check is unbilled; its counts are saved with the evidence. The Main Branch plugin that fixtures enable in project settings is switched off in each fixture's local settings, so runs use the candidate's skills rather than an installed older plugin.
 - `mb start` now says to run `mb skill link` for the repo when its machine-local Claude wiring is missing, as on a fresh clone, and no longer blocks the handoff when the repo already turns on the Main Branch plugin. A link to an older engine still blocks.
 
