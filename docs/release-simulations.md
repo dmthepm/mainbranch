@@ -69,11 +69,12 @@ servers) and `--setting-sources project,local` (no user settings, so none of
 the operator's plugins or hooks), and the fixture repo's own `.claude/skills`
 still load. Fixture repos enable the Main Branch plugin in project settings,
 which Claude Code would load from the operator's plugin cache (an installed,
-older release), so the harness switches it off in the fixture's gitignored
-`.claude/settings.local.json`. Before each prompt, the harness starts the same command against a
-closed local port, reads Claude Code's init event, and stops the run if any MCP
-server, non-built-in plugin or plugin skill loaded. Nothing is billed for this
-check. Each run's counts are saved as
+older release), so the harness switches it off in each fixture's
+`.claude/settings.local.json`. It stops the run instead if that file is not
+gitignored or cannot be read as a JSON object, and never overwrites it. Before
+each prompt, the harness starts the same command against a closed local port,
+reads Claude Code's init event, and stops the run if any MCP server,
+non-built-in plugin or plugin skill loaded. Nothing is billed for this check. Each run's counts and loaded plugin and skill names are saved as
 `claude/<simulation>-isolation.json` in the evidence directory.
 
 If Claude Code auth, budget, or runtime availability prevents print-mode or

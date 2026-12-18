@@ -5,6 +5,7 @@ from __future__ import annotations
 import json
 import os
 import shutil
+import subprocess
 import sys
 from argparse import Namespace
 from datetime import date
@@ -15,6 +16,9 @@ import pytest
 
 from mb import dogfood_harness as harness
 from mb import release_simulation
+
+# Captured before the autouse fixture replaces it, for the direct tests.
+REAL_DISABLE_CACHED_PLUGIN = harness.disable_cached_mainbranch_plugin
 
 CLEAN_INIT: dict[str, Any] = {
     "model": "claude-test",
@@ -35,6 +39,16 @@ def _no_real_claude_probe(monkeypatch: pytest.MonkeyPatch) -> list[list[str]]:
         return dict(CLEAN_INIT)
 
     monkeypatch.setattr(harness, "probe_claude_init", fake_probe)
+
+    def disable_without_git(repo: Path) -> str:
+        # Run fixtures here are plain directories; the real check is tested directly.
+        (repo / ".claude").mkdir(parents=True, exist_ok=True)
+        (repo / ".claude" / "settings.local.json").write_text(
+            json.dumps({"enabledPlugins": {"mainbranch@mainbranch": False}}), encoding="utf-8"
+        )
+        return ""
+
+    monkeypatch.setattr(harness, "disable_cached_mainbranch_plugin", disable_without_git)
     return probes
 
 
@@ -1377,27 +1391,67 @@ def test_leaky_init_stops_before_any_prompt_is_sent(
     assert evidence and json.loads(evidence[0].read_text())["mcp_servers"] == 1
 
 
+def _ignored_repo(tmp_path: Path) -> Path:
+    subprocess.run(["git", "init", "-q", str(tmp_path)], check=True)
+    (tmp_path / ".gitignore").write_text(".claude/settings.local.json\n", encoding="utf-8")
+    (tmp_path / ".claude").mkdir()
+    return tmp_path
+
+
+def _local(repo: Path) -> Path:
+    return repo / ".claude" / "settings.local.json"
+
+
 def test_cached_mainbranch_plugin_is_switched_off_locally(tmp_path: Path) -> None:
-    local = tmp_path / ".claude" / "settings.local.json"
-    local.parent.mkdir(parents=True)
-    local.write_text(json.dumps({"permissions": {"allow": ["Read"]}}), encoding="utf-8")
+    repo = _ignored_repo(tmp_path)
+    _local(repo).write_text(
+        json.dumps({"permissions": {"allow": ["Read"]}, "enabledPlugins": {"other@x": True}}),
+        encoding="utf-8",
+    )
 
-    harness.disable_cached_mainbranch_plugin(tmp_path)
+    assert REAL_DISABLE_CACHED_PLUGIN(repo) == ""
 
-    settings = json.loads(local.read_text(encoding="utf-8"))
-    assert settings["enabledPlugins"] == {"mainbranch@mainbranch": False}
-    assert settings["permissions"] == {"allow": ["Read"]}  # existing keys kept
-
-
-def test_cached_mainbranch_plugin_override_creates_local_settings(tmp_path: Path) -> None:
-    harness.disable_cached_mainbranch_plugin(tmp_path)
-    local = tmp_path / ".claude" / "settings.local.json"
-    assert json.loads(local.read_text(encoding="utf-8")) == {
-        "enabledPlugins": {"mainbranch@mainbranch": False}
-    }
+    settings = json.loads(_local(repo).read_text(encoding="utf-8"))
+    assert settings["enabledPlugins"] == {"other@x": True, "mainbranch@mainbranch": False}
+    assert settings["permissions"] == {"allow": ["Read"]}
 
 
-def test_print_runs_switch_off_cached_plugin_before_probe(
+def test_cached_mainbranch_plugin_override_creates_and_is_idempotent(tmp_path: Path) -> None:
+    repo = _ignored_repo(tmp_path)
+    assert REAL_DISABLE_CACHED_PLUGIN(repo) == ""
+    first = _local(repo).read_text(encoding="utf-8")
+    assert REAL_DISABLE_CACHED_PLUGIN(repo) == ""
+    assert _local(repo).read_text(encoding="utf-8") == first
+    assert json.loads(first) == {"enabledPlugins": {"mainbranch@mainbranch": False}}
+
+
+@pytest.mark.parametrize(
+    ("content", "needle"),
+    [
+        ("{not json", "cannot read"),
+        ("[1, 2]", "not a JSON object"),
+        ('{"enabledPlugins": ["x"]}', "enabledPlugins"),
+    ],
+)
+def test_cached_plugin_override_never_overwrites_unreadable_settings(
+    tmp_path: Path, content: str, needle: str
+) -> None:
+    repo = _ignored_repo(tmp_path)
+    _local(repo).write_text(content, encoding="utf-8")
+
+    refused = REAL_DISABLE_CACHED_PLUGIN(repo)
+
+    assert needle in refused
+    assert _local(repo).read_text(encoding="utf-8") == content
+
+
+def test_cached_plugin_override_refuses_when_not_gitignored(tmp_path: Path) -> None:
+    subprocess.run(["git", "init", "-q", str(tmp_path)], check=True)
+    assert "not gitignored" in REAL_DISABLE_CACHED_PLUGIN(tmp_path)
+    assert not _local(tmp_path).exists()
+
+
+def test_print_runs_switch_off_cached_plugin_before_probe_and_run(
     tmp_path: Path, monkeypatch: pytest.MonkeyPatch
 ) -> None:
     state = _print_state(tmp_path)
@@ -1411,7 +1465,10 @@ def test_print_runs_switch_off_cached_plugin_before_probe(
         local = cwd / ".claude" / "settings.local.json"
         seen.append(
             local.exists()
-            and json.loads(local.read_text())["enabledPlugins"]["mainbranch@mainbranch"] is False
+            and json.loads(local.read_text(encoding="utf-8"))["enabledPlugins"][
+                "mainbranch@mainbranch"
+            ]
+            is False
         )
         return dict(CLEAN_INIT)
 
