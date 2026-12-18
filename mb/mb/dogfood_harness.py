@@ -1341,6 +1341,47 @@ def claude_print_env_for_simulation(
     return env
 
 
+def disable_cached_mainbranch_plugin(repo: Path) -> str:
+    """Turn the Main Branch plugin off in the fixture's gitignored local settings.
+
+    A fixture's project settings enable `mainbranch@mainbranch`, which Claude Code
+    resolves from the operator's plugin cache: an installed, older release, not the
+    candidate. The candidate's skills reach the run through the fixture's own
+    `.claude/skills`, so the cached plugin is switched off for simulations.
+
+    Returns "" on success, or why it refused. It never overwrites a local settings
+    file it cannot read as a JSON object, and refuses when the file is not
+    gitignored, since writing it would then change the fixture's git status.
+    """
+    path = repo / ".claude" / "settings.local.json"
+    ignored = subprocess.run(
+        ["git", "check-ignore", "-q", ".claude/settings.local.json"],
+        cwd=repo,
+        capture_output=True,
+        check=False,
+    )
+    if ignored.returncode != 0:
+        return ".claude/settings.local.json is not gitignored in the fixture"
+    settings: dict[str, Any] = {}
+    if path.exists():
+        try:
+            loaded = json.loads(path.read_text(encoding="utf-8") or "{}")
+        except (OSError, UnicodeDecodeError, json.JSONDecodeError) as exc:
+            return f"cannot read .claude/settings.local.json: {exc.__class__.__name__}"
+        if not isinstance(loaded, dict):
+            return ".claude/settings.local.json is not a JSON object"
+        settings = loaded
+    enabled = settings.get("enabledPlugins", {})
+    if not isinstance(enabled, dict):
+        return "enabledPlugins in .claude/settings.local.json is not an object"
+    settings["enabledPlugins"] = {**enabled, "mainbranch@mainbranch": False}
+    path.parent.mkdir(parents=True, exist_ok=True)
+    temporary = path.with_name(path.name + ".tmp")
+    temporary.write_text(json.dumps(settings, indent=2) + "\n", encoding="utf-8")
+    temporary.replace(path)
+    return ""
+
+
 def isolation_findings(init: dict[str, Any] | None) -> list[str]:
     """What in a Claude Code init event breaks print-mode isolation."""
     if init is None:
@@ -1468,6 +1509,13 @@ def run_claude_print(
             *CLAUDE_PRINT_ISOLATION_ARGS,
         ]
         sim_env = claude_print_env_for_simulation(state, simulation, print_env)
+        refused = disable_cached_mainbranch_plugin(profile_repo)
+        if refused:
+            state.fail(f"{simulation.id}: not isolated, stopped before the prompt: {refused}")
+            turns.append(
+                {"label": simulation.label, "simulation_id": simulation.id, "isolation": [refused]}
+            )
+            break
         init = probe_claude_init(
             [arg for arg in base_command if arg not in ("--output-format", "json")],
             cwd=profile_repo,
