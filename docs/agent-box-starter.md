@@ -32,8 +32,10 @@ your admin account.
 
 Do these root steps once per agent account, from the admin account:
 
-1. **Tailscale:** install it and sign in, so you can reach the box over SSH
-   from your laptop or phone without opening router ports.
+1. **Tailscale:** install it and sign in, so you can reach the box from your
+   laptop or phone without opening router ports. Use Tailscale as the network
+   only and log in with OpenSSH, key only, not Tailscale's own SSH feature
+   (see [machine setup](machine-setup.md)).
 2. **User lingering:** keep the agent account's background services running
    after everyone disconnects:
 
@@ -118,8 +120,8 @@ What each flag does:
 
 ### Attach from any terminal, laptop or phone
 
-The terminal lives on `<host>`, so you can reach it from anywhere over
-Tailscale SSH (or from a Herdr client):
+The terminal lives on `<host>`, so you can reach it from anywhere with
+OpenSSH over your tailnet (or from a Herdr client):
 
 ```bash
 # List live terminals
@@ -257,8 +259,8 @@ Then reach the same live session whichever way suits you:
 - **Claude Remote Control:** turn on Remote Control inside the Claude session
   to follow and reply from your phone or browser.
 - **Any terminal over SSH:** `ssh <agent-user>@<host> -t hc attach assistant`.
-- **The Herdr app (desktop or mobile):** connect to `<agent-user>@<host>` over
-  Tailscale SSH to see the account's named roles side by side.
+- **The Herdr app (desktop or mobile):** connect to `<agent-user>@<host>` with
+  OpenSSH over your tailnet to see the account's named roles side by side.
 
 When you close your laptop or change networks, the process on `<host>` never
 notices.
