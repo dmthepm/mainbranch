@@ -250,6 +250,7 @@ def _vault_readiness(readiness: dict[str, Any]) -> dict[str, Any]:
 
 def _env_meta_readiness(
     command_runner: CommandRunner | None,
+    target: Path,
 ) -> tuple[dict[str, Any], str, dict[str, Any]]:
     """Readiness, token and metadata for a token passed in the environment."""
     token = os.environ.get(ENV_META_TOKEN, "").strip()
@@ -260,12 +261,14 @@ def _env_meta_readiness(
     base = {"command_source": "environment", "account_label": "Meta Ads"}
     prereq = connect_mod._meta_prerequisite_state(command_runner=command_runner)
     if prereq:
-        status = connect_mod.status_provider("meta", Path("."))
+        status = _vault_readiness(connect_mod.status_provider("meta", target))
         return (
             {
                 **base,
                 "state": prereq,
-                "summary": str(status.get("summary") or "Meta Ads CLI is not ready."),
+                "summary": str(status.get("summary") or "Meta Ads CLI is not ready.")
+                if not _retired_wording(str(status.get("summary") or ""))
+                else "Meta Ads CLI is not ready.",
                 "repair": "Install Meta's official Ads CLI with Python 3.12+, then rerun "
                 "`mb ads meta summary` under `op-exec run`.",
                 "repair_command": "pipx install --python <python3.12-or-newer> meta-ads",
@@ -315,7 +318,7 @@ def meta_summary(
     checked_at = _checked_at()
     env_route = bool(os.environ.get(ENV_META_TOKEN, "").strip())
     if env_route:
-        readiness, env_secret, env_metadata = _env_meta_readiness(command_runner)
+        readiness, env_secret, env_metadata = _env_meta_readiness(command_runner, target)
     else:
         readiness = _vault_readiness(connect_mod.status_provider("meta", target))
     if readiness.get("state") != "ready":
