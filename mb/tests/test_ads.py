@@ -430,8 +430,7 @@ def test_ads_meta_summary_never_names_mb_connect(tmp_path: Path, monkeypatch) ->
     states = [json.loads(out.stdout)["state"] for out in outputs]
     assert states == ["not_connected", "missing_cli", "read_failed"]
     for out in outputs:
-        assert "mb connect " not in out.stdout
-        assert "`mb connect`" not in out.stdout.replace("`mb connect` is retired", "")
+        assert "mb connect" not in out.stdout.replace("`mb connect` is retired", "")
 
 
 def test_ads_meta_summary_env_route_passes_a_minimal_environment(
@@ -444,20 +443,27 @@ def test_ads_meta_summary_env_route_passes_a_minimal_environment(
     repo.mkdir()
     seen: list[set[str]] = []
     tokens: list[str | None] = []
+    canary_keys: list[list[str]] = []
+    token_keys: list[list[str]] = []
 
     def capture(args: list[str], *rest: Any, env: dict[str, str] | None = None, **kw: Any):
         assert env is not None
         seen.append(set(env))
         tokens.append(env.get("ACCESS_TOKEN"))
-        canary_leaked = "must-not-reach-meta" in env.values()
-        assert not canary_leaked
+        # Record, never assert here: an assert inside the stub could be swallowed.
+        canary_keys.append(sorted(k for k, v in env.items() if v == "must-not-reach-meta"))
+        token_keys.append(sorted(k for k, v in env.items() if v == "meta-secret-token"))
         return {"ok": True, "returncode": 0, "stdout": json.dumps({"data": []}), "stderr": ""}
 
     monkeypatch.setattr(connect_mod, "_run_command", capture)
     result = runner.invoke(app, ["ads", "meta", "summary", "--repo", str(repo), "--json"])
 
     assert result.exit_code == 0, result.stdout
+    assert json.loads(result.stdout)["state"] == "ready"
     assert seen
+    # No call saw the unrelated value under any key; the token sat only under ACCESS_TOKEN.
+    assert canary_keys and all(keys == [] for keys in canary_keys)
+    assert token_keys and all(keys == ["ACCESS_TOKEN"] for keys in token_keys)
     allowed = {"PATH", "HOME", "LANG", "LC_ALL", "SSL_CERT_FILE", "REQUESTS_CA_BUNDLE"}
     allowed |= {"ACCESS_TOKEN", "AD_ACCOUNT_ID", "BUSINESS_ID"}
     # Every read-only call got the token, under the CLI's own variable name.
