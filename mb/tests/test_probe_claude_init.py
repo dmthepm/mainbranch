@@ -326,3 +326,40 @@ def test_kill_falls_back_without_killpg(monkeypatch: pytest.MonkeyPatch) -> None
 
     harness._kill_group(Leader())  # type: ignore[arg-type]
     assert killed == [True]
+
+
+def test_every_settings_argument_is_checked(tmp_path: Path, _no_managed: Path) -> None:
+    (tmp_path / "repo").mkdir()
+    repeated = [*RUN_SOURCES, "--settings", "{}", "--settings", json.dumps(ROUTE)]
+    assert harness.probe_settings_routes(tmp_path / "repo", repeated, {})
+    missing = [*RUN_SOURCES, "--settings"]
+    assert harness.probe_settings_routes(tmp_path / "repo", missing, {}) == [
+        "--settings has no value"
+    ]
+
+
+@pytest.mark.parametrize("value", ["project, user", "project user", " user"])
+def test_loosely_written_sources_still_load_user_settings(
+    tmp_path: Path, _no_managed: Path, value: str
+) -> None:
+    config = tmp_path / "config"
+    _write(config / "settings.json", ROUTE)
+    (tmp_path / "repo").mkdir()
+    command = ["claude", "--setting-sources", value]
+    found = harness.probe_settings_routes(
+        tmp_path / "repo", command, {"CLAUDE_CONFIG_DIR": str(config)}
+    )
+    assert found == ["user settings sets ANTHROPIC_BASE_URL"]
+
+
+def test_user_settings_without_home_fail_closed(tmp_path: Path, _no_managed: Path) -> None:
+    (tmp_path / "repo").mkdir()
+    found = harness.probe_settings_routes(tmp_path / "repo", ["claude"], {})
+    assert found and "neither CLAUDE_CONFIG_DIR nor HOME" in found[0]
+
+
+def test_managed_drop_ins_are_checked(tmp_path: Path, _no_managed: Path) -> None:
+    _write(_no_managed.with_name("managed-settings.d") / "10-gateway.json", ROUTE)
+    (tmp_path / "repo").mkdir()
+    found = harness.probe_settings_routes(tmp_path / "repo", RUN_SOURCES, {})
+    assert found and "10-gateway.json" in found[0]

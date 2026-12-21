@@ -1486,6 +1486,7 @@ def probe_env(env: dict[str, str]) -> dict[str, str]:
 CLAUDE_MANAGED_SETTINGS = (
     Path("/etc/claude-code/managed-settings.json"),
     Path("/Library/Application Support/ClaudeCode/managed-settings.json"),
+    Path("C:/ProgramData/ClaudeCode/managed-settings.json"),
 )
 
 
@@ -1517,13 +1518,21 @@ def _routes_in_file(label: str, path: Path) -> list[str]:
     return _routes_in_settings(label, loaded)
 
 
-def _flag_value(command: Sequence[str], flag: str) -> str | None:
+_MISSING = "\0missing"
+
+
+def _flag_values(command: Sequence[str], flag: str) -> list[str]:
+    """Every value given for `flag`; a flag with no value yields `_MISSING`."""
+    values: list[str] = []
     for index, arg in enumerate(command):
-        if arg == flag and index + 1 < len(command):
-            return command[index + 1]
-        if arg.startswith(f"{flag}="):
-            return arg.split("=", 1)[1]
-    return None
+        if arg == flag:
+            following = command[index + 1] if index + 1 < len(command) else None
+            values.append(
+                following if following is not None and not following.startswith("-") else _MISSING
+            )
+        elif arg.startswith(f"{flag}="):
+            values.append(arg.split("=", 1)[1])
+    return values
 
 
 def probe_settings_routes(
@@ -1542,20 +1551,36 @@ def probe_settings_routes(
         found += _routes_in_file(f".claude/{name}", repo / ".claude" / name)
     for path in CLAUDE_MANAGED_SETTINGS:
         found += _routes_in_file(f"managed settings {path}", path)
-    extra = _flag_value(command, "--settings")
-    if extra is not None:
-        if extra.lstrip().startswith("{"):
+        drop_ins = path.with_name("managed-settings.d")
+        if drop_ins.is_dir():
+            for extra_path in sorted(drop_ins.glob("*.json")):
+                found += _routes_in_file(f"managed settings {extra_path}", extra_path)
+    for extra in _flag_values(command, "--settings"):
+        if extra == _MISSING:
+            found.append("--settings has no value")
+        elif extra.lstrip().startswith("{"):
             try:
                 found += _routes_in_settings("--settings JSON", json.loads(extra))
             except json.JSONDecodeError:
                 found.append("--settings JSON is unreadable")
         else:
             found += _routes_in_file("--settings file", Path(extra))
-    sources = _flag_value(command, "--setting-sources")
-    if sources is None or "user" in sources.split(","):
+    given = _flag_values(command, "--setting-sources")
+    sources = {
+        token.strip().lower()
+        for value in given
+        for token in value.replace(" ", ",").split(",")
+        if token.strip() and value != _MISSING
+    }
+    if not given or _MISSING in given or "user" in sources:
         env = env if env is not None else dict(os.environ)
-        config_dir = env.get("CLAUDE_CONFIG_DIR") or str(Path(env.get("HOME", "~")) / ".claude")
-        found += _routes_in_file("user settings", Path(config_dir).expanduser() / "settings.json")
+        config_dir = env.get("CLAUDE_CONFIG_DIR") or (
+            str(Path(env["HOME"]) / ".claude") if env.get("HOME") else ""
+        )
+        if not config_dir:
+            found.append("user settings may load but neither CLAUDE_CONFIG_DIR nor HOME is set")
+        else:
+            found += _routes_in_file("user settings", Path(config_dir) / "settings.json")
     return found
 
 
