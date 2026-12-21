@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import json
+import os
 import re
 from collections.abc import Callable
 from contextlib import suppress
@@ -17,6 +18,21 @@ CommandRunner = Callable[..., dict[str, Any]]
 
 SUMMARY_SCHEMA_VERSION = "1.0"
 MAX_WINDOW_DAYS = 90
+
+# Meta sign-in from the environment, filled by the secret manager for one command.
+ENV_META_TOKEN = "META_ACCESS_TOKEN"
+ENV_META_AD_ACCOUNT = "META_AD_ACCOUNT_ID"
+ENV_META_BUSINESS = "META_BUSINESS_ID"
+META_VAULT_REPAIR = (
+    "Keep the Meta Ads token in the business's 1Password agent vault and run "
+    "`op-exec run --env 'META_ACCESS_TOKEN=op://<BIZ>-AGENTS/<item>/<field>' -- "
+    "mb ads meta summary` with META_AD_ACCOUNT_ID set to the act_ ad account ID. "
+    "`mb connect` is retired (docs/connect.md)."
+)
+META_RETRY_ACTION = (
+    "Check the Meta token and ad account ID in the agent vault, then rerun "
+    "`mb ads meta summary` under `op-exec run`."
+)
 
 
 class AdsSummaryError(ValueError):
@@ -172,7 +188,7 @@ def _empty_summary(
             "repair": str(readiness.get("repair") or ""),
             "repair_command": repair_command,
             "support_level": "meta_ads_cli_read_only",
-            "command_source": "mb connect",
+            "command_source": str(readiness.get("command_source") or "agent vault"),
         },
         "account": {
             "label": str(readiness.get("account_label") or "Meta Ads"),
@@ -218,6 +234,70 @@ def _load_meta_secret_and_metadata(repo: Path) -> tuple[str, dict[str, Any]]:
     return secret, metadata
 
 
+def _retired_wording(text: str) -> bool:
+    return "mb connect" in text
+
+
+def _vault_readiness(readiness: dict[str, Any]) -> dict[str, Any]:
+    """Keep the readiness facts but replace any retired `mb connect` repair."""
+    fixed = dict(readiness)
+    if _retired_wording(str(fixed.get("repair") or "")) or not fixed.get("repair"):
+        fixed["repair"] = META_VAULT_REPAIR
+    if _retired_wording(str(fixed.get("repair_command") or "")):
+        fixed["repair_command"] = ""
+    return fixed
+
+
+def _env_meta_readiness(
+    command_runner: CommandRunner | None,
+) -> tuple[dict[str, Any], str, dict[str, Any]]:
+    """Readiness, token and metadata for a token passed in the environment."""
+    token = os.environ.get(ENV_META_TOKEN, "").strip()
+    metadata = {
+        "ad_account_id": os.environ.get(ENV_META_AD_ACCOUNT, "").strip(),
+        "business_id": os.environ.get(ENV_META_BUSINESS, "").strip(),
+    }
+    base = {"command_source": "environment", "account_label": "Meta Ads"}
+    prereq = connect_mod._meta_prerequisite_state(command_runner=command_runner)
+    if prereq:
+        status = connect_mod.status_provider("meta", Path("."))
+        return (
+            {
+                **base,
+                "state": prereq,
+                "summary": str(status.get("summary") or "Meta Ads CLI is not ready."),
+                "repair": "Install Meta's official Ads CLI with Python 3.12+, then rerun "
+                "`mb ads meta summary` under `op-exec run`.",
+                "repair_command": "pipx install --python <python3.12-or-newer> meta-ads",
+            },
+            token,
+            metadata,
+        )
+    if not metadata["ad_account_id"]:
+        return (
+            {
+                **base,
+                "state": "missing_metadata",
+                "summary": f"{ENV_META_TOKEN} is set but {ENV_META_AD_ACCOUNT} is not.",
+                "repair": f"Set {ENV_META_AD_ACCOUNT} to the act_ ad account ID and rerun.",
+                "repair_command": "",
+            },
+            token,
+            metadata,
+        )
+    return (
+        {
+            **base,
+            "state": "ready",
+            "summary": "Meta Ads token passed in the environment.",
+            "repair": "",
+            "repair_command": "",
+        },
+        token,
+        metadata,
+    )
+
+
 def meta_summary(
     *,
     repo: str | Path = ".",
@@ -233,7 +313,11 @@ def meta_summary(
     target = Path(repo).resolve()
     window_info = _window_from_args(window=window, since=since, until=until)
     checked_at = _checked_at()
-    readiness = connect_mod.status_provider("meta", target)
+    env_route = bool(os.environ.get(ENV_META_TOKEN, "").strip())
+    if env_route:
+        readiness, env_secret, env_metadata = _env_meta_readiness(command_runner)
+    else:
+        readiness = _vault_readiness(connect_mod.status_provider("meta", target))
     if readiness.get("state") != "ready":
         state = str(readiness.get("state") or "not_ready")
         summary = _empty_summary(
@@ -247,17 +331,19 @@ def meta_summary(
         summary["findings"] = [
             "Meta Ads is not ready, so no live account data was read.",
         ]
-        if readiness.get("repair_command"):
-            summary["next_actions"] = [str(readiness["repair_command"])]
-        else:
-            summary["next_actions"] = [
-                "Continue from repo files, exported screenshots, or manual Ads Manager notes.",
-            ]
+        summary["next_actions"] = [
+            str(readiness.get("repair_command") or readiness.get("repair") or ""),
+            "Continue from repo files, exported screenshots, or manual Ads Manager notes.",
+        ]
+        summary["next_actions"] = [action for action in summary["next_actions"] if action]
         return summary
 
-    secret, metadata = _load_meta_secret_and_metadata(target)
+    if env_route:
+        secret, metadata = env_secret, env_metadata
+    else:
+        secret, metadata = _load_meta_secret_and_metadata(target)
     if not secret:
-        readiness = connect_mod.status_provider("meta", target)
+        readiness = _vault_readiness(connect_mod.status_provider("meta", target))
         return _empty_summary(
             ok=False,
             state="missing_secret",
@@ -314,14 +400,12 @@ def meta_summary(
             window_info=window_info,
             checked_at=checked_at,
             errors=[f"Meta Ads read-only summary failed for: {', '.join(failed)}"],
-            actions=["mb connect test meta"],
+            actions=[META_RETRY_ACTION],
         )
         summary["findings"] = [
             "Meta Ads readiness was ready, but one or more read-only summary calls failed.",
         ]
-        summary["next_actions"] = [
-            "Run `mb connect test meta --json` to refresh the readiness state.",
-        ]
+        summary["next_actions"] = [META_RETRY_ACTION]
         return summary
 
     account_items = _items(account_payload)
@@ -344,7 +428,9 @@ def meta_summary(
     )
     summary["privacy"]["exact_spend_included"] = bool(include_exact_spend)
     summary["privacy"]["campaign_names_included"] = bool(include_campaign_names)
-    summary["readiness"]["command_source"] = "Meta Ads CLI"
+    summary["readiness"]["command_source"] = (
+        "Meta Ads CLI (token from the environment)" if env_route else "Meta Ads CLI"
+    )
     summary["account"]["currency"] = currency
     summary["account"]["timezone"] = timezone
     summary["campaigns"] = {

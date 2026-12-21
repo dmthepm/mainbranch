@@ -39,7 +39,7 @@ it works: check it with a read-only call through `op-exec run`.
 | Provider | Variables | Read-only check |
 | --- | --- | --- |
 | Cloudflare | `CLOUDFLARE_API_TOKEN` (secret), `CF_ACCOUNT_ID` (not secret, set plainly) | `verify_live.py cloudflare` in the `/mb-site` skill |
-| Meta Ads | `ACCESS_TOKEN` for the official Meta Ads CLI | `meta auth status` |
+| Meta Ads | `ACCESS_TOKEN` for the official Meta Ads CLI; `META_ACCESS_TOKEN` (secret) plus `META_AD_ACCOUNT_ID` and optional `META_BUSINESS_ID` (not secret) for `mb ads meta summary` | `meta auth status` |
 | Google (Search Console, GA4) | see below | `mb google sc sitemaps list --json` |
 | Gemini / Grok | `GOOGLE_API_KEY` / `XAI_API_KEY` | a small call through `op-exec run` |
 
@@ -68,9 +68,6 @@ In production) is under "One-time setup in Google Cloud" below.
 - Main Branch no longer runs the Google sign-in, so it has no supported way to
   produce the refresh token today. Until it does, keep using a token you
   already hold, or ask for a manual export.
-- `mb ads meta summary` reads only a token saved by the retired command; it has
-  no route for a vault-only token yet. The Meta Ads CLI itself works through
-  `op-exec run`.
 
 ## Retired command reference
 
