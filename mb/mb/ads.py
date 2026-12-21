@@ -262,12 +262,13 @@ def _env_meta_readiness(
     prereq = connect_mod._meta_prerequisite_state(command_runner=command_runner)
     if prereq:
         status = _vault_readiness(connect_mod.status_provider("meta", target))
+        status_summary = str(status.get("summary") or "")
         return (
             {
                 **base,
                 "state": prereq,
-                "summary": str(status.get("summary") or "Meta Ads CLI is not ready.")
-                if not _retired_wording(str(status.get("summary") or ""))
+                "summary": status_summary
+                if status_summary and not _retired_wording(status_summary)
                 else "Meta Ads CLI is not ready.",
                 "repair": "Install Meta's official Ads CLI with Python 3.12+, then rerun "
                 "`mb ads meta summary` under `op-exec run`.",

@@ -443,10 +443,13 @@ def test_ads_meta_summary_env_route_passes_a_minimal_environment(
     repo = tmp_path / "biz"
     repo.mkdir()
     seen: list[set[str]] = []
+    tokens: list[str | None] = []
 
     def capture(args: list[str], *rest: Any, env: dict[str, str] | None = None, **kw: Any):
         assert env is not None
         seen.append(set(env))
+        tokens.append(env.get("ACCESS_TOKEN"))
+        assert "must-not-reach-meta" not in env.values()
         return {"ok": True, "returncode": 0, "stdout": json.dumps({"data": []}), "stderr": ""}
 
     monkeypatch.setattr(connect_mod, "_run_command", capture)
@@ -456,6 +459,8 @@ def test_ads_meta_summary_env_route_passes_a_minimal_environment(
     assert seen
     allowed = {"PATH", "HOME", "LANG", "LC_ALL", "SSL_CERT_FILE", "REQUESTS_CA_BUNDLE"}
     allowed |= {"ACCESS_TOKEN", "AD_ACCOUNT_ID", "BUSINESS_ID"}
+    # Every read-only call got the token, under the CLI's own variable name.
+    assert tokens and all(token == "meta-secret-token" for token in tokens)
     for keys in seen:
         assert "UNRELATED_CANARY" not in keys
         assert "META_ACCESS_TOKEN" not in keys
@@ -479,9 +484,13 @@ def test_ads_meta_summary_never_echoes_a_token_from_cli_errors(tmp_path: Path, m
     monkeypatch.setattr(connect_mod, "_run_command", leaky)
     result = runner.invoke(app, ["ads", "meta", "summary", "--repo", str(repo), "--json"])
 
-    assert json.loads(result.stdout)["state"] == "read_failed"
-    assert "meta-secret-token" not in result.stdout
-    assert "meta-secret-token" not in (result.stderr or "")
+    payload = json.loads(result.stdout)
+    assert payload["state"] == "read_failed"
+    # The failure names only which calls failed, never the CLI's own text.
+    assert payload["errors"] == [
+        "Meta Ads read-only summary failed for: account, campaigns, insights, datasets"
+    ]
+    assert "meta-secret-token" not in result.output
 
 
 def test_ads_meta_summary_env_route_checks_the_business_folder(tmp_path: Path, monkeypatch) -> None:
