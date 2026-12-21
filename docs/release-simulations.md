@@ -80,7 +80,10 @@ If any settings the run would load set a model route of their own (an `env`
 entry such as a base URL, a proxy or a provider switch, or an `apiKeyHelper`),
 the harness stops before starting anything. It checks the fixture's project and
 local settings, managed settings, a `--settings` argument, and user settings when
-`--setting-sources` loads them; a file it cannot read counts as a route. It reads Claude Code's init event, then
+`--setting-sources` loads them; a file it cannot read counts as a route. Managed
+settings delivered outside files (a macOS profile, the Windows registry, or a
+server-managed policy) are not visible to this check, so run release
+simulations on a machine without them. It reads Claude Code's init event, then
 kills the command and anything it started, and stops the run if any MCP server,
 non-built-in plugin or plugin skill loaded. Nothing is billed for this check. The evidence
 directory keeps, per run, `claude/<simulation>-isolation.json`: the MCP server

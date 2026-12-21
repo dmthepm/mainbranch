@@ -363,3 +363,17 @@ def test_managed_drop_ins_are_checked(tmp_path: Path, _no_managed: Path) -> None
     (tmp_path / "repo").mkdir()
     found = harness.probe_settings_routes(tmp_path / "repo", RUN_SOURCES, {})
     assert found and "10-gateway.json" in found[0]
+
+
+def test_windows_managed_settings_paths_are_listed() -> None:
+    names = {str(path).replace("\\", "/") for path in harness.CLAUDE_MANAGED_SETTINGS}
+    assert "C:/Program Files/ClaudeCode/managed-settings.json" in names
+
+
+def test_a_relative_settings_file_resolves_from_the_fixture(
+    tmp_path: Path, _no_managed: Path
+) -> None:
+    repo = tmp_path / "repo"
+    _write(repo / "extra.json", ROUTE)
+    found = harness.probe_settings_routes(repo, [*RUN_SOURCES, "--settings", "extra.json"], {})
+    assert found == ["--settings file sets ANTHROPIC_BASE_URL"]

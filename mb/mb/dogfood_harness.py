@@ -10,6 +10,7 @@ import argparse
 import contextlib
 import json
 import os
+import re
 import shutil
 import signal
 import subprocess
@@ -1486,7 +1487,8 @@ def probe_env(env: dict[str, str]) -> dict[str, str]:
 CLAUDE_MANAGED_SETTINGS = (
     Path("/etc/claude-code/managed-settings.json"),
     Path("/Library/Application Support/ClaudeCode/managed-settings.json"),
-    Path("C:/ProgramData/ClaudeCode/managed-settings.json"),
+    Path("C:/Program Files/ClaudeCode/managed-settings.json"),
+    Path("C:/ProgramData/ClaudeCode/managed-settings.json"),  # older Windows location
 )
 
 
@@ -1564,12 +1566,14 @@ def probe_settings_routes(
             except json.JSONDecodeError:
                 found.append("--settings JSON is unreadable")
         else:
-            found += _routes_in_file("--settings file", Path(extra))
+            # Claude resolves a relative path from its own working directory: the fixture.
+            settings_path = Path(extra) if Path(extra).is_absolute() else repo / extra
+            found += _routes_in_file("--settings file", settings_path)
     given = _flag_values(command, "--setting-sources")
     sources = {
         token.strip().lower()
         for value in given
-        for token in value.replace(" ", ",").split(",")
+        for token in re.split(r"[\s,]+", value)
         if token.strip() and value != _MISSING
     }
     if not given or _MISSING in given or "user" in sources:
