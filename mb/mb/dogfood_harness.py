@@ -1367,15 +1367,16 @@ def disable_cached_mainbranch_plugin(repo: Path) -> str:
         return f"cannot run git in the fixture: {exc.__class__.__name__}"
     if ignored.returncode == 128:
         return "the fixture is not a git repo"
+    tracked = subprocess.run(
+        ["git", "ls-files", "--error-unmatch", ".claude/settings.local.json"],
+        cwd=repo,
+        capture_output=True,
+        check=False,
+    )
+    if tracked.returncode == 0:
+        # An ignored file can still be tracked; writing it would change git status.
+        return ".claude/settings.local.json is tracked in the fixture"
     if ignored.returncode != 0:
-        tracked = subprocess.run(
-            ["git", "ls-files", "--error-unmatch", ".claude/settings.local.json"],
-            cwd=repo,
-            capture_output=True,
-            check=False,
-        )
-        if tracked.returncode == 0:
-            return ".claude/settings.local.json is tracked in the fixture"
         return ".claude/settings.local.json is not gitignored in the fixture"
     settings: dict[str, Any] = {}
     if path.exists():
@@ -1443,16 +1444,69 @@ CLAUDE_PROBE_DROP_VARS = (
 )
 # Flags (with their value) the probe never carries: output format is its own,
 # and it must never continue or name a real session.
-_PROBE_FLAGS_WITH_VALUE = ("--output-format", "--session-id", "--resume")
-_PROBE_FLAGS_ALONE = ("--continue", "-c", "--verbose")
+_PROBE_FLAGS_WITH_VALUE = ("--output-format", "--session-id", "--resume", "-r")
+_PROBE_FLAGS_ALONE = ("--continue", "-c", "--verbose", "--fork-session")
+
+
+# The probe keeps only what decides which plugins, skills and settings load;
+# everything else, including any credential or provider variable, is dropped.
+CLAUDE_PROBE_KEEP_VARS = (
+    "PATH",
+    "HOME",
+    "USER",
+    "LOGNAME",
+    "SHELL",
+    "TMPDIR",
+    "TERM",
+    "LANG",
+    "CLAUDE_CONFIG_DIR",
+)
+CLAUDE_PROBE_KEEP_PREFIXES = ("LC_", "XDG_", "MB_", "MAINBRANCH_")
+# Variables that, set in a fixture's Claude settings `env`, would reopen a route.
+CLAUDE_PROBE_ROUTE_PREFIXES = ("ANTHROPIC_", "CLAUDE_CODE_USE_")
+CLAUDE_PROBE_ROUTE_NAMES = frozenset(
+    name.upper() for name in (*CLAUDE_PROBE_DEAD_VARS, "NO_PROXY", "no_proxy")
+)
 
 
 def probe_env(env: dict[str, str]) -> dict[str, str]:
-    """The run's environment with every route to a model closed."""
-    closed = {key: value for key, value in env.items() if key not in CLAUDE_PROBE_DROP_VARS}
+    """An allowlisted copy of the run's environment with every route to a model closed."""
+    closed = {
+        key: value
+        for key, value in env.items()
+        if key in CLAUDE_PROBE_KEEP_VARS or key.startswith(CLAUDE_PROBE_KEEP_PREFIXES)
+    }
     for name in CLAUDE_PROBE_DEAD_VARS:
         closed[name] = CLAUDE_PROBE_DEAD_URL
+    closed["NO_PROXY"] = ""
+    closed["no_proxy"] = ""
     return closed
+
+
+def probe_settings_routes(repo: Path) -> list[str]:
+    """Route variables a fixture's Claude settings would set, overriding the probe."""
+    found: list[str] = []
+    for name in ("settings.json", "settings.local.json"):
+        path = repo / ".claude" / name
+        if not path.exists():
+            continue
+        try:
+            loaded = json.loads(path.read_text(encoding="utf-8") or "{}")
+        except (OSError, UnicodeDecodeError, json.JSONDecodeError):
+            found.append(f".claude/{name} is unreadable")
+            continue
+        if not isinstance(loaded, dict):
+            continue
+        if loaded.get("apiKeyHelper"):
+            found.append(f".claude/{name} sets apiKeyHelper")
+        block = loaded.get("env")
+        if not isinstance(block, dict):
+            continue
+        for key in block:
+            upper = str(key).upper()
+            if upper.startswith(CLAUDE_PROBE_ROUTE_PREFIXES) or upper in CLAUDE_PROBE_ROUTE_NAMES:
+                found.append(f".claude/{name} sets {key}")
+    return found
 
 
 def probe_command(command: Sequence[str]) -> list[str]:
@@ -1462,7 +1516,8 @@ def probe_command(command: Sequence[str]) -> list[str]:
     for arg in command:
         if skip_next:
             skip_next = False
-            continue
+            if not arg.startswith("-"):
+                continue  # The flag's value; a flag here means it had none.
         if arg in _PROBE_FLAGS_WITH_VALUE:
             skip_next = True
             continue
@@ -1475,11 +1530,17 @@ def probe_command(command: Sequence[str]) -> list[str]:
 
 
 def _kill_group(process: subprocess.Popen[str]) -> None:
-    try:
-        os.killpg(process.pid, signal.SIGKILL)
-    except (ProcessLookupError, PermissionError, OSError):
-        with contextlib.suppress(OSError):
-            process.kill()
+    killpg = getattr(os, "killpg", None)
+    sigkill = getattr(signal, "SIGKILL", None)
+    if killpg is not None and sigkill is not None:
+        with contextlib.suppress(ProcessLookupError):
+            try:
+                killpg(process.pid, sigkill)
+                return
+            except OSError:
+                pass  # Fall back to the leader below.
+    with contextlib.suppress(OSError):
+        process.kill()
 
 
 def probe_claude_init(
@@ -1499,7 +1560,7 @@ def probe_claude_init(
         stdout=subprocess.PIPE,
         stderr=subprocess.DEVNULL,
         text=True,
-        start_new_session=True,
+        start_new_session=hasattr(os, "killpg"),
     ) as process:
         timer = threading.Timer(timeout, _kill_group, args=(process,))
         timer.start()
@@ -1508,7 +1569,7 @@ def probe_claude_init(
             try:
                 process.stdin.write("ok")
                 process.stdin.close()
-            except (BrokenPipeError, OSError):
+            except OSError:
                 pass  # It exited before reading; any init it printed is still read below.
             for line in process.stdout:
                 try:
@@ -1596,6 +1657,15 @@ def run_claude_print(
             state.fail(f"{simulation.id}: not isolated, stopped before the prompt: {refused}")
             turns.append(
                 {"label": simulation.label, "simulation_id": simulation.id, "isolation": [refused]}
+            )
+            break
+        routes = probe_settings_routes(profile_repo)
+        if routes:
+            # Settings `env` applies after the process environment, so it would
+            # reopen a route the probe closed: stop before starting anything.
+            state.fail(f"{simulation.id}: not isolated, stopped before the probe: {routes[0]}")
+            turns.append(
+                {"label": simulation.label, "simulation_id": simulation.id, "isolation": routes}
             )
             break
         init = probe_claude_init(

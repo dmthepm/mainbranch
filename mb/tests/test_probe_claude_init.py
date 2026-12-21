@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import json
 import os
 import subprocess
 import sys
@@ -16,7 +17,7 @@ from mb import dogfood_harness as harness
 INIT_THEN_SLEEP = """\
 import json, os, subprocess, sys, time
 child = subprocess.Popen([sys.executable, "-c", "import time; time.sleep(300)"])
-open(os.environ["PROBE_PIDFILE"], "w").write(str(child.pid))
+open(os.environ["MB_PROBE_PIDFILE"], "w").write(str(child.pid))
 seen = {k: os.environ.get(k) for k in ("ANTHROPIC_BASE_URL", "https_proxy", "ALL_PROXY")}
 seen["bedrock"] = os.environ.get("CLAUDE_CODE_USE_BEDROCK")
 seen["argv"] = sys.argv[1:]
@@ -35,6 +36,7 @@ print('{"type": "result"}')
 """
 
 EXIT_WITHOUT_READING = """\
+import json
 import os
 os._exit(0)
 """
@@ -86,25 +88,74 @@ def test_probe_command_drops_session_and_format_flags() -> None:
     ]
 
 
-def test_probe_env_closes_every_route() -> None:
+def test_probe_env_is_an_allowlist_with_every_route_closed() -> None:
     env = {
         "PATH": "/bin",
+        "HOME": "/home/x",
+        "LC_ALL": "C",
+        "MB_ROLE": "r",
         "https_proxy": "http://real-proxy",
+        "NO_PROXY": "127.0.0.1",
         "CLAUDE_CODE_USE_BEDROCK": "1",
-        "ANTHROPIC_VERTEX_BASE_URL": "https://example.invalid",
+        "CLAUDE_CODE_USE_SOMETHING_NEW": "1",
+        "ANTHROPIC_API_KEY": "test-key",
+        "ANTHROPIC_AUTH_TOKEN": "test-token",
+        "ANTHROPIC_UNIX_SOCKET": "/tmp/s",
+        "UNRELATED": "x",
     }
     closed = harness.probe_env(env)
-    assert closed["PATH"] == "/bin"
+    assert closed["PATH"] == "/bin" and closed["HOME"] == "/home/x"
+    assert closed["LC_ALL"] == "C" and closed["MB_ROLE"] == "r"
     for name in harness.CLAUDE_PROBE_DEAD_VARS:
         assert closed[name] == harness.CLAUDE_PROBE_DEAD_URL
-    for name in harness.CLAUDE_PROBE_DROP_VARS:
-        assert name not in closed
+    assert closed["NO_PROXY"] == "" and closed["no_proxy"] == ""
+    leftover = {k for k in closed if k.startswith(("ANTHROPIC_", "CLAUDE_CODE_"))}
+    assert leftover == {"ANTHROPIC_BASE_URL"}
+    assert "UNRELATED" not in closed
 
 
-@pytest.mark.skipif(sys.platform == "win32", reason="process groups are POSIX")
+def test_probe_command_keeps_the_next_flag_after_a_valueless_resume() -> None:
+    assert harness.probe_command(["claude", "--resume", "--strict-mcp-config"]) == [
+        "claude",
+        "--strict-mcp-config",
+        "--output-format",
+        "stream-json",
+        "--verbose",
+    ]
+
+
+@pytest.mark.parametrize(
+    "settings, needle",
+    [
+        ({"env": {"ANTHROPIC_BASE_URL": "https://example.invalid"}}, "ANTHROPIC_BASE_URL"),
+        ({"env": {"CLAUDE_CODE_USE_VERTEX": "1"}}, "CLAUDE_CODE_USE_VERTEX"),
+        ({"env": {"https_proxy": "http://p"}}, "https_proxy"),
+        ({"apiKeyHelper": "/bin/echo"}, "apiKeyHelper"),
+    ],
+)
+def test_settings_that_reopen_a_route_are_found(
+    tmp_path: Path, settings: dict[str, Any], needle: str
+) -> None:
+    (tmp_path / ".claude").mkdir()
+    (tmp_path / ".claude" / "settings.json").write_text(json.dumps(settings), encoding="utf-8")
+    found = harness.probe_settings_routes(tmp_path)
+    assert found and needle in found[0]
+
+
+def test_plain_settings_have_no_routes(tmp_path: Path) -> None:
+    (tmp_path / ".claude").mkdir()
+    (tmp_path / ".claude" / "settings.json").write_text(
+        json.dumps({"env": {"MB_ROLE": "x"}, "enabledPlugins": {}}), encoding="utf-8"
+    )
+    assert harness.probe_settings_routes(tmp_path) == []
+
+
+@pytest.mark.skipif(
+    not Path("/proc/self/stat").exists(), reason="checks process state through Linux /proc"
+)
 def test_probe_returns_init_and_kills_the_whole_group(tmp_path: Path) -> None:
     pidfile = tmp_path / "child.pid"
-    env = {**os.environ, "PROBE_PIDFILE": str(pidfile), "CLAUDE_CODE_USE_BEDROCK": "1"}
+    env = {**os.environ, "MB_PROBE_PIDFILE": str(pidfile), "CLAUDE_CODE_USE_BEDROCK": "1"}
 
     init = harness.probe_claude_init(
         [*_fake(tmp_path, INIT_THEN_SLEEP), "--session-id", "real"],
@@ -160,8 +211,9 @@ def test_override_refuses_outside_a_git_repo(tmp_path: Path) -> None:
     assert harness.disable_cached_mainbranch_plugin(folder) == "the fixture is not a git repo"
 
 
-def test_override_refuses_a_tracked_settings_file(tmp_path: Path) -> None:
-    repo = _git_repo(tmp_path, ignore=False)
+@pytest.mark.parametrize("ignore", [False, True])
+def test_override_refuses_a_tracked_settings_file(tmp_path: Path, ignore: bool) -> None:
+    repo = _git_repo(tmp_path, ignore=ignore)
     settings = repo / ".claude" / "settings.local.json"
     settings.parent.mkdir()
     settings.write_text("{}\n", encoding="utf-8")
