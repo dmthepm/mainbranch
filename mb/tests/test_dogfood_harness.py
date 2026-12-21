@@ -1494,3 +1494,45 @@ def test_an_errored_claude_result_fails_the_simulation(
     harness.run_claude_print(state, max_budget_usd="0.01", simulation_tier="pr_smoke")
 
     assert any("errored before an answer" in failure for failure in state.failures)
+    assert state.claude["turns"]
+    assert all(turn.get("is_error") is True for turn in state.claude["turns"])
+
+
+def test_an_errored_result_reports_one_short_line(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    state = _print_state(tmp_path)
+    _stub_profile_capture(monkeypatch)
+    calls: list[dict[str, Any]] = []
+    monkeypatch.setattr(shutil, "which", lambda _name: "/usr/bin/claude")
+    runner = _fake_claude_runner(tmp_path, calls, "x")
+    long_reason = "Failed to refresh OAuth token\n" + "account detail " * 40
+
+    def errored(*args: Any, **kwargs: Any) -> harness.CommandResult:
+        result = runner(*args, **kwargs)
+        payload = {"session_id": "s", "result": long_reason, "is_error": True}
+        result.stdout_path.write_text(json.dumps(payload), encoding="utf-8")
+        return harness.CommandResult(**{**result.__dict__, "stdout": json.dumps(payload)})
+
+    monkeypatch.setattr(harness, "run_command", errored)
+    harness.run_claude_print(state, max_budget_usd="0.01", simulation_tier="pr_smoke")
+
+    errored_lines = [f for f in state.failures if "errored before an answer" in f]
+    assert len(errored_lines) == len(state.claude["turns"])
+    assert all("account detail" not in line for line in errored_lines)
+    assert all(line.endswith("Failed to refresh OAuth token") for line in errored_lines)
+    assert len(state.failures) == len(errored_lines)
+
+
+def test_a_normal_result_is_not_marked_errored(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    state = _print_state(tmp_path)
+    _stub_profile_capture(monkeypatch)
+    calls: list[dict[str, Any]] = []
+    monkeypatch.setattr(shutil, "which", lambda _name: "/usr/bin/claude")
+    monkeypatch.setattr(harness, "run_command", _fake_claude_runner(tmp_path, calls, "ok"))
+    harness.run_claude_print(state, max_budget_usd="0.01", simulation_tier="pr_smoke")
+
+    assert not any("errored before an answer" in failure for failure in state.failures)
+    assert all("is_error" not in turn for turn in state.claude["turns"])

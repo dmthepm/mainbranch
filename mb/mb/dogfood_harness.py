@@ -1578,6 +1578,7 @@ def run_claude_print(
             "post_run_git_status": post_status,
             "post_run_git_diff": post_diff,
         }
+        errored = False
         if payload is not None:
             write_json(
                 state.evidence_dir / "claude" / f"{safe_label(simulation.label)}.json",
@@ -1585,8 +1586,11 @@ def run_claude_print(
             )
             if payload.get("is_error") is True:
                 # A sign-in, limit or transport error ends the run before any model
-                # answer; the exit code can still be 0, so this is not a pass.
-                reason = str(payload.get("result") or "no reason given")[:160]
+                # answer; the exit code can still be 0, so this is not a pass. The
+                # summary keeps only the first line, shortened, of the provider text.
+                errored = True
+                lines = str(payload.get("result") or "").strip().splitlines()
+                reason = (lines[0] if lines else "no reason given")[:120]
                 state.fail(f"{simulation.id}: Claude run errored before an answer: {reason}")
                 turn["is_error"] = True
             denials = payload.get("permission_denials")
@@ -1602,18 +1606,21 @@ def run_claude_print(
                 transcript_parts.append(f"## {simulation.label}\n\n{text.strip()}\n")
         else:
             text = ""
-        assertion_score = release_simulation.score_simulation_assertions(
-            simulation,
-            text,
-            file_effects,
-            skill_invocations_from_payload(payload) if payload is not None else (),
-        )
-        if simulation.assertions:
-            turn["assertions"] = assertion_score
-            for failure in assertion_score["failures"]:
-                state.fail(f"{simulation.id}: {failure}")
-            for review in assertion_score["reviews"]:
-                state.reviews.append(f"REVIEW {simulation.id}: {review}")
+        if not errored:
+            # An errored run has no answer to grade; grading it would only add
+            # secondary failures on top of the one above.
+            assertion_score = release_simulation.score_simulation_assertions(
+                simulation,
+                text,
+                file_effects,
+                skill_invocations_from_payload(payload) if payload is not None else (),
+            )
+            if simulation.assertions:
+                turn["assertions"] = assertion_score
+                for failure in assertion_score["failures"]:
+                    state.fail(f"{simulation.id}: {failure}")
+                for review in assertion_score["reviews"]:
+                    state.reviews.append(f"REVIEW {simulation.id}: {review}")
         if payload is None:
             turn["error"] = error
         turns.append(turn)
