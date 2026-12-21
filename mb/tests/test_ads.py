@@ -430,5 +430,93 @@ def test_ads_meta_summary_never_names_mb_connect(tmp_path: Path, monkeypatch) ->
     states = [json.loads(out.stdout)["state"] for out in outputs]
     assert states == ["not_connected", "missing_cli", "read_failed"]
     for out in outputs:
-        assert "mb connect " not in out.stdout
-        assert "`mb connect`" not in out.stdout.replace("`mb connect` is retired", "")
+        assert "mb connect" not in out.stdout.replace("`mb connect` is retired", "")
+
+
+def test_ads_meta_summary_env_route_passes_a_minimal_environment(
+    tmp_path: Path, monkeypatch
+) -> None:
+    _local_secret_env(monkeypatch, tmp_path)
+    _meta_env_route(monkeypatch)
+    monkeypatch.setenv("UNRELATED_CANARY", "must-not-reach-meta")
+    repo = tmp_path / "biz"
+    repo.mkdir()
+    seen: list[set[str]] = []
+    tokens: list[str | None] = []
+    canary_keys: list[list[str]] = []
+    token_keys: list[list[str]] = []
+
+    def capture(args: list[str], *rest: Any, env: dict[str, str] | None = None, **kw: Any):
+        assert env is not None
+        seen.append(set(env))
+        tokens.append(env.get("ACCESS_TOKEN"))
+        # Record, never assert here: an assert inside the stub could be swallowed.
+        canary_keys.append(sorted(k for k, v in env.items() if v == "must-not-reach-meta"))
+        token_keys.append(sorted(k for k, v in env.items() if v == "meta-secret-token"))
+        return {"ok": True, "returncode": 0, "stdout": json.dumps({"data": []}), "stderr": ""}
+
+    monkeypatch.setattr(connect_mod, "_run_command", capture)
+    result = runner.invoke(app, ["ads", "meta", "summary", "--repo", str(repo), "--json"])
+
+    assert result.exit_code == 0, result.stdout
+    assert json.loads(result.stdout)["state"] == "ready"
+    assert seen
+    # No call saw the unrelated value under any key; the token sat only under ACCESS_TOKEN.
+    assert canary_keys and all(keys == [] for keys in canary_keys)
+    assert token_keys and all(keys == ["ACCESS_TOKEN"] for keys in token_keys)
+    allowed = {"PATH", "HOME", "LANG", "LC_ALL", "SSL_CERT_FILE", "REQUESTS_CA_BUNDLE"}
+    allowed |= {"ACCESS_TOKEN", "AD_ACCOUNT_ID", "BUSINESS_ID"}
+    # Every read-only call got the token, under the CLI's own variable name.
+    assert tokens and all(token == "meta-secret-token" for token in tokens)
+    for keys in seen:
+        assert "UNRELATED_CANARY" not in keys
+        assert "META_ACCESS_TOKEN" not in keys
+        assert keys <= allowed
+
+
+def test_ads_meta_summary_never_echoes_a_token_from_cli_errors(tmp_path: Path, monkeypatch) -> None:
+    _local_secret_env(monkeypatch, tmp_path)
+    _meta_env_route(monkeypatch)
+    repo = tmp_path / "biz"
+    repo.mkdir()
+
+    def leaky(args: list[str], *rest: Any, **kw: Any) -> dict[str, Any]:
+        return {
+            "ok": False,
+            "returncode": 1,
+            "stdout": "token meta-secret-token rejected",
+            "stderr": "invalid meta-secret-token",
+        }
+
+    monkeypatch.setattr(connect_mod, "_run_command", leaky)
+    result = runner.invoke(app, ["ads", "meta", "summary", "--repo", str(repo), "--json"])
+
+    payload = json.loads(result.stdout)
+    assert payload["state"] == "read_failed"
+    # The failure names only which calls failed, never the CLI's own text.
+    assert payload["errors"] == [
+        "Meta Ads read-only summary failed for: account, campaigns, insights, datasets"
+    ]
+    assert "meta-secret-token" not in result.output
+
+
+def test_ads_meta_summary_env_route_checks_the_business_folder(tmp_path: Path, monkeypatch) -> None:
+    _local_secret_env(monkeypatch, tmp_path)
+    _meta_env_route(monkeypatch)
+    monkeypatch.setattr(connect_mod, "_meta_prerequisite_state", lambda **kwargs: "missing_cli")
+    repo = tmp_path / "biz"
+    repo.mkdir()
+    folders: list[Path] = []
+    real = connect_mod.status_provider
+
+    def spy(provider: str, folder: Path, *a: Any, **kw: Any) -> dict[str, Any]:
+        folders.append(Path(folder).resolve())
+        return real(provider, folder, *a, **kw)
+
+    monkeypatch.setattr(connect_mod, "status_provider", spy)
+    result = runner.invoke(app, ["ads", "meta", "summary", "--repo", str(repo), "--json"])
+
+    payload = json.loads(result.stdout)
+    assert payload["state"] == "missing_cli"
+    assert folders == [repo.resolve()]
+    assert "mb connect " not in result.stdout
