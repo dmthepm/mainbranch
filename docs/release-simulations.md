@@ -76,9 +76,11 @@ overwrites it. Before each prompt, the harness starts the same command against
 a closed local port. The command gets an allowlisted environment (paths,
 locale, `MB_*` and Claude's config directory) with the base URL and every proxy
 variable pointed at that port, so no credential or provider switch reaches it.
-If the fixture's Claude settings set a model route of their own (an `env` entry
-such as a base URL, a proxy or a provider switch, or an `apiKeyHelper`), the
-harness stops before starting anything. It reads Claude Code's init event, then
+If any settings the run would load set a model route of their own (an `env`
+entry such as a base URL, a proxy or a provider switch, or an `apiKeyHelper`),
+the harness stops before starting anything. It checks the fixture's project and
+local settings, managed settings, a `--settings` argument, and user settings when
+`--setting-sources` loads them; a file it cannot read counts as a route. It reads Claude Code's init event, then
 kills the command and anything it started, and stops the run if any MCP server,
 non-built-in plugin or plugin skill loaded. Nothing is billed for this check. The evidence
 directory keeps, per run, `claude/<simulation>-isolation.json`: the MCP server

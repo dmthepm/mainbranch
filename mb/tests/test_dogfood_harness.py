@@ -1538,3 +1538,24 @@ def test_a_normal_result_is_not_marked_errored(
 
     assert not any("errored before an answer" in failure for failure in state.failures)
     assert all("is_error" not in turn for turn in state.claude["turns"])
+
+
+def test_a_settings_route_stops_the_run_before_the_probe(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch, _no_real_claude_probe: list[list[str]]
+) -> None:
+    state = _print_state(tmp_path)
+    _stub_profile_capture(monkeypatch)
+    calls: list[dict[str, Any]] = []
+    monkeypatch.setattr(shutil, "which", lambda _name: "/usr/bin/claude")
+    monkeypatch.setattr(harness, "run_command", _fake_claude_runner(tmp_path, calls, "ok"))
+    monkeypatch.setattr(
+        harness,
+        "probe_settings_routes",
+        lambda *a, **k: [".claude/settings.json sets ANTHROPIC_BASE_URL"],
+    )
+
+    harness.run_claude_print(state, max_budget_usd="0.01", simulation_tier="pr_smoke")
+
+    assert _no_real_claude_probe == []
+    assert calls == []
+    assert any("stopped before the probe" in failure for failure in state.failures)

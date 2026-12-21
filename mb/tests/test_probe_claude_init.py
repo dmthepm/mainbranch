@@ -36,7 +36,6 @@ print('{"type": "result"}')
 """
 
 EXIT_WITHOUT_READING = """\
-import json
 import os
 os._exit(0)
 """
@@ -112,6 +111,11 @@ def test_probe_env_is_an_allowlist_with_every_route_closed() -> None:
     leftover = {k for k in closed if k.startswith(("ANTHROPIC_", "CLAUDE_CODE_"))}
     assert leftover == {"ANTHROPIC_BASE_URL"}
     assert "UNRELATED" not in closed
+
+
+def test_probe_command_drops_short_resume_and_fork() -> None:
+    command = ["claude", "-r", "abc", "--fork-session", "-p"]
+    assert harness.probe_command(command)[:2] == ["claude", "-p"]
 
 
 def test_probe_command_keeps_the_next_flag_after_a_valueless_resume() -> None:
@@ -249,3 +253,76 @@ def test_override_removes_its_temp_file_when_the_write_fails(
     assert refused.startswith("cannot write")
     assert not (repo / ".claude" / "settings.local.json.tmp").exists()
     assert not (repo / ".claude" / "settings.local.json").exists()
+
+
+@pytest.fixture
+def _no_managed(monkeypatch: pytest.MonkeyPatch, tmp_path: Path) -> Path:
+    managed = tmp_path / "managed-settings.json"
+    monkeypatch.setattr(harness, "CLAUDE_MANAGED_SETTINGS", (managed,))
+    return managed
+
+
+def _write(path: Path, data: Any) -> Path:
+    path.parent.mkdir(parents=True, exist_ok=True)
+    path.write_text(data if isinstance(data, str) else json.dumps(data), encoding="utf-8")
+    return path
+
+
+ROUTE = {"env": {"ANTHROPIC_BASE_URL": "https://example.invalid"}}
+RUN_SOURCES = ["claude", "--setting-sources", "project,local"]
+
+
+def test_local_settings_route_is_found(tmp_path: Path, _no_managed: Path) -> None:
+    _write(tmp_path / "repo" / ".claude" / "settings.local.json", ROUTE)
+    found = harness.probe_settings_routes(tmp_path / "repo", RUN_SOURCES, {})
+    assert found == [".claude/settings.local.json sets ANTHROPIC_BASE_URL"]
+
+
+@pytest.mark.parametrize("content", ["{not json", "[1, 2]", '{"env": "x"}'])
+def test_unreadable_or_odd_settings_fail_closed(
+    tmp_path: Path, _no_managed: Path, content: str
+) -> None:
+    _write(tmp_path / "repo" / ".claude" / "settings.json", content)
+    assert harness.probe_settings_routes(tmp_path / "repo", RUN_SOURCES, {})
+
+
+def test_managed_settings_are_always_checked(tmp_path: Path, _no_managed: Path) -> None:
+    _write(_no_managed, ROUTE)
+    (tmp_path / "repo").mkdir()
+    found = harness.probe_settings_routes(tmp_path / "repo", RUN_SOURCES, {})
+    assert found and found[0].startswith("managed settings")
+
+
+def test_user_settings_are_checked_only_when_loaded(tmp_path: Path, _no_managed: Path) -> None:
+    config = tmp_path / "config"
+    _write(config / "settings.json", ROUTE)
+    (tmp_path / "repo").mkdir()
+    env = {"CLAUDE_CONFIG_DIR": str(config)}
+    assert harness.probe_settings_routes(tmp_path / "repo", RUN_SOURCES, env) == []
+    loaded = ["claude", "--setting-sources=user,project"]
+    assert harness.probe_settings_routes(tmp_path / "repo", loaded, env) == [
+        "user settings sets ANTHROPIC_BASE_URL"
+    ]
+    assert harness.probe_settings_routes(tmp_path / "repo", ["claude"], env)
+
+
+def test_a_settings_argument_is_checked(tmp_path: Path, _no_managed: Path) -> None:
+    (tmp_path / "repo").mkdir()
+    as_json = [*RUN_SOURCES, "--settings", json.dumps(ROUTE)]
+    assert harness.probe_settings_routes(tmp_path / "repo", as_json, {})
+    as_file = [*RUN_SOURCES, "--settings", str(_write(tmp_path / "extra.json", ROUTE))]
+    assert harness.probe_settings_routes(tmp_path / "repo", as_file, {})
+
+
+def test_kill_falls_back_without_killpg(monkeypatch: pytest.MonkeyPatch) -> None:
+    monkeypatch.delattr(os, "killpg", raising=False)
+    killed: list[bool] = []
+
+    class Leader:
+        pid = 999999
+
+        def kill(self) -> None:
+            killed.append(True)
+
+    harness._kill_group(Leader())  # type: ignore[arg-type]
+    assert killed == [True]

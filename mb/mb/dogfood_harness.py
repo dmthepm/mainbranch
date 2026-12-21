@@ -1433,15 +1433,6 @@ CLAUDE_PROBE_DEAD_VARS = (
     "http_proxy",
     "all_proxy",
 )
-# Variables that would send the probe to another provider instead.
-CLAUDE_PROBE_DROP_VARS = (
-    "CLAUDE_CODE_USE_BEDROCK",
-    "CLAUDE_CODE_USE_VERTEX",
-    "CLAUDE_CODE_USE_FOUNDRY",
-    "ANTHROPIC_BEDROCK_BASE_URL",
-    "ANTHROPIC_VERTEX_BASE_URL",
-    "ANTHROPIC_FOUNDRY_BASE_URL",
-)
 # Flags (with their value) the probe never carries: output format is its own,
 # and it must never continue or name a real session.
 _PROBE_FLAGS_WITH_VALUE = ("--output-format", "--session-id", "--resume", "-r")
@@ -1460,6 +1451,14 @@ CLAUDE_PROBE_KEEP_VARS = (
     "TERM",
     "LANG",
     "CLAUDE_CONFIG_DIR",
+    "CLAUDE_CODE_PLUGIN_CACHE_DIR",
+    # Windows: where the user profile, config and temp files live.
+    "USERPROFILE",
+    "APPDATA",
+    "LOCALAPPDATA",
+    "SYSTEMROOT",
+    "TEMP",
+    "TMP",
 )
 CLAUDE_PROBE_KEEP_PREFIXES = ("LC_", "XDG_", "MB_", "MAINBRANCH_")
 # Variables that, set in a fixture's Claude settings `env`, would reopen a route.
@@ -1483,29 +1482,80 @@ def probe_env(env: dict[str, str]) -> dict[str, str]:
     return closed
 
 
-def probe_settings_routes(repo: Path) -> list[str]:
-    """Route variables a fixture's Claude settings would set, overriding the probe."""
+# Managed settings apply to every run, whatever --setting-sources says.
+CLAUDE_MANAGED_SETTINGS = (
+    Path("/etc/claude-code/managed-settings.json"),
+    Path("/Library/Application Support/ClaudeCode/managed-settings.json"),
+)
+
+
+def _routes_in_settings(label: str, loaded: Any) -> list[str]:
+    if not isinstance(loaded, dict):
+        return [f"{label} is not a JSON object"]
+    found: list[str] = []
+    if loaded.get("apiKeyHelper"):
+        found.append(f"{label} sets apiKeyHelper")
+    block = loaded.get("env")
+    if block is None:
+        return found
+    if not isinstance(block, dict):
+        return [*found, f"{label} has a non-object env"]
+    for key in block:
+        upper = str(key).upper()
+        if upper.startswith(CLAUDE_PROBE_ROUTE_PREFIXES) or upper in CLAUDE_PROBE_ROUTE_NAMES:
+            found.append(f"{label} sets {key}")
+    return found
+
+
+def _routes_in_file(label: str, path: Path) -> list[str]:
+    if not path.exists():
+        return []
+    try:
+        loaded = json.loads(path.read_text(encoding="utf-8") or "{}")
+    except (OSError, UnicodeDecodeError, json.JSONDecodeError):
+        return [f"{label} is unreadable"]
+    return _routes_in_settings(label, loaded)
+
+
+def _flag_value(command: Sequence[str], flag: str) -> str | None:
+    for index, arg in enumerate(command):
+        if arg == flag and index + 1 < len(command):
+            return command[index + 1]
+        if arg.startswith(f"{flag}="):
+            return arg.split("=", 1)[1]
+    return None
+
+
+def probe_settings_routes(
+    repo: Path, command: Sequence[str] = (), env: dict[str, str] | None = None
+) -> list[str]:
+    """Model routes any settings the run would load would set, overriding the probe.
+
+    Settings `env` applies after the process environment, so a base URL, proxy,
+    provider switch or apiKeyHelper in any loaded settings reopens a route. Covers
+    the fixture's project and local settings, managed settings, a `--settings`
+    argument, and user settings when `--setting-sources` loads them. Anything
+    unreadable counts as a route (fail closed).
+    """
     found: list[str] = []
     for name in ("settings.json", "settings.local.json"):
-        path = repo / ".claude" / name
-        if not path.exists():
-            continue
-        try:
-            loaded = json.loads(path.read_text(encoding="utf-8") or "{}")
-        except (OSError, UnicodeDecodeError, json.JSONDecodeError):
-            found.append(f".claude/{name} is unreadable")
-            continue
-        if not isinstance(loaded, dict):
-            continue
-        if loaded.get("apiKeyHelper"):
-            found.append(f".claude/{name} sets apiKeyHelper")
-        block = loaded.get("env")
-        if not isinstance(block, dict):
-            continue
-        for key in block:
-            upper = str(key).upper()
-            if upper.startswith(CLAUDE_PROBE_ROUTE_PREFIXES) or upper in CLAUDE_PROBE_ROUTE_NAMES:
-                found.append(f".claude/{name} sets {key}")
+        found += _routes_in_file(f".claude/{name}", repo / ".claude" / name)
+    for path in CLAUDE_MANAGED_SETTINGS:
+        found += _routes_in_file(f"managed settings {path}", path)
+    extra = _flag_value(command, "--settings")
+    if extra is not None:
+        if extra.lstrip().startswith("{"):
+            try:
+                found += _routes_in_settings("--settings JSON", json.loads(extra))
+            except json.JSONDecodeError:
+                found.append("--settings JSON is unreadable")
+        else:
+            found += _routes_in_file("--settings file", Path(extra))
+    sources = _flag_value(command, "--setting-sources")
+    if sources is None or "user" in sources.split(","):
+        env = env if env is not None else dict(os.environ)
+        config_dir = env.get("CLAUDE_CONFIG_DIR") or str(Path(env.get("HOME", "~")) / ".claude")
+        found += _routes_in_file("user settings", Path(config_dir).expanduser() / "settings.json")
     return found
 
 
@@ -1533,12 +1583,11 @@ def _kill_group(process: subprocess.Popen[str]) -> None:
     killpg = getattr(os, "killpg", None)
     sigkill = getattr(signal, "SIGKILL", None)
     if killpg is not None and sigkill is not None:
-        with contextlib.suppress(ProcessLookupError):
-            try:
-                killpg(process.pid, sigkill)
-                return
-            except OSError:
-                pass  # Fall back to the leader below.
+        try:
+            killpg(process.pid, sigkill)
+            return
+        except OSError:
+            pass  # Already gone, or not permitted: fall back to the leader.
     with contextlib.suppress(OSError):
         process.kill()
 
@@ -1659,7 +1708,7 @@ def run_claude_print(
                 {"label": simulation.label, "simulation_id": simulation.id, "isolation": [refused]}
             )
             break
-        routes = probe_settings_routes(profile_repo)
+        routes = probe_settings_routes(profile_repo, base_command, sim_env)
         if routes:
             # Settings `env` applies after the process environment, so it would
             # reopen a route the probe closed: stop before starting anything.
