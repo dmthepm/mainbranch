@@ -449,7 +449,8 @@ def test_ads_meta_summary_env_route_passes_a_minimal_environment(
         assert env is not None
         seen.append(set(env))
         tokens.append(env.get("ACCESS_TOKEN"))
-        assert "must-not-reach-meta" not in env.values()
+        canary_leaked = "must-not-reach-meta" in env.values()
+        assert not canary_leaked
         return {"ok": True, "returncode": 0, "stdout": json.dumps({"data": []}), "stderr": ""}
 
     monkeypatch.setattr(connect_mod, "_run_command", capture)
