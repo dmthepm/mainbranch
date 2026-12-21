@@ -1342,7 +1342,9 @@ def test_print_runs_launch_isolated_and_probe_first(
         assert command[command.index("--mcp-config") + 1] == '{"mcpServers":{}}'
         assert command[command.index("--setting-sources") + 1] == "project,local"
     for probe in _no_real_claude_probe:
-        assert "--strict-mcp-config" in probe and "json" not in probe
+        assert "--strict-mcp-config" in probe
+        # The probe rebuilds its own output flags from the run's command.
+        assert "json" not in harness.probe_command(probe)
     assert len(_no_real_claude_probe) == len(printed)
 
 

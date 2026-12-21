@@ -7,9 +7,11 @@ This module backs the repo-level script. It is intentionally not exposed as an
 from __future__ import annotations
 
 import argparse
+import contextlib
 import json
 import os
 import shutil
+import signal
 import subprocess
 import sys
 import tempfile
@@ -1354,13 +1356,26 @@ def disable_cached_mainbranch_plugin(repo: Path) -> str:
     gitignored, since writing it would then change the fixture's git status.
     """
     path = repo / ".claude" / "settings.local.json"
-    ignored = subprocess.run(
-        ["git", "check-ignore", "-q", ".claude/settings.local.json"],
-        cwd=repo,
-        capture_output=True,
-        check=False,
-    )
+    try:
+        ignored = subprocess.run(
+            ["git", "check-ignore", "-q", ".claude/settings.local.json"],
+            cwd=repo,
+            capture_output=True,
+            check=False,
+        )
+    except OSError as exc:
+        return f"cannot run git in the fixture: {exc.__class__.__name__}"
+    if ignored.returncode == 128:
+        return "the fixture is not a git repo"
     if ignored.returncode != 0:
+        tracked = subprocess.run(
+            ["git", "ls-files", "--error-unmatch", ".claude/settings.local.json"],
+            cwd=repo,
+            capture_output=True,
+            check=False,
+        )
+        if tracked.returncode == 0:
+            return ".claude/settings.local.json is tracked in the fixture"
         return ".claude/settings.local.json is not gitignored in the fixture"
     settings: dict[str, Any] = {}
     if path.exists():
@@ -1377,8 +1392,12 @@ def disable_cached_mainbranch_plugin(repo: Path) -> str:
     settings["enabledPlugins"] = {**enabled, "mainbranch@mainbranch": False}
     path.parent.mkdir(parents=True, exist_ok=True)
     temporary = path.with_name(path.name + ".tmp")
-    temporary.write_text(json.dumps(settings, indent=2) + "\n", encoding="utf-8")
-    temporary.replace(path)
+    try:
+        temporary.write_text(json.dumps(settings, indent=2) + "\n", encoding="utf-8")
+        temporary.replace(path)
+    except OSError as exc:
+        temporary.unlink(missing_ok=True)
+        return f"cannot write .claude/settings.local.json: {exc.__class__.__name__}"
     return ""
 
 
@@ -1403,37 +1422,100 @@ def isolation_findings(init: dict[str, Any] | None) -> list[str]:
     return findings
 
 
+# Proxy variables the probe points at a closed port, in both spellings.
+CLAUDE_PROBE_DEAD_VARS = (
+    "ANTHROPIC_BASE_URL",
+    "HTTPS_PROXY",
+    "HTTP_PROXY",
+    "ALL_PROXY",
+    "https_proxy",
+    "http_proxy",
+    "all_proxy",
+)
+# Variables that would send the probe to another provider instead.
+CLAUDE_PROBE_DROP_VARS = (
+    "CLAUDE_CODE_USE_BEDROCK",
+    "CLAUDE_CODE_USE_VERTEX",
+    "CLAUDE_CODE_USE_FOUNDRY",
+    "ANTHROPIC_BEDROCK_BASE_URL",
+    "ANTHROPIC_VERTEX_BASE_URL",
+    "ANTHROPIC_FOUNDRY_BASE_URL",
+)
+# Flags (with their value) the probe never carries: output format is its own,
+# and it must never continue or name a real session.
+_PROBE_FLAGS_WITH_VALUE = ("--output-format", "--session-id", "--resume")
+_PROBE_FLAGS_ALONE = ("--continue", "-c", "--verbose")
+
+
+def probe_env(env: dict[str, str]) -> dict[str, str]:
+    """The run's environment with every route to a model closed."""
+    closed = {key: value for key, value in env.items() if key not in CLAUDE_PROBE_DROP_VARS}
+    for name in CLAUDE_PROBE_DEAD_VARS:
+        closed[name] = CLAUDE_PROBE_DEAD_URL
+    return closed
+
+
+def probe_command(command: Sequence[str]) -> list[str]:
+    """The run's command rebuilt for the probe: stream-json output, no session flags."""
+    kept: list[str] = []
+    skip_next = False
+    for arg in command:
+        if skip_next:
+            skip_next = False
+            continue
+        if arg in _PROBE_FLAGS_WITH_VALUE:
+            skip_next = True
+            continue
+        if arg in _PROBE_FLAGS_ALONE:
+            continue
+        if any(arg.startswith(f"{flag}=") for flag in _PROBE_FLAGS_WITH_VALUE):
+            continue
+        kept.append(arg)
+    return [*kept, "--output-format", "stream-json", "--verbose"]
+
+
+def _kill_group(process: subprocess.Popen[str]) -> None:
+    try:
+        os.killpg(process.pid, signal.SIGKILL)
+    except (ProcessLookupError, PermissionError, OSError):
+        with contextlib.suppress(OSError):
+            process.kill()
+
+
 def probe_claude_init(
     command: Sequence[str], *, cwd: Path, env: dict[str, str], timeout: float = 120
 ) -> dict[str, Any] | None:
     """Start `command` against a closed port and return its init event, unbilled.
 
-    The run is killed as soon as the init event arrives, so no model request is
-    made. Returns None when no init event arrives.
+    The run and anything it started are killed as soon as the init event
+    arrives, so no model request is made. Returns None when no init event
+    arrives.
     """
-    probe_env = dict(env)
-    for name in ("ANTHROPIC_BASE_URL", "HTTPS_PROXY", "HTTP_PROXY"):
-        probe_env[name] = CLAUDE_PROBE_DEAD_URL
-    probe = [*command, "--output-format", "stream-json", "--verbose"]
     with subprocess.Popen(
-        probe,
+        probe_command(command),
         cwd=cwd,
-        env=probe_env,
+        env=probe_env(env),
         stdin=subprocess.PIPE,
         stdout=subprocess.PIPE,
         stderr=subprocess.DEVNULL,
         text=True,
+        start_new_session=True,
     ) as process:
-        timer = threading.Timer(timeout, process.kill)
+        timer = threading.Timer(timeout, _kill_group, args=(process,))
         timer.start()
         try:
             assert process.stdin is not None and process.stdout is not None
-            process.stdin.write("ok")
-            process.stdin.close()
+            try:
+                process.stdin.write("ok")
+                process.stdin.close()
+            except (BrokenPipeError, OSError):
+                pass  # It exited before reading; any init it printed is still read below.
             for line in process.stdout:
                 try:
                     event = json.loads(line)
                 except ValueError:
+                    continue
+                if not isinstance(event, dict):
                     continue
                 if event.get("type") == "system" and event.get("subtype") == "init":
                     return {
@@ -1443,7 +1525,7 @@ def probe_claude_init(
             return None
         finally:
             timer.cancel()
-            process.kill()
+            _kill_group(process)
 
 
 def run_claude_print(
@@ -1517,7 +1599,7 @@ def run_claude_print(
             )
             break
         init = probe_claude_init(
-            [arg for arg in base_command if arg not in ("--output-format", "json")],
+            base_command,
             cwd=profile_repo,
             env=sim_env,
         )
@@ -1526,7 +1608,10 @@ def run_claude_print(
             state.evidence_dir / "claude" / f"{safe_label(simulation.label)}-isolation.json",
             {
                 "mcp_servers": len((init or {}).get("mcp_servers") or []),
-                "plugins": [p.get("name") for p in (init or {}).get("plugins") or []],
+                "plugins": [
+                    p.get("name") if isinstance(p, dict) else str(p)
+                    for p in (init or {}).get("plugins") or []
+                ],
                 "slash_commands": (init or {}).get("slash_commands") or [],
                 "findings": findings,
             },

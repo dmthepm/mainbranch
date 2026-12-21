@@ -71,11 +71,14 @@ still load. Fixture repos enable the Main Branch plugin in project settings,
 which Claude Code would load from the operator's plugin cache (an installed,
 older release), so the harness switches it off in each fixture's
 `.claude/settings.local.json`. It stops the run instead if that file is not
-gitignored or cannot be read as a JSON object, and never overwrites it. Before
-each prompt, the harness starts the same command against a closed local port,
-reads Claude Code's init event, and stops the run if any MCP server,
-non-built-in plugin or plugin skill loaded. Nothing is billed for this check. Each run's counts and loaded plugin and skill names are saved as
-`claude/<simulation>-isolation.json` in the evidence directory.
+gitignored, is tracked, or cannot be read as a JSON object, and never
+overwrites it. Before each prompt, the harness starts the same command against
+a closed local port, with every proxy variable pointed there and other model
+providers switched off, reads Claude Code's init event, then kills the command
+and anything it started. It stops the run if any MCP server, non-built-in
+plugin or plugin skill loaded. Nothing is billed for this check. The evidence
+directory keeps, per run, `claude/<simulation>-isolation.json`: the MCP server
+count and the names of the loaded plugins and slash commands.
 
 If Claude Code auth, budget, or runtime availability prevents print-mode or
 interactive evidence, record the exact limitation and the closest deterministic
