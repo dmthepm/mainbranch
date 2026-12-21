@@ -61,8 +61,7 @@ def test_ads_meta_summary_refuses_live_data_when_meta_is_unverified(
 ) -> None:
     """An unverified Meta credential must not yield live ad account facts.
 
-    Meta has a probe, so this is actionable: the summary names
-    `mb connect test meta` rather than sending the operator to manual notes.
+    The repair points at the agent vault route, never at the retired `mb connect`.
     """
     repo = _ready_meta_repo(tmp_path, monkeypatch)
     config_path = repo / ".mb" / "connect.yaml"
@@ -85,7 +84,8 @@ def test_ads_meta_summary_refuses_live_data_when_meta_is_unverified(
     payload = json.loads(result.stdout)
     assert payload["ok"] is False
     assert payload["state"] == connect_mod.UNVERIFIED_STATE
-    assert payload["next_actions"] == ["mb connect test meta"]
+    assert "op-exec run" in payload["next_actions"][0]
+    assert "mb connect " not in json.dumps(payload["next_actions"])
     # No live account read happened.
     assert calls == []
 
@@ -186,7 +186,8 @@ def test_ads_meta_summary_command_exists_and_reports_not_ready_without_probe(
     assert payload["mb_command"] == "mb ads meta summary --window 7d"
     assert payload["provider"] == "meta"
     assert payload["state"] == "not_connected"
-    assert payload["readiness"]["repair_command"].startswith("mb connect meta")
+    assert payload["readiness"]["repair_command"] == ""
+    assert "op-exec run" in payload["readiness"]["repair"]
     assert payload["safe_to_share"] is False
     assert calls == []
 
@@ -359,3 +360,75 @@ def test_ads_meta_summary_does_not_write_raw_payloads_or_cache_files(
     assert _repo_snapshot(repo) == before
     assert not (repo / ".mb" / "ads").exists()
     assert not (repo / ".mb" / "cache").exists()
+
+
+def _meta_env_route(monkeypatch, *, ad_account: str = "act_123456789") -> None:
+    monkeypatch.setattr(connect_mod, "_meta_prerequisite_state", lambda **kwargs: "")
+    monkeypatch.setenv("META_ACCESS_TOKEN", "meta-secret-token")
+    if ad_account:
+        monkeypatch.setenv("META_AD_ACCOUNT_ID", ad_account)
+    else:
+        monkeypatch.delenv("META_AD_ACCOUNT_ID", raising=False)
+    monkeypatch.setenv("META_BUSINESS_ID", "biz_987654321")
+
+
+def test_ads_meta_summary_reads_the_token_from_the_environment(tmp_path: Path, monkeypatch) -> None:
+    _local_secret_env(monkeypatch, tmp_path)
+    _meta_env_route(monkeypatch)
+    repo = tmp_path / "biz"
+    repo.mkdir()
+    calls: list[list[str]] = []
+    monkeypatch.setattr(connect_mod, "_run_command", _fake_meta_runner(calls))
+
+    result = runner.invoke(app, ["ads", "meta", "summary", "--repo", str(repo), "--json"])
+
+    assert result.exit_code == 0, result.stdout
+    payload = json.loads(result.stdout)
+    assert payload["state"] == "ready"
+    assert payload["readiness"]["command_source"] == "Meta Ads CLI (token from the environment)"
+    assert calls and all(call[0] == "meta" for call in calls)
+    # The token reaches the CLI only through its environment, never its arguments.
+    assert all("meta-secret-token" not in " ".join(call) for call in calls)
+    assert "meta-secret-token" not in result.stdout
+    assert not (repo / ".mb").exists()
+
+
+def test_ads_meta_summary_env_route_needs_the_ad_account(tmp_path: Path, monkeypatch) -> None:
+    _local_secret_env(monkeypatch, tmp_path)
+    _meta_env_route(monkeypatch, ad_account="")
+    repo = tmp_path / "biz"
+    repo.mkdir()
+    calls: list[list[str]] = []
+    monkeypatch.setattr(connect_mod, "_run_command", _fake_meta_runner(calls))
+
+    result = runner.invoke(app, ["ads", "meta", "summary", "--repo", str(repo), "--json"])
+
+    assert result.exit_code == 1
+    payload = json.loads(result.stdout)
+    assert payload["state"] == "missing_metadata"
+    assert "META_AD_ACCOUNT_ID" in payload["readiness"]["repair"]
+    assert calls == []
+
+
+def test_ads_meta_summary_never_names_mb_connect(tmp_path: Path, monkeypatch) -> None:
+    _local_secret_env(monkeypatch, tmp_path)
+    repo = tmp_path / "biz"
+    repo.mkdir()
+    outputs = []
+    monkeypatch.setattr(connect_mod, "_meta_prerequisite_state", lambda **kwargs: "")
+    outputs.append(runner.invoke(app, ["ads", "meta", "summary", "--repo", str(repo), "--json"]))
+    monkeypatch.setattr(connect_mod, "_meta_prerequisite_state", lambda **kwargs: "missing_cli")
+    outputs.append(runner.invoke(app, ["ads", "meta", "summary", "--repo", str(repo), "--json"]))
+    _meta_env_route(monkeypatch)
+
+    def failing_run(args: list[str], *rest: Any, **kwargs: Any) -> dict[str, Any]:
+        return {"ok": False, "returncode": 1, "stdout": "", "stderr": "denied"}
+
+    monkeypatch.setattr(connect_mod, "_run_command", failing_run)
+    outputs.append(runner.invoke(app, ["ads", "meta", "summary", "--repo", str(repo), "--json"]))
+
+    states = [json.loads(out.stdout)["state"] for out in outputs]
+    assert states == ["not_connected", "missing_cli", "read_failed"]
+    for out in outputs:
+        assert "mb connect " not in out.stdout
+        assert "`mb connect`" not in out.stdout.replace("`mb connect` is retired", "")

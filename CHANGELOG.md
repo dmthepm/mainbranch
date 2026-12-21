@@ -11,6 +11,14 @@ PyPI distribution `mainbranch` tracks the same version sequence.
 
 ## [Unreleased]
 
+### Added
+
+- `mb ads meta summary` reads the Meta token from `META_ACCESS_TOKEN`, and the ad account from `META_AD_ACCOUNT_ID` (optional `META_BUSINESS_ID`), for example under `op-exec run`, so it works without `mb connect`. The token reaches the Meta Ads CLI only through its environment.
+
+### Fixed
+
+- `mb ads meta summary` no longer tells the owner to run the retired `mb connect test meta`; its repair text points to the agent vault.
+
 ## [0.7.0] - 2026-12-17
 
 ### Added
