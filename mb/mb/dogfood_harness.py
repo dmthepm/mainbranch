@@ -7,9 +7,12 @@ This module backs the repo-level script. It is intentionally not exposed as an
 from __future__ import annotations
 
 import argparse
+import contextlib
 import json
 import os
+import re
 import shutil
+import signal
 import subprocess
 import sys
 import tempfile
@@ -1354,12 +1357,26 @@ def disable_cached_mainbranch_plugin(repo: Path) -> str:
     gitignored, since writing it would then change the fixture's git status.
     """
     path = repo / ".claude" / "settings.local.json"
-    ignored = subprocess.run(
-        ["git", "check-ignore", "-q", ".claude/settings.local.json"],
+    try:
+        ignored = subprocess.run(
+            ["git", "check-ignore", "-q", ".claude/settings.local.json"],
+            cwd=repo,
+            capture_output=True,
+            check=False,
+        )
+    except OSError as exc:
+        return f"cannot run git in the fixture: {exc.__class__.__name__}"
+    if ignored.returncode == 128:
+        return "the fixture is not a git repo"
+    tracked = subprocess.run(
+        ["git", "ls-files", "--error-unmatch", ".claude/settings.local.json"],
         cwd=repo,
         capture_output=True,
         check=False,
     )
+    if tracked.returncode == 0:
+        # An ignored file can still be tracked; writing it would change git status.
+        return ".claude/settings.local.json is tracked in the fixture"
     if ignored.returncode != 0:
         return ".claude/settings.local.json is not gitignored in the fixture"
     settings: dict[str, Any] = {}
@@ -1377,8 +1394,12 @@ def disable_cached_mainbranch_plugin(repo: Path) -> str:
     settings["enabledPlugins"] = {**enabled, "mainbranch@mainbranch": False}
     path.parent.mkdir(parents=True, exist_ok=True)
     temporary = path.with_name(path.name + ".tmp")
-    temporary.write_text(json.dumps(settings, indent=2) + "\n", encoding="utf-8")
-    temporary.replace(path)
+    try:
+        temporary.write_text(json.dumps(settings, indent=2) + "\n", encoding="utf-8")
+        temporary.replace(path)
+    except OSError as exc:
+        temporary.unlink(missing_ok=True)
+        return f"cannot write .claude/settings.local.json: {exc.__class__.__name__}"
     return ""
 
 
@@ -1403,37 +1424,237 @@ def isolation_findings(init: dict[str, Any] | None) -> list[str]:
     return findings
 
 
+# Proxy variables the probe points at a closed port, in both spellings.
+CLAUDE_PROBE_DEAD_VARS = (
+    "ANTHROPIC_BASE_URL",
+    "HTTPS_PROXY",
+    "HTTP_PROXY",
+    "ALL_PROXY",
+    "https_proxy",
+    "http_proxy",
+    "all_proxy",
+)
+# Flags (with their value) the probe never carries: output format is its own,
+# and it must never continue or name a real session.
+_PROBE_FLAGS_WITH_VALUE = ("--output-format", "--session-id", "--resume", "-r")
+_PROBE_FLAGS_ALONE = ("--continue", "-c", "--verbose", "--fork-session")
+
+
+# The probe keeps only what decides which plugins, skills and settings load;
+# everything else, including any credential or provider variable, is dropped.
+CLAUDE_PROBE_KEEP_VARS = (
+    "PATH",
+    "HOME",
+    "USER",
+    "LOGNAME",
+    "SHELL",
+    "TMPDIR",
+    "TERM",
+    "LANG",
+    "CLAUDE_CONFIG_DIR",
+    "CLAUDE_CODE_PLUGIN_CACHE_DIR",
+    # Windows: where the user profile, config and temp files live.
+    "USERPROFILE",
+    "APPDATA",
+    "LOCALAPPDATA",
+    "SYSTEMROOT",
+    "TEMP",
+    "TMP",
+)
+CLAUDE_PROBE_KEEP_PREFIXES = ("LC_", "XDG_", "MB_", "MAINBRANCH_")
+# Variables that, set in a fixture's Claude settings `env`, would reopen a route.
+CLAUDE_PROBE_ROUTE_PREFIXES = ("ANTHROPIC_", "CLAUDE_CODE_USE_")
+CLAUDE_PROBE_ROUTE_NAMES = frozenset(
+    name.upper() for name in (*CLAUDE_PROBE_DEAD_VARS, "NO_PROXY", "no_proxy")
+)
+
+
+def probe_env(env: dict[str, str]) -> dict[str, str]:
+    """An allowlisted copy of the run's environment with every route to a model closed."""
+    closed = {
+        key: value
+        for key, value in env.items()
+        if key in CLAUDE_PROBE_KEEP_VARS or key.startswith(CLAUDE_PROBE_KEEP_PREFIXES)
+    }
+    for name in CLAUDE_PROBE_DEAD_VARS:
+        closed[name] = CLAUDE_PROBE_DEAD_URL
+    closed["NO_PROXY"] = ""
+    closed["no_proxy"] = ""
+    return closed
+
+
+# Managed settings apply to every run, whatever --setting-sources says.
+CLAUDE_MANAGED_SETTINGS = (
+    Path("/etc/claude-code/managed-settings.json"),
+    Path("/Library/Application Support/ClaudeCode/managed-settings.json"),
+    Path("C:/Program Files/ClaudeCode/managed-settings.json"),
+    Path("C:/ProgramData/ClaudeCode/managed-settings.json"),  # older Windows location
+)
+
+
+def _routes_in_settings(label: str, loaded: Any) -> list[str]:
+    if not isinstance(loaded, dict):
+        return [f"{label} is not a JSON object"]
+    found: list[str] = []
+    if loaded.get("apiKeyHelper"):
+        found.append(f"{label} sets apiKeyHelper")
+    block = loaded.get("env")
+    if block is None:
+        return found
+    if not isinstance(block, dict):
+        return [*found, f"{label} has a non-object env"]
+    for key in block:
+        upper = str(key).upper()
+        if upper.startswith(CLAUDE_PROBE_ROUTE_PREFIXES) or upper in CLAUDE_PROBE_ROUTE_NAMES:
+            found.append(f"{label} sets {key}")
+    return found
+
+
+def _routes_in_file(label: str, path: Path) -> list[str]:
+    if not path.exists():
+        return []
+    try:
+        loaded = json.loads(path.read_text(encoding="utf-8") or "{}")
+    except (OSError, UnicodeDecodeError, json.JSONDecodeError):
+        return [f"{label} is unreadable"]
+    return _routes_in_settings(label, loaded)
+
+
+_MISSING = "\0missing"
+
+
+def _flag_values(command: Sequence[str], flag: str) -> list[str]:
+    """Every value given for `flag`; a flag with no value yields `_MISSING`."""
+    values: list[str] = []
+    for index, arg in enumerate(command):
+        if arg == flag:
+            following = command[index + 1] if index + 1 < len(command) else None
+            values.append(
+                following if following is not None and not following.startswith("-") else _MISSING
+            )
+        elif arg.startswith(f"{flag}="):
+            values.append(arg.split("=", 1)[1])
+    return values
+
+
+def probe_settings_routes(
+    repo: Path, command: Sequence[str] = (), env: dict[str, str] | None = None
+) -> list[str]:
+    """Model routes any settings the run would load would set, overriding the probe.
+
+    Settings `env` applies after the process environment, so a base URL, proxy,
+    provider switch or apiKeyHelper in any loaded settings reopens a route. Covers
+    the fixture's project and local settings, managed settings, a `--settings`
+    argument, and user settings when `--setting-sources` loads them. Anything
+    unreadable counts as a route (fail closed).
+    """
+    found: list[str] = []
+    for name in ("settings.json", "settings.local.json"):
+        found += _routes_in_file(f".claude/{name}", repo / ".claude" / name)
+    for path in CLAUDE_MANAGED_SETTINGS:
+        found += _routes_in_file(f"managed settings {path}", path)
+        drop_ins = path.with_name("managed-settings.d")
+        if drop_ins.is_dir():
+            for extra_path in sorted(drop_ins.glob("*.json")):
+                found += _routes_in_file(f"managed settings {extra_path}", extra_path)
+    for extra in _flag_values(command, "--settings"):
+        if extra == _MISSING:
+            found.append("--settings has no value")
+        elif extra.lstrip().startswith("{"):
+            try:
+                found += _routes_in_settings("--settings JSON", json.loads(extra))
+            except json.JSONDecodeError:
+                found.append("--settings JSON is unreadable")
+        else:
+            # Claude resolves a relative path from its own working directory: the fixture.
+            settings_path = Path(extra) if Path(extra).is_absolute() else repo / extra
+            found += _routes_in_file("--settings file", settings_path)
+    given = _flag_values(command, "--setting-sources")
+    sources = {
+        token.strip().lower()
+        for value in given
+        for token in re.split(r"[\s,]+", value)
+        if token.strip() and value != _MISSING
+    }
+    if not given or _MISSING in given or "user" in sources:
+        env = env if env is not None else dict(os.environ)
+        config_dir = env.get("CLAUDE_CONFIG_DIR") or (
+            str(Path(env["HOME"]) / ".claude") if env.get("HOME") else ""
+        )
+        if not config_dir:
+            found.append("user settings may load but neither CLAUDE_CONFIG_DIR nor HOME is set")
+        else:
+            found += _routes_in_file("user settings", Path(config_dir) / "settings.json")
+    return found
+
+
+def probe_command(command: Sequence[str]) -> list[str]:
+    """The run's command rebuilt for the probe: stream-json output, no session flags."""
+    kept: list[str] = []
+    skip_next = False
+    for arg in command:
+        if skip_next:
+            skip_next = False
+            if not arg.startswith("-"):
+                continue  # The flag's value; a flag here means it had none.
+        if arg in _PROBE_FLAGS_WITH_VALUE:
+            skip_next = True
+            continue
+        if arg in _PROBE_FLAGS_ALONE:
+            continue
+        if any(arg.startswith(f"{flag}=") for flag in _PROBE_FLAGS_WITH_VALUE):
+            continue
+        kept.append(arg)
+    return [*kept, "--output-format", "stream-json", "--verbose"]
+
+
+def _kill_group(process: subprocess.Popen[str]) -> None:
+    killpg = getattr(os, "killpg", None)
+    sigkill = getattr(signal, "SIGKILL", None)
+    if killpg is not None and sigkill is not None:
+        try:
+            killpg(process.pid, sigkill)
+            return
+        except OSError:
+            pass  # Already gone, or not permitted: fall back to the leader.
+    with contextlib.suppress(OSError):
+        process.kill()
+
+
 def probe_claude_init(
     command: Sequence[str], *, cwd: Path, env: dict[str, str], timeout: float = 120
 ) -> dict[str, Any] | None:
     """Start `command` against a closed port and return its init event, unbilled.
 
-    The run is killed as soon as the init event arrives, so no model request is
-    made. Returns None when no init event arrives.
+    The run and anything it started are killed as soon as the init event
+    arrives, so no model request is made. Returns None when no init event
+    arrives.
     """
-    probe_env = dict(env)
-    for name in ("ANTHROPIC_BASE_URL", "HTTPS_PROXY", "HTTP_PROXY"):
-        probe_env[name] = CLAUDE_PROBE_DEAD_URL
-    probe = [*command, "--output-format", "stream-json", "--verbose"]
     with subprocess.Popen(
-        probe,
+        probe_command(command),
         cwd=cwd,
-        env=probe_env,
+        env=probe_env(env),
         stdin=subprocess.PIPE,
         stdout=subprocess.PIPE,
         stderr=subprocess.DEVNULL,
         text=True,
+        start_new_session=hasattr(os, "killpg"),
     ) as process:
-        timer = threading.Timer(timeout, process.kill)
+        timer = threading.Timer(timeout, _kill_group, args=(process,))
         timer.start()
         try:
             assert process.stdin is not None and process.stdout is not None
-            process.stdin.write("ok")
-            process.stdin.close()
+            try:
+                process.stdin.write("ok")
+                process.stdin.close()
+            except OSError:
+                pass  # It exited before reading; any init it printed is still read below.
             for line in process.stdout:
                 try:
                     event = json.loads(line)
                 except ValueError:
+                    continue
+                if not isinstance(event, dict):
                     continue
                 if event.get("type") == "system" and event.get("subtype") == "init":
                     return {
@@ -1443,7 +1664,7 @@ def probe_claude_init(
             return None
         finally:
             timer.cancel()
-            process.kill()
+            _kill_group(process)
 
 
 def run_claude_print(
@@ -1516,8 +1737,17 @@ def run_claude_print(
                 {"label": simulation.label, "simulation_id": simulation.id, "isolation": [refused]}
             )
             break
+        routes = probe_settings_routes(profile_repo, base_command, sim_env)
+        if routes:
+            # Settings `env` applies after the process environment, so it would
+            # reopen a route the probe closed: stop before starting anything.
+            state.fail(f"{simulation.id}: not isolated, stopped before the probe: {routes[0]}")
+            turns.append(
+                {"label": simulation.label, "simulation_id": simulation.id, "isolation": routes}
+            )
+            break
         init = probe_claude_init(
-            [arg for arg in base_command if arg not in ("--output-format", "json")],
+            base_command,
             cwd=profile_repo,
             env=sim_env,
         )
@@ -1526,7 +1756,10 @@ def run_claude_print(
             state.evidence_dir / "claude" / f"{safe_label(simulation.label)}-isolation.json",
             {
                 "mcp_servers": len((init or {}).get("mcp_servers") or []),
-                "plugins": [p.get("name") for p in (init or {}).get("plugins") or []],
+                "plugins": [
+                    p.get("name") if isinstance(p, dict) else str(p)
+                    for p in (init or {}).get("plugins") or []
+                ],
                 "slash_commands": (init or {}).get("slash_commands") or [],
                 "findings": findings,
             },
